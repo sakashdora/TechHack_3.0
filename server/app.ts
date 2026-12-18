@@ -142,10 +142,7 @@ export function createApiApp(): Express {
 
   app.post('/api/registrations', rateLimit(20, 60_000), upload.single('screenshot'), async (req, res) => {
     try {
-      if (!req.file) {
-        return res.status(400).json({ error: 'Payment screenshot image is required.' });
-      }
-
+      // The screenshot is required only for paid tracks; createRegistrationWithProof enforces that.
       let rawPayload;
       try {
         rawPayload = typeof req.body.payload === 'string' ? JSON.parse(req.body.payload) : req.body;
@@ -170,7 +167,7 @@ export function createApiApp(): Express {
         consentConfirmed: Boolean(rawPayload.consentConfirmed),
         utrNumber: String(rawPayload.utrNumber || ''),
         upiApp: String(rawPayload.upiApp || 'UPI'),
-        fileBuffer: req.file.buffer,
+        fileBuffer: req.file?.buffer,
       });
 
       scheduleConfirmation(bundle);

@@ -26,6 +26,7 @@ import {
   isValidEmail,
   isValidIndianPhone,
   isValidUpiVpa,
+  isFreeRegistration,
   isValidUtr,
   normalizePhone,
   normalizeUtr,
@@ -492,14 +493,16 @@ export async function createRegistrationWithProof(input: {
   consentConfirmed: boolean;
   utrNumber: string;
   upiApp: string;
-  fileBuffer: Buffer;
+  /** Payment screenshot. Not needed (and ignored) for free tracks. */
+  fileBuffer?: Buffer;
 }): Promise<RegistrationBundle> {
   const event = await getEventForRegistration(input.eventSlug);
   if (!event) throw new ClientInputError('Selected track or event was not found.');
   if (!event.isOpen) throw new ClientInputError('Registrations for this track are currently closed.');
 
   const hasHardCapacity = hasRegistrationCapacityLimit(event.slug);
-  if (!event.qrImageUrl && !event.upiVpa) {
+  const free = isFreeRegistration(event);
+  if (!free && !event.qrImageUrl && !event.upiVpa) {
     throw new ClientInputError('Payment details for this track are not published yet. Please check back later.');
   }
 
@@ -520,18 +523,25 @@ export async function createRegistrationWithProof(input: {
     throw new ClientInputError(Object.values(validation.errors)[0] || 'Invalid team registration details.');
   }
 
-  const normalizedUtr = normalizeUtr(input.utrNumber);
-  if (!isValidUtr(normalizedUtr)) {
-    throw new ClientInputError('Enter a valid 12-digit UPI UTR / Transaction Reference Number.');
+  // Paid tracks need a valid UTR and screenshot; free tracks skip the payment proof entirely.
+  let normalizedUtr = '';
+  let mime: 'image/jpeg' | 'image/png' | 'image/webp' = 'image/png';
+  let fileSha256 = '';
+  const fileBuffer = input.fileBuffer;
+  if (!free) {
+    if (!fileBuffer || fileBuffer.length === 0) throw new ClientInputError('Payment screenshot image is required.');
+    normalizedUtr = normalizeUtr(input.utrNumber);
+    if (!isValidUtr(normalizedUtr)) {
+      throw new ClientInputError('Enter a valid 12-digit UPI UTR / Transaction Reference Number.');
+    }
+    const detected = detectImageMimeFromMagicBytes(fileBuffer);
+    if (!detected) throw new ClientInputError('Payment screenshot must be a valid JPEG, PNG, or WebP image.');
+    mime = detected;
+    if (fileBuffer.length > 5 * 1024 * 1024) {
+      throw new ClientInputError('Payment screenshot exceeds the 5 MB upload limit.');
+    }
+    fileSha256 = crypto.createHash('sha256').update(fileBuffer).digest('hex');
   }
-
-  const mime = detectImageMimeFromMagicBytes(input.fileBuffer);
-  if (!mime) throw new ClientInputError('Payment screenshot must be a valid JPEG, PNG, or WebP image.');
-  if (input.fileBuffer.length > 5 * 1024 * 1024) {
-    throw new ClientInputError('Payment screenshot exceeds the 5 MB upload limit.');
-  }
-
-  const fileSha256 = crypto.createHash('sha256').update(input.fileBuffer).digest('hex');
   const activeMembers = sortByRole(
     input.members.map(({ otherAcademicLevel, ...member }) => ({
       ...member,
@@ -576,12 +586,14 @@ export async function createRegistrationWithProof(input: {
       }
     }
 
-    const activeProofs = store.proofs.filter((p) => p.reviewStatus !== 'rejected');
-    if (activeProofs.some((p) => p.utrNumber.toUpperCase() === normalizedUtr)) {
-      throw new ClientInputError(`UTR / Reference "${normalizedUtr}" has already been used for another registration.`);
-    }
-    if (activeProofs.some((p) => p.fileSha256 === fileSha256)) {
-      throw new ClientInputError('This exact payment screenshot file has already been submitted.');
+    if (!free) {
+      const activeProofs = store.proofs.filter((p) => p.reviewStatus !== 'rejected');
+      if (activeProofs.some((p) => p.utrNumber.toUpperCase() === normalizedUtr)) {
+        throw new ClientInputError(`UTR / Reference "${normalizedUtr}" has already been used for another registration.`);
+      }
+      if (activeProofs.some((p) => p.fileSha256 === fileSha256)) {
+        throw new ClientInputError('This exact payment screenshot file has already been submitted.');
+      }
     }
 
     const prefix = teamCodePrefix(event);
@@ -595,7 +607,7 @@ export async function createRegistrationWithProof(input: {
     const now = new Date().toISOString();
     const regId = crypto.randomUUID();
     const fileName = `${regId}-${Date.now()}.${extFromMime(mime)}`;
-    fs.writeFileSync(path.join(UPLOAD_DIR, fileName), input.fileBuffer);
+    if (!free && fileBuffer) fs.writeFileSync(path.join(UPLOAD_DIR, fileName), fileBuffer);
 
     const registration: StoredRegistration = {
       id: regId,
@@ -637,7 +649,7 @@ export async function createRegistrationWithProof(input: {
       dietType: m.wantsLunch ? m.dietType : 'NONE',
     }));
 
-    const proof: StoredPaymentProof = {
+    const proof: StoredPaymentProof | null = free ? null : {
       id: crypto.randomUUID(),
       registrationId: regId,
       utrNumber: normalizedUtr,
@@ -657,25 +669,31 @@ export async function createRegistrationWithProof(input: {
       registrationId: regId,
       actorLabel: `LEADER (${cleanPhone})`,
       action: 'SUBMIT',
-      notes: `Submitted team (${storedMembers.length} members, Rs. ${fees.totalFee}, UTR ${normalizedUtr}).`,
+      notes: free
+        ? `Submitted team (${storedMembers.length} members, free registration).`
+        : `Submitted team (${storedMembers.length} members, Rs. ${fees.totalFee}, UTR ${normalizedUtr}).`,
       createdAt: now,
     };
 
     store.registrations.push(registration);
     store.members.push(...storedMembers);
-    store.proofs.push(proof);
+    if (proof) store.proofs.push(proof);
     store.auditLogs.push(audit);
     writeLocalStore(store);
 
-    return { registration, event, members: storedMembers, proofs: [proof], auditLogs: [audit] };
+    return { registration, event, members: storedMembers, proofs: proof ? [proof] : [], auditLogs: [audit] };
   }
 
   const prefix = teamCodePrefix(event);
   const participantIds = activeMembers.map((m) => m.participantId.trim());
   const [activeCountRes, dupUtrRes, dupHashRes, recentCodesRes, activeTeamsRes, dupMembersRes] = await Promise.all([
     countActiveRegistrations(sb, event.id),
-    sb.from('payment_proofs').select('id').eq('utr_number', normalizedUtr).neq('review_status', 'rejected').limit(1),
-    sb.from('payment_proofs').select('id').eq('file_sha256', fileSha256).neq('review_status', 'rejected').limit(1),
+    free
+      ? Promise.resolve({ data: [] as { id: string }[], error: null })
+      : sb.from('payment_proofs').select('id').eq('utr_number', normalizedUtr).neq('review_status', 'rejected').limit(1),
+    free
+      ? Promise.resolve({ data: [] as { id: string }[], error: null })
+      : sb.from('payment_proofs').select('id').eq('file_sha256', fileSha256).neq('review_status', 'rejected').limit(1),
     sb.from('registrations').select('team_code').like('team_code', `${prefix}-%`).order('created_at', { ascending: false }).limit(12),
     sb
       .from('registrations')
@@ -755,14 +773,14 @@ export async function createRegistrationWithProof(input: {
   };
 
   const uploadProof = () =>
-    sb.storage.from('payment-proofs').upload(storagePath, input.fileBuffer, { contentType: mime, upsert: false });
+    sb.storage.from('payment-proofs').upload(storagePath, fileBuffer!, { contentType: mime, upsert: false });
   const [regResult, parallelUpload] = await Promise.all([
     insertRegistration(),
-    hasHardCapacity ? null : uploadProof(),
+    hasHardCapacity || free ? null : uploadProof(),
   ]);
   const regRow = regResult.row;
   const regErr = regResult.err;
-  const uploadRes = parallelUpload ?? (regRow && !regErr ? await uploadProof() : null);
+  const uploadRes = free ? null : (parallelUpload ?? (regRow && !regErr ? await uploadProof() : null));
 
   if (uploadRes?.error || regErr || !regRow) {
     if (regRow) await sb.from('registrations').delete().eq('id', String(regRow.id));
@@ -796,34 +814,38 @@ export async function createRegistrationWithProof(input: {
 
   const [memRes, proofRes, auditRes] = await Promise.all([
     sb.from('team_members').insert(memberInserts).select(),
-    sb
-      .from('payment_proofs')
-      .insert({
-        registration_id: regId,
-        utr_number: normalizedUtr,
-        upi_app: input.upiApp.trim() || 'UPI',
-        paid_amount: fees.totalFee,
-        screenshot_path: storagePath,
-        file_sha256: fileSha256,
-        review_status: 'pending',
-      })
-      .select()
-      .single(),
+    free
+      ? Promise.resolve({ data: null, error: null })
+      : sb
+          .from('payment_proofs')
+          .insert({
+            registration_id: regId,
+            utr_number: normalizedUtr,
+            upi_app: input.upiApp.trim() || 'UPI',
+            paid_amount: fees.totalFee,
+            screenshot_path: storagePath,
+            file_sha256: fileSha256,
+            review_status: 'pending',
+          })
+          .select()
+          .single(),
     sb
       .from('payment_audit_logs')
       .insert({
         registration_id: regId,
         actor_label: `LEADER (${cleanPhone})`,
         action: 'SUBMIT',
-        notes: `Submitted team (${activeMembers.length} members, Rs. ${fees.totalFee}, UTR ${normalizedUtr}).`,
+        notes: free
+          ? `Submitted team (${activeMembers.length} members, free registration).`
+          : `Submitted team (${activeMembers.length} members, Rs. ${fees.totalFee}, UTR ${normalizedUtr}).`,
       })
       .select()
       .single(),
   ]);
 
-  if (memRes.error || proofRes.error || !proofRes.data) {
+  if (memRes.error || proofRes.error || (!free && !proofRes.data)) {
     await sb.from('registrations').delete().eq('id', regId);
-    await sb.storage.from('payment-proofs').remove([storagePath]);
+    if (!free) await sb.storage.from('payment-proofs').remove([storagePath]);
     if (isUniqueViolation(memRes.error)) {
       throw new ClientInputError('One of these Student IDs is already registered in another team for this track.');
     }
@@ -838,7 +860,7 @@ export async function createRegistrationWithProof(input: {
     registration: mapSupabaseRegistration(regRow as Record<string, unknown>),
     event,
     members: sortByRole((memRes.data || []).map((m) => mapSupabaseMember(m as Record<string, unknown>))),
-    proofs: [mapSupabaseProof(proofRes.data as Record<string, unknown>)],
+    proofs: proofRes.data ? [mapSupabaseProof(proofRes.data as Record<string, unknown>)] : [],
     auditLogs: auditRes.data ? [mapSupabaseAudit(auditRes.data as Record<string, unknown>)] : [],
   };
 }
@@ -1449,7 +1471,7 @@ export async function decideRegistrationPayment(input: {
       registrationId: reg.id,
       actorLabel: input.actorEmail,
       action: 'APPROVE',
-      notes: `Verified UTR ${latestProof?.utrNumber || 'N/A'}. Assigned ${slot.groupName} · ${slot.slotNumber}.`,
+      notes: `${latestProof ? `Verified UTR ${latestProof.utrNumber}.` : 'Approved team (free registration).'} Assigned ${slot.groupName} · ${slot.slotNumber}.`,
       createdAt: now,
     });
   } else {
@@ -1573,7 +1595,9 @@ async function decideInSupabase(
         actor_id: input.actorId || null,
         actor_label: input.actorEmail,
         action: approve ? 'APPROVE' : input.decision === 'reupload_required' ? 'REQUEST_REUPLOAD' : 'REJECT',
-        notes: approve ? `Verified UTR ${latest?.utrNumber || 'N/A'}. Assigned ${slot!.groupName} · ${slot!.slotNumber}.` : reasonText,
+        notes: approve
+          ? `${latest ? `Verified UTR ${latest.utrNumber}.` : 'Approved team (free registration).'} Assigned ${slot!.groupName} · ${slot!.slotNumber}.`
+          : reasonText,
       })
       .select()
       .single(),

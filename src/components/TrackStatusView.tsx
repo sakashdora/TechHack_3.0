@@ -149,7 +149,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
     <PageHero
       kicker="Participants"
       title="Track your registration."
-      subtitle="Enter your Team Registration ID or the team leader’s mobile number to check status. Enter both for full details, QR pass download, or proof re-upload."
+      subtitle="Enter your Team Registration ID or the team leader’s mobile number to check status. Enter both for full details and your check-in QR pass."
       image={trackArt}
       word="STATUS"
     />
@@ -264,7 +264,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
               <h3 className="mt-1 text-lg font-bold text-slate-900">{match.teamName}</h3>
               <p className="mt-2 text-sm font-semibold text-slate-900">
                 {({
-                  pending: 'Pending payment verification',
+                  pending: 'Pending verification',
                   verified: 'Verified',
                   rejected: 'Rejected',
                   reupload_required: 'Action required: re-upload payment proof',
@@ -333,9 +333,11 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
 
           <div className="mt-5 grid gap-3 text-xs sm:grid-cols-3">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-              <div className="text-slate-500">Fee &amp; UTR</div>
+              <div className="text-slate-500">{data.registration.totalFee > 0 ? 'Fee & UTR' : 'Registration fee'}</div>
               <div className="mt-1 font-mono font-semibold text-slate-900 tabular-nums">
-                ₹{data.registration.totalFee} · {data.latestProof?.utrNumber || 'N/A'}
+                {data.registration.totalFee > 0
+                  ? `₹${data.registration.totalFee} · ${data.latestProof?.utrNumber || 'N/A'}`
+                  : 'Free'}
               </div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">

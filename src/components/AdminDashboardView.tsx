@@ -1417,6 +1417,12 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     )}
                   </div>
 
+                  {selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0 ? (
+                    <div className="mt-4 rounded border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-800">
+                      <strong>Free registration</strong> — no payment or screenshot to check. Review the team details and
+                      approve or reject.
+                    </div>
+                  ) : (
                   <div className="mt-4">
                     <div className="flex items-center justify-between text-[11px] font-medium text-slate-600">
                       <span>Payment Screenshot ({selectedBundle.proofs[0]?.upiApp || 'UPI'})</span>
@@ -1442,6 +1448,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       </div>
                     )}
                   </div>
+                  )}
 
                   <div className="mt-4 space-y-3 border-t border-slate-200 pt-4">
                     <input
@@ -1464,7 +1471,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         {decisionNote.text}
                       </p>
                     )}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className={`grid gap-2 ${selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0 ? 'grid-cols-2' : 'grid-cols-3'}`}>
                       <button
                         type="button"
                         disabled={processingDecision}
@@ -1474,6 +1481,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {processingDecision ? 'Saving…' : 'Approve'}
                       </button>
+                      {!(selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0) && (
                       <button
                         type="button"
                         disabled={processingDecision}
@@ -1482,6 +1490,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       >
                         Re-upload
                       </button>
+                      )}
                       <button
                         type="button"
                         disabled={processingDecision}

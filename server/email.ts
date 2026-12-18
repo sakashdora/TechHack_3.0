@@ -160,15 +160,23 @@ export async function createCheckInQr(params: TeamConfirmationEmailParams, appUr
   return { contents, png, encoded };
 }
 
+/** Free tracks submit no payment: no fee and no UTR on the registration. */
+function isFreeTeam(params: TeamConfirmationEmailParams): boolean {
+  return !(params.totalFee > 0) && !params.utrNumber;
+}
+
 function registrationMessage(params: TeamConfirmationEmailParams, slot: string) {
   const reason = params.rejectionReason?.trim();
+  const free = isFreeTeam(params);
   switch (params.status) {
     case 'verified':
       if (isWaitlistSlot(params)) {
         return {
-          title: 'Payment Verified — Waitlisted',
+          title: free ? 'Registration Verified — Waitlisted' : 'Payment Verified — Waitlisted',
           status: 'Waitlisted',
-          message: 'The organizing desk verified your payment. Check Team Status for your waitlist position and updates.',
+          message: free
+            ? 'The organizing desk verified your registration. Check Team Status for your waitlist position and updates.'
+            : 'The organizing desk verified your payment. Check Team Status for your waitlist position and updates.',
           action: 'Check team status',
           accent: '#854d0e',
         };
@@ -196,7 +204,11 @@ function registrationMessage(params: TeamConfirmationEmailParams, slot: string) 
         title: 'Registration Not Approved',
         status: 'Review complete',
         message: 'Check Track Status for the latest decision or contact the hackathon organizers if you have questions.',
-        reason: reason || 'The organizing desk could not verify the submitted registration or payment details.',
+        reason:
+          reason ||
+          (free
+            ? 'The organizing desk could not verify the submitted registration details.'
+            : 'The organizing desk could not verify the submitted registration or payment details.'),
         action: 'Review team status',
         accent: '#991b1b',
       };
@@ -204,7 +216,9 @@ function registrationMessage(params: TeamConfirmationEmailParams, slot: string) 
       return {
         title: 'Registration Received',
         status: 'Pending verification',
-        message: 'We received your team registration and payment proof. The organizing desk will review your UPI reference before confirming your hackathon slot.',
+        message: free
+          ? 'We received your team registration. Registration is free — the organizing desk will review your team before confirming your hackathon slot.'
+          : 'We received your team registration and payment proof. The organizing desk will review your UPI reference before confirming your hackathon slot.',
         action: 'Track registration',
         accent: '#854d0e',
       };
@@ -265,8 +279,12 @@ export function buildTeamConfirmationEmail(
     params.lunchCount > 0 ? `${params.lunchCount} (${params.vegCount} veg · ${params.nonVegCount} non-veg)` : 'None selected';
   const details = [
     ...eventDetails(params),
-    ['Submitted fee', `₹${params.totalFee.toLocaleString('en-IN')}`],
-    ['UPI reference (UTR)', params.utrNumber || '—'],
+    ...(isFreeTeam(params)
+      ? [['Registration fee', 'Free']]
+      : [
+          ['Submitted fee', `₹${params.totalFee.toLocaleString('en-IN')}`],
+          ['UPI reference (UTR)', params.utrNumber || '—'],
+        ]),
     ['Optional meals', mealSummary],
   ];
   const rows = (checkIn ? details.slice(3) : details)
@@ -316,7 +334,7 @@ export function buildTeamConfirmationEmail(
         </td></tr>`
         }
         <tr><td style="padding:0 20px 20px;">
-          <h2 style="margin:0 0 6px;font-size:16px;color:#0f172a;">${checkIn ? 'Payment details' : 'Registration details'}</h2>
+          <h2 style="margin:0 0 6px;font-size:16px;color:#0f172a;">${checkIn && !isFreeTeam(params) ? 'Payment details' : 'Registration details'}</h2>
           <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafc" style="background-color:#f8fafc;">${rows}</table>
         </td></tr>
         <tr><td style="padding:0 20px 24px;">

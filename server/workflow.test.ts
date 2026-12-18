@@ -43,8 +43,10 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
       upiApp:'UPI',
       fileBuffer:Buffer.from('89504e470d0a1a0a000000000000','hex'),
     };
-    await assert.rejects(createRegistrationWithProof(input), /Payment details/);
+    // Tracks are free by default; switch GenBridge to paid so this test exercises the UPI proof flow.
     const genbridge = (await listPublicEvents()).find((e) => e.slug === 'genbridge');
+    await updateEventConfig(genbridge.id, { baseFee: 299, lunchFee: 100 });
+    await assert.rejects(createRegistrationWithProof(input), /Payment details/);
     await assert.rejects(updateEventConfig(genbridge.id, { upiVpa: 'not a vpa' }), /valid UPI ID/);
     await updateEventConfig(genbridge.id, { upiVpa: 'college@sbi' });
 
@@ -287,4 +289,52 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
   assert.equal(path.dirname(fixture), os.tmpdir());
   assert.ok(path.basename(fixture).startsWith('techhack-workflow-'));
   fs.rmSync(fixture, { recursive: true });
+});
+
+test('free tracks register without payment, UTR or screenshot', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'techhack-free-'));
+  const script = `
+    import assert from 'node:assert/strict';
+    const { createRegistrationWithProof, decideRegistrationPayment, listPublicEvents } = await import(${JSON.stringify(new URL('./store.ts', import.meta.url).href)});
+    const events = await listPublicEvents();
+    const free = events.find((e) => e.slug === 'heritagepulse');
+    assert.equal(free.baseFee, 0);
+    assert.equal(free.lunchFee, 0);
+    const members = ['LEAD','M2'].map((slotRole, index) => ({
+      slotRole,
+      fullName: 'Free Member ' + index,
+      memberRole: index === 0 ? 'Team Leader' : 'Developer',
+      participantId: 'FREE0' + index,
+      academicLevel: 'MCA',
+      collegeOverride: 'Free College',
+      wantsLunch: index === 0,
+      dietType: index === 0 ? 'VEG' : 'NONE',
+    }));
+    const bundle = await createRegistrationWithProof({
+      eventSlug: 'heritagepulse', teamName: 'Free Team', projectTitle: '', collegeName: 'Free College',
+      leaderPhone: '9876512345', leaderEmail: 'free@example.test', members,
+      eligibilityConfirmed: true, rulesConfirmed: true, consentConfirmed: true,
+      utrNumber: '', upiApp: '',
+    });
+    assert.equal(bundle.registration.totalFee, 0);
+    assert.equal(bundle.registration.status, 'pending');
+    assert.equal(bundle.registration.lunchCount, 1);
+    assert.equal(bundle.proofs.length, 0);
+    const approved = await decideRegistrationPayment({ registrationId: bundle.registration.id, decision: 'approve', actorEmail: 'admin@example.test', actorId: null });
+    assert.equal(approved.registration.status, 'verified');
+    assert.ok(approved.registration.slotNumber);
+  `;
+  const result = spawnSync(
+    process.execPath,
+    ['--import', pathToFileURL(path.resolve('node_modules/tsx/dist/loader.mjs')).href, '--input-type=module', '-'],
+    {
+      cwd: fixture,
+      encoding: 'utf8',
+      input: script,
+      env: { ...process.env, SUPABASE_URL: '', SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '', VERCEL: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' },
+    }
+  );
+  fs.rmSync(fixture, { recursive: true, force: true });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });

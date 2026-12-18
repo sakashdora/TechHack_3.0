@@ -79,8 +79,8 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     trackTitle: 'Problem Statement 1',
     eventType: 'hackathon_team',
     maxTeams: 30,
-    baseFee: 299,
-    lunchFee: 100,
+    baseFee: 0,
+    lunchFee: 0,
     prizePoolTotal: 15000,
     prizeBreakdown: [
       { position: '1st Position (Winner)', cashPrize: 8000, award: 'Winner Trophy & Certificates' },
@@ -139,7 +139,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
           stageNumber: '01',
           name: 'Team Registration & Verification',
           formatAndTeams: 'Up to 30 teams for Problem Statement 1',
-          advancement: 'Register your team, submit UPI payment proof, and receive your Team Check-in QR once verified.',
+          advancement: 'Register your team for free and receive your Team Check-in QR once the organisers verify it.',
         },
         {
           stageNumber: '02',
@@ -176,8 +176,8 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     trackTitle: 'Problem Statement 2',
     eventType: 'hackathon_team',
     maxTeams: 30,
-    baseFee: 299,
-    lunchFee: 100,
+    baseFee: 0,
+    lunchFee: 0,
     prizePoolTotal: 15000,
     prizeBreakdown: [
       { position: '1st Position (Winner)', cashPrize: 8000, award: 'Winner Trophy & Certificates' },
@@ -236,7 +236,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
           stageNumber: '01',
           name: 'Team Registration & Verification',
           formatAndTeams: 'Up to 30 teams for Problem Statement 2',
-          advancement: 'Register your team, submit UPI payment proof, and receive your Team Check-in QR once verified.',
+          advancement: 'Register your team for free and receive your Team Check-in QR once the organisers verify it.',
         },
         {
           stageNumber: '02',

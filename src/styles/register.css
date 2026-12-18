@@ -119,3 +119,20 @@
   .reg-steps::before, .reg-steps::after { top: 1rem; }
 }
 @media (max-width: 1023px) { .reg-art { display: none; } }
+
+/* Free registration */
+.reg-free-badge {
+  display: inline-flex;
+  margin-top: .6rem;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #1f8a55;
+}
+.reg-review { display: grid; gap: 0; border-top: 1px solid rgb(23 19 77 / .08); }
+.reg-review > div { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid rgb(23 19 77 / .08); font-size: .88rem; }
+.reg-review dt { color: #6e6575; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.reg-review dd { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.reg-review li span { color: #6e6575; font-weight: 500; }
+@media (max-width: 520px) { .reg-review > div { grid-template-columns: 1fr; gap: .2rem; } }

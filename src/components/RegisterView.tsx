@@ -7,6 +7,7 @@ import { clearDraft, loadDraft, rememberTeamCode, saveDraft } from '../lib/regis
 import {
   buildUpiIntentUri,
   calculateRegistrationFee,
+  isFreeRegistration,
   isStrict12DigitUtr,
   MAX_COLLEGE_NAME_LENGTH,
   MAX_PROJECT_TITLE_LENGTH,
@@ -57,6 +58,7 @@ const ROLE_LABELS: Record<TeamRole, string> = {
 };
 
 const REGISTRATION_STEPS = ['Team details', 'Team roster', 'Payment', 'Receipt'] as const;
+const FREE_REGISTRATION_STEPS = ['Team details', 'Team roster', 'Review & submit', 'Receipt'] as const;
 
 const inputClass =
   'mt-1.5 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900';
@@ -180,7 +182,10 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     });
   }, [event, feeSummary.totalFee, teamName]);
 
-  const paymentReady = Boolean(event?.qrImageUrl || event?.upiVpa);
+  // Free tracks (₹0 team fee and ₹0 lunch) skip the UPI payment entirely.
+  const isFree = isFreeRegistration(event);
+  const stepLabels = isFree ? FREE_REGISTRATION_STEPS : REGISTRATION_STEPS;
+  const paymentReady = isFree || Boolean(event?.qrImageUrl || event?.upiVpa);
   const hasHardCapacity = hasRegistrationCapacityLimit(event.slug);
   const registrationFull = Boolean(event.registrationFull);
   const phoneState = phoneStatus(leaderPhone);
@@ -377,19 +382,21 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     if (!event.isOpen || registrationFull || (hasHardCapacity && availability !== 'ready')) return;
     setSubmitError('');
 
-    if (!isStrict12DigitUtr(utrNumber)) {
-      setSubmitError('Enter the 12-digit UPI UTR / Reference number from your payment receipt (digits only).');
-      return;
-    }
-    if (!screenshotFile) {
-      setSubmitError('Please upload your UPI payment screenshot before submitting.');
-      return;
+    if (!isFree) {
+      if (!isStrict12DigitUtr(utrNumber)) {
+        setSubmitError('Enter the 12-digit UPI UTR / Reference number from your payment receipt (digits only).');
+        return;
+      }
+      if (!screenshotFile) {
+        setSubmitError('Please upload your UPI payment screenshot before submitting.');
+        return;
+      }
     }
 
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append('screenshot', screenshotFile);
+      if (!isFree && screenshotFile) formData.append('screenshot', screenshotFile);
       formData.append(
         'payload',
         JSON.stringify({
@@ -403,8 +410,8 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
           eligibilityConfirmed,
           rulesConfirmed,
           consentConfirmed,
-          utrNumber,
-          upiApp,
+          utrNumber: isFree ? '' : utrNumber,
+          upiApp: isFree ? '' : upiApp,
         })
       );
 
@@ -487,7 +494,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
       back={{ label: 'Back to tracks', onClick: () => onNavigate({ page: 'home' }) }}
     >
       <ol aria-label="Registration steps" className="reg-steps" style={{ ['--progress' as string]: (Math.min(step, 4) - 1) / 3 }}>
-        {REGISTRATION_STEPS.map((label, index) => {
+        {stepLabels.map((label, index) => {
           const number = index + 1;
           const active = step === number;
           const done = step > number;
@@ -515,7 +522,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
         >
           <span>
             Your registration draft was restored.
-            {step === 3 ? ' Please attach your payment screenshot again.' : ''}
+            {step === 3 && !isFree ? ' Please attach your payment screenshot again.' : ''}
           </span>
           <span className="flex gap-3">
             <button type="button" onClick={() => setDraftRestored(false)} className="font-semibold underline">
@@ -538,32 +545,58 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
               <img src={heroArt} alt="" />
               <figcaption>{event.trackTitle}</figcaption>
             </figure>
-            <h2 className="text-base font-bold text-slate-900">Fee Summary</h2>
-            <dl className="mt-3 space-y-2 text-xs text-slate-600">
-              <div className="flex justify-between">
-                <dt>Team registration ({members.length} members)</dt>
-                <dd className="font-mono font-medium text-slate-900">₹{feeSummary.baseFee}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Optional team lunch</dt>
-                <dd className="font-mono font-medium text-slate-900">₹{feeSummary.lunchTotal}</dd>
-              </div>
-              {feeSummary.lunchCount > 0 && (
-                <div className="flex justify-between text-slate-500">
-                  <dt>Meals selected</dt>
-                  <dd>
-                    {feeSummary.vegCount} veg · {feeSummary.nonVegCount} non-veg
-                  </dd>
+            {isFree ? (
+              <>
+                <h2 className="text-base font-bold text-slate-900">Registration</h2>
+                <p className="reg-free-badge" aria-live="polite">Free</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                  No fee and no payment needed. Lunch is optional and also free — just tell us who needs a meal.
+                </p>
+                <dl className="mt-3 space-y-2 text-xs text-slate-600">
+                  <div className="flex justify-between">
+                    <dt>Team members</dt>
+                    <dd className="font-medium text-slate-900">{members.length}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt>Meals requested</dt>
+                    <dd className="font-medium text-slate-900">
+                      {feeSummary.lunchCount > 0
+                        ? `${feeSummary.lunchCount} (${feeSummary.vegCount} veg · ${feeSummary.nonVegCount} non-veg)`
+                        : 'None'}
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            ) : (
+              <>
+              <h2 className="text-base font-bold text-slate-900">Fee Summary</h2>
+              <dl className="mt-3 space-y-2 text-xs text-slate-600">
+                <div className="flex justify-between">
+                  <dt>Team registration ({members.length} members)</dt>
+                  <dd className="font-mono font-medium text-slate-900">₹{feeSummary.baseFee}</dd>
                 </div>
-              )}
-              <div
-                className="flex justify-between border-t border-slate-100 pt-2 text-sm font-bold text-slate-900"
-                aria-live="polite"
-              >
-                <dt>Total payable</dt>
-                <dd className="font-mono tabular-nums">₹{feeSummary.totalFee}</dd>
-              </div>
-            </dl>
+                <div className="flex justify-between">
+                  <dt>Optional team lunch</dt>
+                  <dd className="font-mono font-medium text-slate-900">₹{feeSummary.lunchTotal}</dd>
+                </div>
+                {feeSummary.lunchCount > 0 && (
+                  <div className="flex justify-between text-slate-500">
+                    <dt>Meals selected</dt>
+                    <dd>
+                      {feeSummary.vegCount} veg · {feeSummary.nonVegCount} non-veg
+                    </dd>
+                  </div>
+                )}
+                <div
+                  className="flex justify-between border-t border-slate-100 pt-2 text-sm font-bold text-slate-900"
+                  aria-live="polite"
+                >
+                  <dt>Total payable</dt>
+                  <dd className="font-mono tabular-nums">₹{feeSummary.totalFee}</dd>
+                </div>
+              </dl>
+              </>
+            )}
           </aside>
         )}
 
@@ -728,7 +761,9 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                     2. Team Roster
                   </h2>
                   <p className="mt-1 text-xs text-slate-600">
-                    Enter 2 to 5 members. Any meals selected add ₹{event.lunchFee} once per team.
+                    {isFree
+                      ? 'Enter 2 to 5 members. Lunch is optional and free.'
+                      : `Enter 2 to 5 members. Any meals selected add ₹${event.lunchFee} once per team.`}
                   </p>
                 </div>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700" role="status">
@@ -824,7 +859,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   onClick={goToStep3}
                   className="inline-flex min-h-10 items-center gap-2 rounded-md bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
                 >
-                  Continue to payment <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  {isFree ? 'Review & submit' : 'Continue to payment'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </section>
@@ -843,7 +878,62 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
             </section>
           )}
 
-          {step === 3 && (!hasHardCapacity || availability === 'ready') && (
+          {step === 3 && isFree && (!hasHardCapacity || availability === 'ready') && (
+            <form onSubmit={handleSubmitRegistration} className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+              <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-slate-900">
+                3. Review &amp; Submit
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                Registration is <strong>free</strong> — there is nothing to pay. Submitting saves your team as{' '}
+                <strong>Pending Verification</strong>; your slot is confirmed once the organisers review your team.
+              </p>
+
+              <dl className="reg-review mt-5">
+                <div><dt>Track</dt><dd>{event.trackTitle} · {event.title}</dd></div>
+                <div><dt>Team name</dt><dd>{teamName || '—'}</dd></div>
+                {projectTitle && <div><dt>Idea / solution</dt><dd>{projectTitle}</dd></div>}
+                <div><dt>Leader college</dt><dd>{collegeName || '—'}</dd></div>
+                <div><dt>Leader contact</dt><dd>{leaderPhone} · {leaderEmail}</dd></div>
+                <div>
+                  <dt>Members</dt>
+                  <dd>
+                    <ul>
+                      {members.map((m) => (
+                        <li key={m.slotRole}>
+                          {m.fullName || '—'} <span>· {m.memberRole || m.slotRole}{m.wantsLunch ? ` · lunch (${m.dietType === 'NON_VEG' ? 'non-veg' : 'veg'})` : ''}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              </dl>
+
+              {submitError && (
+                <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">
+                  {submitError}
+                </div>
+              )}
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="min-h-10 rounded-md bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {submitting ? 'Submitting…' : 'Submit Registration'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {step === 3 && !isFree && (!hasHardCapacity || availability === 'ready') && (
             <form onSubmit={handleSubmitRegistration} className="grid gap-5 md:grid-cols-2">
               <PaymentQrPanel event={event} feeSummary={feeSummary} upiIntentUri={upiIntentUri} />
 
@@ -978,8 +1068,10 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   <span className="font-semibold text-amber-700 uppercase">{receipt.status}</span>
                 </div>
                 <div className="flex justify-between pt-2.5">
-                  <span className="text-slate-500">Submitted Fee</span>
-                  <span className="font-mono font-semibold text-slate-900 tabular-nums">₹{receipt.totalFee}</span>
+                  <span className="text-slate-500">{receipt.totalFee > 0 ? 'Submitted Fee' : 'Registration Fee'}</span>
+                  <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                    {receipt.totalFee > 0 ? `₹${receipt.totalFee}` : 'Free'}
+                  </span>
                 </div>
               </div>
 

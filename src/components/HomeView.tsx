@@ -13,6 +13,7 @@ import {
   Mic,
   Presentation,
   QrCode,
+  ShieldCheck,
   ScrollText,
   Trophy,
   Upload,
@@ -23,6 +24,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL } from '../lib/academy';
 import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
 import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
+import { isFreeRegistration } from '../lib/hackathonRules';
 import { EventBrands, type AppRoute } from './Navbar';
 import { Embers } from './home/Embers';
 import { HeritageCarousel } from './home/HeritageCarousel';
@@ -169,6 +171,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
   const manifestoWords = MANIFESTO.split(' ');
   const fee = primary?.baseFee ?? 0;
   const lunch = primary?.lunchFee ?? 0;
+  const free = isFreeRegistration(primary);
   const dateLabel = primary?.eventDateLabel || 'Dates to be announced';
   const venueLabel = primary?.venueLabel || ACADEMY_ADDRESS;
 
@@ -177,14 +180,20 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
     {
       icon: UsersRound,
       title: 'Register your team',
-      text: `2–5 members — team leader and member 2 are required. ₹${fee} per team, with an optional ₹${lunch} lunch add-on.`,
+      text: free
+        ? '2–5 members — team leader and member 2 are required. Registration is free, and so is the optional lunch.'
+        : `2–5 members — team leader and member 2 are required. ₹${fee} per team, with an optional ₹${lunch} lunch add-on.`,
       action: { label: 'Choose a track', href: '#tracks' },
     },
-    { icon: Upload, title: 'Pay & upload proof', text: 'Pay by UPI and upload the payment screenshot. The organising desk verifies every team.' },
+    free
+      ? { icon: ShieldCheck, title: 'Get verified', text: 'No payment needed. The organising desk reviews every team and confirms its slot.' }
+      : { icon: Upload, title: 'Pay & upload proof', text: 'Pay by UPI and upload the payment screenshot. The organising desk verifies every team.' },
     {
       icon: ClipboardCheck,
       title: 'Track your status',
-      text: 'Use your Team Registration ID or the leader’s mobile number. Re-upload proof if you are asked to.',
+      text: free
+        ? 'Use your Team Registration ID or the leader’s mobile number to see where your team stands.'
+        : 'Use your Team Registration ID or the leader’s mobile number. Re-upload proof if you are asked to.',
       action: { label: 'Open track status', route: { page: 'track' } as AppRoute },
     },
     { icon: QrCode, title: 'Check in with your QR pass', text: 'Download your team pass once verified and bring a valid college photo ID to campus.' },
@@ -199,11 +208,15 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
     },
     {
       q: 'How much does it cost?',
-      a: `₹${fee} per team, plus an optional ₹${lunch} lunch add-on per team. Payment is made by UPI and the screenshot is uploaded during registration.`,
+      a: free
+        ? 'Nothing — registration is completely free, and the optional lunch is free too. There is no payment step.'
+        : `₹${fee} per team, plus an optional ₹${lunch} lunch add-on per team. Payment is made by UPI and the screenshot is uploaded during registration.`,
     },
     {
       q: 'How do I know my registration is confirmed?',
-      a: 'The organising desk verifies your payment proof. Check progress any time on the Track Status page with your Team Registration ID or the team leader’s mobile number. If the proof needs correcting, you can re-upload it there.',
+      a: free
+        ? 'The organising desk reviews every registration and confirms your slot. Check progress any time on the Track Status page with your Team Registration ID or the team leader’s mobile number.'
+        : 'The organising desk verifies your payment proof. Check progress any time on the Track Status page with your Team Registration ID or the team leader’s mobile number. If the proof needs correcting, you can re-upload it there.',
     },
     {
       q: 'What do we need on the day?',
@@ -477,7 +490,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                   </ul>
 
                   <dl className="track-meta">
-                    <div><dt>Entry</dt><dd>₹{event.baseFee}<small>/team</small></dd></div>
+                    <div><dt>Entry</dt><dd>{isFreeRegistration(event) ? 'Free' : <>₹{event.baseFee}<small>/team</small></>}</dd></div>
                     <div><dt>Slots</dt><dd>{event.maxTeams}<small> teams</small></dd></div>
                     <div><dt>Prizes</dt><dd>₹{event.prizePoolTotal.toLocaleString('en-IN')}</dd></div>
                   </dl>
@@ -622,7 +635,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
             <div className="status-card">
               <IdCard aria-hidden="true" />
               <h3>Already registered?</h3>
-              <p>Check verification, re-upload payment proof, or download your team’s check-in QR pass.</p>
+              <p>{free ? 'Check your verification status or download your team’s check-in QR pass.' : 'Check verification, re-upload payment proof, or download your team’s check-in QR pass.'}</p>
               <div className="status-actions">
                 <button type="button" className="btn btn--dark" onClick={() => onNavigate({ page: 'track' })}>
                   Track status <ArrowRight size={16} aria-hidden="true" />

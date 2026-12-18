@@ -45,6 +45,16 @@ export interface ValidationResult {
 }
 
 /**
+ * A track is free when both its team fee and its lunch fee are zero. Free tracks collect no UPI payment,
+ * no UTR and no screenshot: the team is saved as pending and an organiser approves it as before.
+ * Organisers can switch a track back to paid at any time by setting a fee in the admin desk.
+ */
+export function isFreeRegistration(event: { baseFee: number; lunchFee: number } | null | undefined): boolean {
+  if (!event) return false;
+  return !(Number(event.baseFee) > 0) && !(Number(event.lunchFee) > 0);
+}
+
+/**
  * Computes exact registration fee:
  * Base Team Fee + one optional team lunch charge regardless of meal count.
  */
