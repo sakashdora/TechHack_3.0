@@ -1,0 +1,121 @@
+/* Registration + track status skin — presentation only, the form logic is untouched. */
+
+.reg-steps {
+  --progress: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem;
+  max-width: 46rem;
+  margin-top: clamp(1.75rem, 4vw, 2.5rem);
+  animation: fade-up .9s var(--ease-out) both .6s;
+}
+.reg-steps::before, .reg-steps::after {
+  position: absolute;
+  top: 1.1rem;
+  left: 12.5%;
+  right: 12.5%;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(248 239 220 / .15);
+  content: "";
+}
+.reg-steps::after {
+  right: auto;
+  width: calc(75% * var(--progress));
+  background: linear-gradient(90deg, var(--saffron), var(--gold));
+  transition: width 1s var(--ease-out);
+}
+.reg-steps li { position: relative; z-index: 1; display: grid; justify-items: center; gap: .5rem; text-align: center; }
+.reg-step-dot {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1.5px solid rgb(248 239 220 / .3);
+  border-radius: 50%;
+  background: var(--ink);
+  color: rgb(248 239 220 / .65);
+  font-size: .85rem;
+  font-weight: 800;
+  transition: all .5s var(--ease-out);
+}
+.reg-step-label { color: rgb(248 239 220 / .6); font-size: .78rem; font-weight: 750; letter-spacing: .02em; transition: color .4s; }
+.reg-steps li.is-active .reg-step-dot {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--saffron), var(--vermilion));
+  color: #fff;
+  box-shadow: 0 0 0 6px rgb(236 106 44 / .2), 0 10px 24px -8px rgb(236 106 44 / .8);
+  transform: scale(1.08);
+}
+.reg-steps li.is-active .reg-step-label { color: var(--sand); }
+.reg-steps li.is-done .reg-step-dot { border-color: var(--gold); background: var(--gold); color: var(--ink); }
+.reg-steps li.is-done .reg-step-label { color: var(--gold-2); }
+
+/* Body overlaps the hero slightly */
+.reg { position: relative; z-index: 1; margin-top: calc(-1 * clamp(2.5rem, 5vw, 3.5rem)); }
+
+.reg section.rounded-xl,
+.reg aside.rounded-xl,
+.reg form.rounded-xl,
+.reg .rounded-xl.border.bg-white {
+  border-color: rgb(23 19 77 / .07);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: 0 30px 60px -45px rgb(23 19 77 / .5), 0 1px 0 rgb(255 255 255 / .8) inset;
+  animation: reg-card-in .8s var(--ease-out) both;
+}
+@keyframes reg-card-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+.reg section > h2:first-child, .reg aside h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+
+.reg input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.reg select,
+.reg textarea {
+  border-radius: 12px;
+  transition: border-color .25s, box-shadow .25s, background-color .25s;
+}
+.reg input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+.reg select:hover,
+.reg textarea:hover { border-color: #958c98; }
+.reg input:focus, .reg select:focus, .reg textarea:focus {
+  border-color: var(--saffron) !important;
+  box-shadow: 0 0 0 4px rgb(236 106 44 / .15) !important;
+  outline: none;
+}
+.reg label { transition: color .2s; }
+.reg div:focus-within > label { color: var(--vermilion); }
+
+.reg button.bg-slate-900 {
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--saffron), var(--vermilion));
+  box-shadow: 0 12px 26px -14px rgb(201 64 12 / .9);
+  transition: transform .35s var(--ease-out), box-shadow .35s;
+}
+.reg button.bg-slate-900:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 18px 32px -14px rgb(201 64 12 / .95); }
+.reg button.border-slate-300 { border-radius: 999px; transition: background-color .2s, transform .35s var(--ease-out); }
+.reg button.border-slate-300:not(:disabled):hover { transform: translateY(-1px); }
+
+/* Fee summary column */
+.reg-aside { overflow: hidden; }
+@media (min-width: 1024px) {
+  .reg-aside { position: sticky; top: calc(var(--nav-h) + 1.25rem); }
+}
+.reg-art { position: relative; margin: -1.25rem -1.25rem 1.25rem; aspect-ratio: 16 / 9; overflow: hidden; }
+.reg-art img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease-out); }
+.reg-aside:hover .reg-art img { transform: scale(1.06); }
+.reg-art::after { position: absolute; inset: 0; background: linear-gradient(to top, rgb(18 14 61 / .75), transparent 60%); content: ""; }
+.reg-art figcaption { position: absolute; left: 1.25rem; bottom: .9rem; z-index: 1; color: var(--sand); font-size: .72rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+.reg-aside [aria-live="polite"] dd { font-family: var(--font-display); font-size: 1.35rem; color: var(--vermilion); }
+
+@media (max-width: 639px) {
+  .reg-step-label { font-size: .68rem; }
+  .reg-step-dot { width: 2rem; height: 2rem; }
+  .reg-steps::before, .reg-steps::after { top: 1rem; }
+}
+@media (max-width: 1023px) { .reg-art { display: none; } }

@@ -1,0 +1,487 @@
+@import "tailwindcss";
+
+@theme {
+  --color-slate-50: #faf6ee;
+  --color-slate-100: #f2ede5;
+  --color-slate-200: #e6ded5;
+  --color-slate-300: #cec5c3;
+  --color-slate-400: #958c98;
+  --color-slate-500: #6e6575;
+  --color-slate-600: #5a5263;
+  --color-slate-700: #433b4e;
+  --color-slate-800: #2c224c;
+  --color-slate-900: #17134d;
+  --color-slate-950: #110d36;
+  --font-sans: "Aptos", "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid #aa5a28; outline-offset: 3px; }
+  button:not(:disabled) { cursor: pointer; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+}
+
+.event-display, .event-hero h1, .event-page-heading {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -.035em;
+}
+
+.event-header {
+  display: flex;
+  min-height: clamp(4.75rem, 7vw, 6.75rem);
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(2rem, 8.5vw, 8rem);
+  padding: .7rem 2.5%;
+  background: #fff;
+  color: #100a52;
+}
+
+.event-brands, .event-header nav {
+  display: flex;
+  align-items: center;
+}
+
+.event-brands { gap: clamp(.75rem, 1.5vw, 1.5rem); }
+.event-brands img:first-child { width: clamp(11rem, 25vw, 24rem); }
+.event-brands img:last-child {
+  box-sizing: content-box;
+  width: clamp(5rem, 12vw, 11.6rem);
+  padding-left: clamp(.75rem, 1.5vw, 1.5rem);
+  border-left: 1px solid #c6c3c9;
+}
+
+.event-header nav {
+  gap: clamp(1rem, 4vw, 4rem);
+  font-size: clamp(1rem, 1.85vw, 1.75rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.event-header a:hover { text-decoration: underline; }
+
+.event-hero {
+  min-height: clamp(39rem, 53vw, 57rem);
+  background: #fcf1dc url('./assets/virasat-landscape.jpg') center center / cover no-repeat;
+  color: #100a52;
+  text-align: center;
+}
+
+.event-hero-copy {
+  margin-inline: auto;
+  max-width: 44rem;
+  padding: clamp(3rem, 4.3vw, 4.5rem) 1rem 2rem;
+}
+
+.event-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.65rem, 1.4vw, 1.35rem);
+  color: #b43705;
+  font-size: clamp(.9rem, 2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.event-kicker::before, .event-kicker::after {
+  width: clamp(1.5rem, 5vw, 5rem);
+  height: 2px;
+  background: currentColor;
+  content: "";
+}
+
+.event-hero h1 {
+  margin-top: .95rem;
+  font-size: clamp(3.15rem, 7vw, 7rem);
+  font-weight: 700;
+  line-height: .91;
+}
+
+.event-intro {
+  max-width: 29ch;
+  margin: 1.05rem auto 0;
+  color: #50342c;
+  font: clamp(1.2rem, 2.25vw, 2.15rem)/1.1 Georgia, serif;
+}
+
+.event-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: clamp(1.5rem, 2.8vw, 2.75rem);
+  padding: .65rem clamp(1rem, 2.35vw, 2.2rem);
+  border: 1px solid #fff8e8;
+  border-radius: 1rem;
+  background: #c33804;
+  color: #fff;
+  font: clamp(1.15rem, 2.15vw, 2rem)/1.25 Georgia, serif;
+}
+
+.event-button svg { width: 1em; height: 1em; }
+.event-button:hover { background: #9f2d03; }
+
+.event-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 1.35rem max(1rem, calc((100% - 85rem) / 2));
+  background: #fff;
+  color: #100a52;
+}
+
+.event-steps li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.5rem, 1.55vw, 1.5rem);
+  padding: 0 .55rem;
+  font-size: clamp(.85rem, 2vw, 1.85rem);
+  font-weight: 750;
+}
+
+.event-steps li + li { border-left: 1px solid #c6c3c9; }
+.event-steps svg {
+  flex-shrink: 0;
+  width: clamp(1.4rem, 3.6vw, 3.5rem);
+  height: auto;
+  color: #d3450a;
+  stroke-width: 1.5;
+}
+
+.event-marquee {
+  position: relative;
+  padding: .65rem 0;
+  background: #fbf0db;
+}
+
+.event-marquee-window {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 12% 88%, transparent);
+}
+
+.event-marquee-track, .event-marquee-group {
+  display: flex;
+  width: max-content;
+}
+
+.event-marquee-track {
+  animation: event-gallery-drift 36s linear infinite;
+}
+
+.event-marquee-group {
+  flex: none;
+  gap: .65rem;
+  padding-right: .65rem;
+}
+
+.event-marquee-group img {
+  width: clamp(9rem, 29vw, 32rem);
+  height: clamp(5rem, 12vw, 11rem);
+  object-fit: cover;
+  border-radius: .65rem;
+}
+
+.event-marquee:hover .event-marquee-track,
+.event-marquee[data-paused="true"] .event-marquee-track {
+  animation-play-state: paused;
+}
+
+.event-marquee-control {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin: .55rem 0 0 clamp(1rem, 4vw, 4rem);
+  padding: .4rem .6rem;
+  color: #100a52;
+  font-size: .8rem;
+  font-weight: 650;
+}
+
+.event-marquee-control:hover { text-decoration: underline; }
+
+@keyframes event-gallery-drift {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-marquee-track { animation: none; }
+  .event-marquee-control { display: none; }
+}
+
+.event-about,
+.event-how,
+.event-prepare {
+  background: radial-gradient(ellipse at center, #fffdfa, #fbf0db);
+  color: #100a52;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.event-about {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  overflow: hidden;
+}
+
+.event-about-copy {
+  padding: clamp(2.5rem, 6vw, 6rem) 0 clamp(2.5rem, 6vw, 6rem) clamp(1.25rem, 6vw, 6rem);
+}
+
+.event-about-copy::before {
+  display: block;
+  width: 4.5rem;
+  height: 2px;
+  margin-bottom: 1.5rem;
+  background: #ce4209;
+  content: "";
+}
+
+.event-about h2 {
+  max-width: 10ch;
+  font-size: clamp(2.75rem, 6vw, 6rem);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1;
+}
+
+.event-about p {
+  max-width: 24ch;
+  margin-top: 1.35rem;
+  color: #512a25;
+  font-size: clamp(1.2rem, 2.55vw, 2.4rem);
+  line-height: 1.2;
+}
+
+.event-about img {
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(to right, transparent, #000 15%);
+}
+
+.event-how, .event-prepare {
+  padding: clamp(2.5rem, 5vw, 5.5rem) clamp(1rem, 4.5vw, 4.75rem);
+  border-top: 1px solid #fff9f0;
+}
+
+.event-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.6rem, 3vw, 2rem);
+  text-align: center;
+  font-size: clamp(2rem, 5vw, 4.75rem);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+}
+
+.event-section-title::before, .event-section-title::after {
+  flex: 0 1 clamp(1rem, 8vw, 5.5rem);
+  height: 2px;
+  background: #ce4209;
+  content: "";
+}
+
+.event-step-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.75rem, 1.8vw, 1.5rem);
+  max-width: 86rem;
+  margin: clamp(1.5rem, 4vw, 3.25rem) auto 0;
+}
+
+.event-step-cards li {
+  overflow: hidden;
+  border: 1px solid #efbd85;
+  border-radius: 1.3rem;
+  background: #fffdfa60;
+  text-align: center;
+}
+
+.event-comic-frame {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-bottom: 1px solid #efbd85;
+  background: #f7e7ca;
+}
+
+.event-comic-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.event-step-cards li:last-child img {
+  transform: scale(1.26);
+  transform-origin: 68% 65%;
+}
+
+.event-comic-caption {
+  position: relative;
+  max-width: 36ch;
+  margin: -.8rem auto 0;
+  padding: 1.15rem clamp(.85rem, 2vw, 1.65rem) 1.6rem;
+  border-top: 1px solid #efbd85;
+  border-radius: .7rem .7rem 0 0;
+  background: #fffbf3;
+}
+
+.event-comic-caption a {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .9rem;
+  color: #a72f05;
+  font: 650 .9rem var(--font-sans);
+  text-decoration: underline;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .event-comic-caption {
+      animation: event-caption-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+  }
+}
+
+@keyframes event-caption-in {
+  from { opacity: .25; transform: translateY(.85rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.event-step-cards svg, .event-prepare svg {
+  color: #c63e06;
+  stroke-width: 1.5;
+}
+
+.event-step-cards svg {
+  width: clamp(1.9rem, 3vw, 2.65rem);
+  height: auto;
+  margin-inline: auto;
+}
+
+.event-step-cards a svg { width: 1em; }
+
+.event-step-cards h3 {
+  margin-top: 1rem;
+  font-size: clamp(1.25rem, 2.85vw, 2.45rem);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+}
+
+.event-step-cards p, .event-prepare li {
+  color: #512a25;
+  font-size: clamp(1.05rem, 2.25vw, 1.9rem);
+  line-height: 1.2;
+}
+
+.event-step-cards p { margin-top: .8rem; }
+
+.event-prepare {
+  min-height: clamp(21rem, 39vw, 34rem);
+  background:
+    radial-gradient(ellipse at 50% 29%, #fffaf0 12%, #fff6e5fa 32%, #fff6e547 80%),
+    url('./assets/virasat-landscape.jpg') center 55% / cover no-repeat;
+}
+
+.event-prepare ul {
+  width: fit-content;
+  margin: clamp(1.3rem, 4vw, 3rem) auto 0;
+}
+
+.event-prepare li {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-top: .9rem;
+}
+
+.event-prepare svg {
+  flex: 0 0 auto;
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.event-footer-brands {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.event-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .85rem 1.5rem;
+  padding: 1rem clamp(1rem, 4vw, 2rem);
+  margin-top: .75rem;
+  border: 1px solid var(--color-slate-200);
+  border-radius: .85rem;
+  background: #fff;
+  color: var(--color-slate-700);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.event-facts svg { flex-shrink: 0; }
+.event-track { box-shadow: 0 4px 18px #17134d08; }
+
+.event-track-icon {
+  display: grid;
+  width: 2.65rem;
+  height: 2.65rem;
+  place-items: center;
+  border-radius: .65rem;
+  background: #ede8fa;
+  color: #2c224c;
+}
+
+.event-track:nth-child(even) .event-track-icon {
+  background: #f5e8d2;
+  color: #78502e;
+}
+
+@media (max-width: 767px) {
+  .event-header {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem 2rem;
+  }
+
+  .event-hero {
+    min-height: 33rem;
+    background-image: linear-gradient(#fff5e2e8, #fff5e2bb 49%, transparent 72%), url('./assets/virasat-landscape.jpg');
+  }
+
+  .event-hero-copy { padding-top: 2.65rem; }
+
+  .event-steps li {
+    flex-direction: column;
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  .event-about, .event-step-cards { grid-template-columns: 1fr; }
+  .event-about-copy { padding: 2.5rem 1.25rem 0; }
+  .event-about img { mask-image: linear-gradient(to bottom, transparent, #000 16%); }
+  .event-prepare {
+    background-image: linear-gradient(#fff6e5f7 55%, #fff6e560), url('./assets/virasat-landscape.jpg');
+  }
+}
+
+@media print {
+  .no-print { display: none !important; }
+}
