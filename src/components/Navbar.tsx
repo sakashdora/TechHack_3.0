@@ -1,5 +1,5 @@
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EVENT_BRAND } from '../lib/academy';
 import srustiBrand from '../assets/srusti-brand.png';
 import essplBrand from '../assets/esspl-brand.png';
@@ -58,6 +58,7 @@ function BrandMark({ onClick }: { onClick: () => void }) {
 export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isHome = route.page === 'home';
   const registrationRoute: AppRoute = { page: 'register', slug: defaultEventSlug };
 
@@ -70,11 +71,22 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
 
   useEffect(() => {
     if (!mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false);
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const priorOverflow = document.body.style.overflow;
+    const onBreakpoint = () => {
+      if (desktop.matches) setMobileOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMobileOpen(false);
+      menuButtonRef.current?.focus();
+    };
     document.body.style.overflow = 'hidden';
+    desktop.addEventListener('change', onBreakpoint);
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = priorOverflow;
+      desktop.removeEventListener('change', onBreakpoint);
       window.removeEventListener('keydown', onKey);
     };
   }, [mobileOpen]);
@@ -123,12 +135,15 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
             </a>
           ) : (
             <button type="button" className="nav-cta" onClick={() => navigate(registrationRoute)}>
-              <RollText>Register team</RollText> <ArrowUpRight size={15} aria-hidden="true" />
+              <span className="nav-register-wide"><RollText>Register team</RollText></span>
+              <span className="nav-register-short">Register</span>
+              <ArrowUpRight size={15} aria-hidden="true" />
             </button>
           )}
           <button
             type="button"
             className="nav-burger"
+            ref={menuButtonRef}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
@@ -147,7 +162,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
                 {item.label}
               </a>
             ))}
-          {pageItems.map((item, i) => (
+          {pageItems.filter((item) => !isHome || item.route.page !== 'home').map((item, i) => (
             <button
               key={item.label}
               type="button"
@@ -158,6 +173,9 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
               {item.label}
             </button>
           ))}
+          <button type="button" onClick={() => navigate({ page: 'volunteer' })} aria-current={route.page === 'volunteer' ? 'page' : undefined}>
+            Volunteer check-in
+          </button>
         </nav>
         <button type="button" className="nav-cta mobile-menu-cta" onClick={() => navigate(registrationRoute)}>
           Register your team <ArrowUpRight size={16} aria-hidden="true" />

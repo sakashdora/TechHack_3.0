@@ -155,3 +155,10 @@
 .footer-credits a { text-decoration: underline; text-underline-offset: 2px; }
 .footer-credits a:hover { color: var(--gold-2); }
 .footer-credits > p { margin-top: .75rem; }
+
+@media (max-width: 599px) {
+  .footer-logos { max-width: 100%; }
+  .footer-col a, .footer-col button { min-height: 44px; }
+  .footer-top, .footer-credits summary { min-height: 44px; }
+  .footer-credits ul { grid-template-columns: minmax(0, 1fr); }
+}

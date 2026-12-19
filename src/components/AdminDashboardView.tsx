@@ -1471,7 +1471,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         {decisionNote.text}
                       </p>
                     )}
-                    <div className={`grid gap-2 ${selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                    <div className={`admin-review-actions grid gap-2 ${selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
                       <button
                         type="button"
                         disabled={processingDecision}

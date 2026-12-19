@@ -955,7 +955,7 @@ html.is-intro .hero-facts { animation-play-state: paused; }
 
 /* ════════════════ Responsive ════════════════ */
 @media (max-width: 1023px) {
-  .track { grid-template-columns: 1fr; }
+  .track { grid-template-columns: minmax(0, 1fr); }
   .judging-grid { grid-template-columns: 1fr; }
   .faq-grid { grid-template-columns: 1fr; }
   .faq-head { position: static; }
@@ -1017,13 +1017,18 @@ html.is-intro .hero-facts { animation-play-state: paused; }
   .track-reqs { grid-template-columns: 1fr; }
   .track-meta > div + div { padding-left: .75rem; }
   .track-actions .btn { flex: 1 1 100%; }
+  .track-demo summary { display: list-item; align-content: center; min-height: 44px; }
 
   .demo-tab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .demo-tab[aria-selected="true"] span { position: static; width: auto; height: auto; clip: auto; }
+  .demo-tab { min-height: 44px; padding-inline: .2rem; }
   .demo-tab-ink { display: none; }
   .demo-tab[aria-selected="true"] { flex-grow: 2.4; background: linear-gradient(135deg, var(--saffron), var(--vermilion)); }
   .gb-meta { grid-template-columns: 1fr; }
   .gb-graph { grid-template-columns: 1fr; }
+  .gb-query { white-space: normal; border: 0; animation: none; }
+  .hp-chip { font-size: .57rem; padding-inline: .25rem; }
+  .hp-rank-row { flex-wrap: wrap; }
 
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat:nth-child(3) { border-left: 0; }
@@ -1043,9 +1048,16 @@ html.is-intro .hero-facts { animation-play-state: paused; }
 }
 
 @media (max-width: 380px) {
+  .track { padding-inline: 1rem; }
   .podium-step svg { width: 1.2rem; height: 1.2rem; }
-  .podium-award { display: none; }
+  .podium-award { overflow-wrap: anywhere; }
   .track-meta dd { font-size: 1.2rem; }
+}
+
+@media (max-width: 1023px) and (max-height: 560px) {
+  .manifesto { height: auto; }
+  .manifesto-stage { position: relative; height: auto; min-height: 100svh; padding-block: calc(var(--nav-h) + 1rem) 2rem; }
+  .manifesto-text span { opacity: 1; }
 }
 
 @media (min-width: 768px) and (max-height: 760px) {
@@ -1202,6 +1214,14 @@ html.is-intro .hero-wheel { animation-play-state: paused; }
   transition: background-color .25s, color .25s, transform .35s var(--ease-out);
 }
 .carousel-buttons button:hover { background: var(--ink); color: var(--sand); transform: scale(1.06); }
+
+@media (max-width: 479px) {
+  .carousel-controls { justify-content: center; gap: .3rem; }
+  .carousel-dots { gap: 0; }
+  .carousel-dots button { width: clamp(2.35rem, 11vw, 2.75rem); height: 44px; }
+  .carousel-dots button::before { inset-inline: .3rem; }
+  .carousel-dot-fill { left: .3rem; width: calc(100% - .6rem); }
+}
 
 /* Hover lift for cards */
 .why-card, .journey-step, .track { transition: transform .7s var(--ease-out), box-shadow .7s var(--ease-out), opacity 1s var(--ease-out); }

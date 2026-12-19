@@ -78,6 +78,7 @@ html.is-intro { overflow: hidden; }
 /* ───────── Brand logos (used in nav strip, footer, check-in screens) ───────── */
 .event-brands { display: flex; align-items: center; gap: clamp(.75rem, 1.5vw, 1.5rem); }
 .event-brands img { height: auto; }
+.event-brands img:first-child { min-width: 0; }
 .event-brands img:first-child { width: clamp(10rem, 22vw, 17rem); }
 .event-brands img:last-child {
   box-sizing: content-box;
@@ -179,6 +180,7 @@ html.is-intro { overflow: hidden; }
   background: var(--ink);
   color: var(--sand);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 .mobile-menu[hidden] { display: none; }
 .mobile-menu nav { display: flex; flex-direction: column; }
@@ -193,6 +195,8 @@ html.is-intro { overflow: hidden; }
 }
 .mobile-menu nav [aria-current="page"] { color: var(--gold); }
 .mobile-menu-cta { width: 100%; min-height: 52px; background: var(--saffron); color: #fff; font-size: 1rem; }
+.mobile-menu-cta { flex-shrink: 0; }
+.nav-register-short { display: none; }
 @keyframes menu-in {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
@@ -204,8 +208,27 @@ html.is-intro { overflow: hidden; }
   .nav-burger { display: inline-flex; }
 }
 @media (max-width: 479px) {
-  .site-nav-actions .nav-cta:not(.mobile-menu-cta) { display: none; }
+  .site-nav-inner { gap: .5rem; padding-inline: .75rem; }
+  .site-nav-actions { gap: .35rem; }
+  .site-nav-actions .nav-cta { min-height: 44px; padding-inline: .65rem; font-size: .8rem; }
+  .nav-register-wide { display: none; }
+  .nav-register-short { display: inline; }
+  .nav-mark { gap: .4rem; }
+  .nav-mark-wheel { width: 1.9rem; height: 1.9rem; flex-shrink: 0; }
+  .nav-mark-text strong { font-size: 1rem; }
   .nav-mark-text small { display: none; }
+  .mobile-menu { gap: 1rem; }
+  .mobile-menu nav a, .mobile-menu nav button { padding-block: .55rem; font-size: 1.5rem; }
+}
+
+@media (max-width: 767px) {
+  .route-view :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .admin-review-actions button { min-height: 44px; }
 }
 
 @media print {

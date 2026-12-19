@@ -203,7 +203,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
             <DigitHint id="track-phone-hint" status={phoneState} />
           </div>
 
-          <div className="flex items-start pt-5 sm:col-span-3">
+          <div className="flex items-start sm:col-span-3 sm:pt-5">
             <button
               type="submit"
               disabled={loading}
@@ -292,7 +292,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
       {data && (
         <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
-            <div>
+            <div className="min-w-0 wrap-anywhere">
               <div className="text-xs font-medium text-slate-500">
                 {data.event.title} · {data.event.trackTitle}
               </div>
@@ -359,7 +359,25 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
             <TeamCheckInPass teamCode={data.registration.teamCode} leaderPhone={data.registration.leaderPhone} />
           )}
 
-          <div role="region" aria-label="Registered team members" tabIndex={0} className="mt-6 overflow-x-auto rounded-lg border border-slate-200">
+          <section aria-label="Registered team members" className="mt-6 sm:hidden print:hidden">
+            <h3 className="text-sm font-bold text-slate-900">Registered team members</h3>
+            <ul className="mt-3 grid gap-2">
+              {data.members.map((member) => (
+                <li key={`${member.slotRole}-${member.participantId}`} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3 wrap-anywhere">
+                  <p className="text-xs font-semibold text-slate-600">{member.slotRole}</p>
+                  <p className="mt-0.5 font-semibold text-slate-900">{member.fullName}</p>
+                  <p className="text-xs text-slate-600">{[member.collegeOverride, member.academicLevel].filter(Boolean).join(' · ')}</p>
+                  <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-slate-700">
+                    <dt>Role / Skill</dt><dd>{member.memberRole}</dd>
+                    <dt>Student ID</dt><dd className="font-mono">{member.participantId}</dd>
+                    <dt>Meal</dt><dd>{member.wantsLunch ? `Yes (${member.dietType})` : 'No'}</dd>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div role="region" aria-label="Registered team members" tabIndex={0} className="mt-6 hidden overflow-x-auto rounded-lg border border-slate-200 sm:block print:block">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
@@ -431,8 +449,8 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
                   <option value="BHIM UPI">BHIM UPI</option>
                 </select>
                 <label className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 hover:border-slate-500">
-                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  {newFile ? newFile.name : 'Choose Screenshot'}
+                  <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 wrap-anywhere">{newFile ? newFile.name : 'Choose Screenshot'}</span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"

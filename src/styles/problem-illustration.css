@@ -140,6 +140,11 @@
 .heritage-assessment-result p, .heritage-assessment-task { font-size: .88rem; line-height: 1.45; }
 .heritage-assessment-task { color: #40564f; }
 
+@media (max-width: 380px) {
+  .problem-illustration-flow span { overflow-wrap: anywhere; }
+  .heritage-assessment-frame > span { top: .3rem; left: .3rem; padding-inline: .35rem; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-shown="true"] > .heritage-assessment .heritage-assessment-marker {
     animation: problem-step-in .55s var(--ease-out) .18s both;

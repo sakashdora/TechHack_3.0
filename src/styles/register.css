@@ -65,7 +65,7 @@
   box-shadow: 0 30px 60px -45px rgb(23 19 77 / .5), 0 1px 0 rgb(255 255 255 / .8) inset;
   animation: reg-card-in .8s var(--ease-out) both;
 }
-@keyframes reg-card-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes reg-card-in { from { opacity: 0; transform: translateY(var(--reg-card-offset, 24px)); } to { opacity: 1; transform: none; } }
 
 .reg section > h2:first-child, .reg aside h2 {
   font-family: var(--font-display);
@@ -117,6 +117,14 @@
   .reg-step-label { font-size: .68rem; }
   .reg-step-dot { width: 2rem; height: 2rem; }
   .reg-steps::before, .reg-steps::after { top: 1rem; }
+}
+@media (max-width: 767px) {
+  .reg { --reg-card-offset: 0px; }
+  .reg h2[tabindex="-1"] { scroll-margin-top: calc(var(--nav-h) + 1rem); }
+  .reg :is(button, a)[class*="min-h-"] { min-height: 44px; }
+  .reg :is(input, select, textarea) { scroll-margin-top: calc(var(--nav-h) + .75rem); }
+  .reg-aside dl > div { gap: .75rem; }
+  .reg-aside dd { text-align: end; }
 }
 @media (max-width: 1023px) { .reg-art { display: none; } }
 

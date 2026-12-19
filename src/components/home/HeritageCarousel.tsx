@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { prefersReducedMotion, useInView } from '../../lib/motion';
+import { prefersReducedMotion } from '../../lib/motion';
 import { commonsThumb, photoByFile } from '../../lib/odishaPhotos';
 
 const SLIDES = [
@@ -22,8 +22,17 @@ export function HeritageCarousel() {
   const [paused, setPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [userStopped, setUserStopped] = useState(() => prefersReducedMotion());
-  const [wrapRef, inView] = useInView<HTMLDivElement>({ threshold: 0.3 });
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
   const running = inView && !paused && !hovering && !userStopped;
+
+  useEffect(() => {
+    const carousel = wrapRef.current;
+    if (!carousel || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.intersectionRatio >= 0.3), { threshold: 0.3 });
+    observer.observe(carousel);
+    return () => observer.disconnect();
+  }, []);
 
   const goTo = useCallback((index: number) => {
     const track = trackRef.current;
@@ -83,7 +92,15 @@ export function HeritageCarousel() {
       aria-roledescription="carousel"
       aria-label="Heritage gallery"
     >
-      <div className="carousel-track" ref={trackRef} tabIndex={0} aria-live={running ? 'off' : 'polite'}>
+      <div
+        className="carousel-track"
+        ref={trackRef}
+        tabIndex={0}
+        aria-live={running ? 'off' : 'polite'}
+        onPointerDown={(event) => {
+          if (event.pointerType !== 'mouse') setUserStopped(true);
+        }}
+      >
         {SLIDES.map((slide, i) => (
           <figure
             key={slide.title}

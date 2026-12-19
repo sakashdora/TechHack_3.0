@@ -227,6 +227,12 @@
   .ps-facts > div:nth-child(even) { border-left: 1px solid rgb(248 239 220 / .12); }
   .ps-facts > div:nth-child(n + 3) { border-top: 1px solid rgb(248 239 220 / .12); }
   .ps-facts > div:last-child { grid-column: 1 / -1; border-left: 0; }
+  .ps-switch { flex-wrap: wrap; max-width: 100%; border-radius: 18px; }
+  .ps-switch button { min-height: 44px; padding-inline: .7rem; overflow-wrap: anywhere; }
+  .ps-subnav-inner { scrollbar-width: thin; scroll-padding-inline: var(--pad-x); }
+  .ps-subnav-inner::-webkit-scrollbar { display: block; height: 3px; }
+  .ps-subnav-inner::-webkit-scrollbar-thumb { background: #b6a7ae; border-radius: 3px; }
+  .ps-subnav a { min-height: 44px; }
   .ps-actions .ps-btn, .ps-final-actions .ps-btn { flex: 1 1 100%; }
   .ps-req-grid, .ps-del-grid { grid-template-columns: 1fr; }
   .ps-head { grid-template-columns: 1fr; }

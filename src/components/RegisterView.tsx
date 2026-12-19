@@ -194,8 +194,13 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   useEffect(() => {
     if (previousStep.current === step) return;
     previousStep.current = step;
-    stepHeading.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    const heading = stepHeading.current;
+    heading?.focus({ preventScroll: true });
+    if (heading && window.matchMedia('(max-width: 767px)').matches) {
+      heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }, [step]);
 
   useEffect(() => {
