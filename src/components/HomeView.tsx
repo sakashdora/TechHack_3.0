@@ -3,7 +3,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
-  Check,
   ClipboardCheck,
   CloudRain,
   CodeXml,
@@ -23,12 +22,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL } from '../lib/academy';
-import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
+import { DEFAULT_EVENTS, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
 import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
 import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { EventBrands, type AppRoute } from './Navbar';
-import { ProblemIllustration } from './ProblemIllustration';
 import { Embers } from './home/Embers';
 import { Marquee } from './ui/Marquee';
 import { ScrambleText } from './ui/ScrambleText';
@@ -51,6 +49,8 @@ import landscapeSmall from '../assets/landscape-768.webp';
 import shrine from '../assets/shrine.webp';
 import lingaraj from '../assets/lingaraj.webp';
 import team from '../assets/team.webp';
+import genbridgeArtwork from '../assets/track-genbridge.webp';
+import heritagepulseArtwork from '../assets/track-heritagepulse.webp';
 import '../styles/home.css';
 
 interface HomeViewProps {
@@ -98,21 +98,24 @@ function splitTitle(title: string): [string, string] {
   return [name, rest.join(' — ')];
 }
 
-function shortRequirement(text: string): string {
-  return text.split(':')[0];
-}
+const trackArtwork = {
+  [GENBRIDGE_SLUG]: {
+    image: genbridgeArtwork,
+    alt: 'An artisan’s hands paint a Pattachitra.',
+    summary: 'Build a multilingual archive of Odisha’s living cultural knowledge.',
+  },
+  [HERITAGEPULSE_SLUG]: {
+    image: heritagepulseArtwork,
+    alt: 'A carved stone chariot wheel at Konark Sun Temple.',
+    summary: 'Identify risks to heritage sites and prioritize preservation.',
+  },
+};
 
 function registerLabel(event: CampusEvent, loading: boolean) {
   if (event.registrationFull) return 'Slots full';
   if (!event.isOpen) return 'Registration closed';
   if (loading) return 'Checking slots…';
   return 'Register team';
-}
-
-function statusOf(event: CampusEvent) {
-  if (event.registrationFull) return { label: 'Slots full', tone: 'full' };
-  if (event.isOpen) return { label: 'Registration open', tone: 'open' };
-  return { label: 'Closed', tone: 'closed' };
 }
 
 function Counter({ value, prefix = '', suffix = '', label }: { value: number; prefix?: string; suffix?: string; label: string }) {
@@ -386,70 +389,68 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
 
       {/* ───────────────── TRACKS ───────────────── */}
       <section id="tracks" className="tracks" aria-labelledby="tracks-heading">
-        <header className="section-head section-head--light" data-reveal>
-          <p className="eyebrow"><ScrambleText text="Problem statements" /></p>
-          <h2 id="tracks-heading" className="display"><SplitText text={"Pick your problem.\nBuild the prototype."} accent={['prototype.']} /></h2>
-          <p className="section-lede" role="status">
-            {loading ? 'Checking live slot availability…' : `${events.length} ${events.length === 1 ? 'track' : 'tracks'} · pick one per team`}
-          </p>
+        <header className="tracks-heading">
+          <div>
+            <p className="track-kicker">Srusti TechHack 3.0 / Virasat Hack</p>
+            <h2 id="tracks-heading">Problem statements</h2>
+            <p role="status">
+              {loading ? 'Checking live slot availability…' : events.length ? 'Choose one track per team.' : 'No tracks are currently listed.'}
+            </p>
+          </div>
+          <div className="tracks-wheel" aria-hidden="true"><KonarkWheel /></div>
+          <a className="track-link" href="/docs/srusti-techhack-3-problem-statements.pdf" download>
+            Download PDF <Download size={17} aria-hidden="true" />
+          </a>
         </header>
 
         <div className="track-list" aria-busy={loading}>
           {events.map((event, index) => {
-            const [name, tagline] = splitTitle(event.title);
-            const status = statusOf(event);
+            const [name] = splitTitle(event.title);
+            const art = event.slug === GENBRIDGE_SLUG || event.slug === HERITAGEPULSE_SLUG
+              ? trackArtwork[event.slug]
+              : undefined;
+            const defaultEvent = DEFAULT_EVENTS.find(({ slug }) => slug === event.slug);
+            const summary = event.rulesJson.challengeSummary;
             const canRegister = event.isOpen && !event.registrationFull && !loading;
+
             return (
-              <article key={event.id} className={`track track--${index % 2 ? 'sand' : 'night'}`} data-scroll="through" aria-labelledby={`track-${event.slug}`}>
-                <div className="track-info" data-reveal>
-                  <div className="track-top">
-                    <span className="track-num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                    <span className={`pill pill--${status.tone}`}>{status.label}</span>
-                  </div>
+              <article key={event.id} className="track" aria-labelledby={`track-${event.slug}`}>
+                <div className="track-art">
+                  <img
+                    src={art?.image ?? (index % 2 ? landscape : team)}
+                    alt={art?.alt ?? ''}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <div className="track-info">
                   <p className="track-kicker">{event.trackTitle}</p>
                   <h3 id={`track-${event.slug}`} className="track-name">{name}</h3>
-                  {tagline && <p className="track-tagline">{tagline}</p>}
-                  <p className="track-summary">{event.rulesJson.challengeSummary}</p>
+                  <p className="track-summary">
+                    {art && summary === defaultEvent?.rulesJson.challengeSummary ? art.summary : summary}
+                  </p>
 
-                  <ul className="track-reqs" data-stagger aria-label="Key requirements">
-                    {event.rulesJson.functionalRequirements.slice(0, 4).map((req, ri) => (
-                      <li key={req} style={vars({ '--si': ri })}><Check size={15} aria-hidden="true" />{shortRequirement(req)}</li>
-                    ))}
-                  </ul>
-
-                  <dl className="track-meta">
-                    <div><dt>Entry</dt><dd>{isFreeRegistration(event) ? 'Free' : <>₹{event.baseFee}<small>/team</small></>}</dd></div>
-                    <div><dt>Slots</dt><dd>{event.maxTeams}<small> teams</small></dd></div>
-                    <div><dt>Prizes</dt><dd>₹{event.prizePoolTotal.toLocaleString('en-IN')}</dd></div>
-                  </dl>
+                  <p className="track-meta">
+                    {isFreeRegistration(event) ? 'Free entry' : `₹${event.baseFee.toLocaleString('en-IN')}/team`}
+                    {' · '}
+                    {event.maxTeams} {event.maxTeams === 1 ? 'team slot' : 'team slots'}
+                  </p>
 
                   <div className="track-actions">
                     <button
                       type="button"
-                      className="btn btn--primary"
+                      className="track-register"
                       disabled={!canRegister}
                       onClick={() => onNavigate({ page: 'register', slug: event.slug })}
                     >
-                      {registerLabel(event, loading)} <ArrowRight size={17} aria-hidden="true" />
+                      {registerLabel(event, loading)} {canRegister && <ArrowUpRight size={17} aria-hidden="true" />}
                     </button>
-                    <button type="button" className="btn btn--line" onClick={() => onNavigate({ page: 'event', slug: event.slug })}>
-                      Full problem statement
+                    <button type="button" className="track-link" onClick={() => onNavigate({ page: 'event', slug: event.slug })}>
+                      Read full brief <ArrowRight size={17} aria-hidden="true" />
                     </button>
                   </div>
-                </div>
 
-                <div className="track-visual" data-reveal style={vars({ '--d': '150ms' })}>
-                  {event.slug === GENBRIDGE_SLUG || event.slug === HERITAGEPULSE_SLUG ? (
-                    <>
-                      <ProblemIllustration slug={event.slug} />
-                      <TrackExample slug={event.slug} />
-                    </>
-                  ) : (
-                    <figure className="track-figure">
-                      <img src={index % 2 ? landscape : team} alt="" loading="lazy" />
-                      <figcaption>{event.subtitle}</figcaption>
-                    </figure>
-                  )}
+                  {art && <TrackExample slug={event.slug} />}
                 </div>
               </article>
             );
