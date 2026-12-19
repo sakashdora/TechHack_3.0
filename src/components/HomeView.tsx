@@ -4,17 +4,14 @@ import {
   ArrowUpRight,
   CalendarDays,
   ClipboardCheck,
-  CloudRain,
   CodeXml,
   Download,
   FileSearch,
   IdCard,
   MapPin,
-  Mic,
   Presentation,
   QrCode,
   ShieldCheck,
-  ScrollText,
   Trophy,
   Upload,
   Users,
@@ -46,8 +43,8 @@ import { HeroWheel } from './home/HeroWheel';
 import { Loader } from './home/Loader';
 import landscape from '../assets/landscape.webp';
 import landscapeSmall from '../assets/landscape-768.webp';
-import shrine from '../assets/shrine.webp';
-import lingaraj from '../assets/lingaraj.webp';
+import heritageApplique from '../assets/heritage-applique.webp';
+import heritageTemple from '../assets/heritage-temple.webp';
 import team from '../assets/team.webp';
 import genbridgeArtwork from '../assets/track-genbridge.webp';
 import heritagepulseArtwork from '../assets/track-heritagepulse.webp';
@@ -573,48 +570,36 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
 
       {/* ───────────────── WHY IT MATTERS ───────────────── */}
       <section className="why" aria-labelledby="why-heading">
-        <header className="section-head" data-reveal>
-          <p className="eyebrow eyebrow--ink"><ScrambleText text="The two problems you can solve" /></p>
-          <h2 id="why-heading" className="display"><SplitText text="Two ways heritage disappears." accent={['disappears.']} /></h2>
-        </header>
+        <h2 id="why-heading" className="why-heading">Two ways heritage disappears.</h2>
 
         <div className="why-grid">
-          <article className="why-card" data-reveal="left">
-            <div className="why-media" data-scroll="through">
-              <img src={shrine} alt="Painted shrine in the Pattachitra style" width={380} height={280} loading="lazy" />
-            </div>
-            <div className="why-body">
-              <p className="why-index">I</p>
-              <h3>Knowledge that walks away</h3>
-              <p>
-                Crafts, farming practices, building traditions, dialects and oral histories are held by a few elders and
-                artisans. They are passed on by word of mouth — and as younger generations move away, they are lost.
-              </p>
-              <ul className="why-points" data-stagger>
-                <li style={vars({ '--si': 0 })}><Mic size={16} aria-hidden="true" /> Mostly spoken, rarely recorded</li>
-                <li style={vars({ '--si': 1 })}><UsersRound size={16} aria-hidden="true" /> Held by a handful of people</li>
-                <li style={vars({ '--si': 2 })}><ScrollText size={16} aria-hidden="true" /> Scattered where it does exist</li>
-              </ul>
-            </div>
+          <article className="why-story">
+            <img
+              src={heritageApplique}
+              alt="Illustration of an artisan teaching a younger woman to stitch colourful appliqué."
+              width={806}
+              height={450}
+              loading="lazy"
+              decoding="async"
+            />
+            <h3>Knowledge that walks away</h3>
+            <p>Crafts, dialects and oral histories can disappear when fewer people pass them on.</p>
           </article>
 
-          <article className="why-card why-card--alt" data-reveal="right" style={vars({ '--d': '120ms' })}>
-            <div className="why-media" data-scroll="through">
-              <img src={lingaraj} alt="Painted illustration of a Kalinga-style temple" width={456} height={320} loading="lazy" />
-            </div>
-            <div className="why-body">
-              <p className="why-index">II</p>
-              <h3>Stone that wears away</h3>
-              <p>
-                Heritage sites face weather, visitor pressure, structural decay and changing land use. Photos, weather
-                records and visitor numbers sit in separate places — so protection is usually reactive.
-              </p>
-              <ul className="why-points" data-stagger>
-                <li style={vars({ '--si': 0 })}><CloudRain size={16} aria-hidden="true" /> Monsoon and weather exposure</li>
-                <li style={vars({ '--si': 1 })}><Users size={16} aria-hidden="true" /> Visitor pressure on fragile sites</li>
-                <li style={vars({ '--si': 2 })}><FileSearch size={16} aria-hidden="true" /> Evidence kept in silos</li>
-              </ul>
-            </div>
+          <article className="why-story">
+            <img
+              src={heritageTemple}
+              alt="Illustration of rain-darkened stone carvings on an Odisha temple."
+              width={806}
+              height={450}
+              loading="lazy"
+              decoding="async"
+            />
+            <h3>Stone that wears away</h3>
+            <p>
+              Monsoons, visitor pressure and gradual decay wear down heritage sites.
+              Scattered records make it harder to spot changes early.
+            </p>
           </article>
         </div>
       </section>

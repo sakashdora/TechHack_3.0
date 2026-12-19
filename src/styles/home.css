@@ -550,32 +550,64 @@ html.is-intro .hero-facts { animation-play-state: paused; }
 }
 
 /* ───────── WHY IT MATTERS ───────── */
-.why { padding: var(--pad-y) var(--pad-x); background: var(--sand); }
-.why-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.25rem, 3vw, 2.5rem); max-width: 84rem; margin: 0 auto; }
-.why-card {
-  overflow: hidden;
-  border: 1px solid rgb(23 19 77 / .08);
-  border-radius: 30px;
+.why {
+  padding: clamp(3rem, 6vw, 6rem) var(--pad-x);
   background: var(--paper);
-  box-shadow: 0 30px 60px -40px rgb(23 19 77 / .35);
+  color: var(--ink);
 }
-.why-card--alt { margin-top: clamp(0rem, 8vw, 7rem); }
-.why-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--sand-2); }
-.why-media img {
+
+.why-heading, .why-grid {
+  max-width: 88rem;
+  margin-inline: auto;
+}
+
+.why-heading {
+  margin-bottom: clamp(1.15rem, 2.5vw, 2rem);
+  padding-bottom: clamp(.9rem, 2vw, 1.5rem);
+  border-bottom: 2px solid currentColor;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5.2vw, 5.5rem);
+  font-weight: 650;
+  letter-spacing: -.045em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+}
+
+.why-story img {
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(calc(1.18 - var(--p, .5) * .18)) translateY(calc((var(--p, .5) - .5) * -5%));
+  height: auto;
+  background: var(--sand-2);
 }
-.home[data-motion="on"] .why-card:not([data-shown]) .why-media { clip-path: inset(14% 10% 14% 10% round 24px); }
-.why-media { clip-path: inset(0 round 0); transition: clip-path 1.5s var(--ease-out) .15s; }
-.why-body { padding: clamp(1.5rem, 3vw, 2.5rem); }
-.why-index { font-family: var(--font-display); font-size: 1.4rem; font-style: italic; color: var(--vermilion); }
-.why-body h3 { margin-top: .35rem; font-family: var(--font-display); font-size: clamp(1.8rem, 3vw, 2.6rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.05; }
-.why-body > p:not(.why-index) { margin-top: 1rem; color: #4d4458; font-size: 1.04rem; line-height: 1.65; }
-.why-points { display: grid; gap: .6rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px dashed rgb(23 19 77 / .18); }
-.why-points li { display: flex; align-items: center; gap: .65rem; font-weight: 700; font-size: .95rem; }
-.why-points svg { flex-shrink: 0; color: var(--vermilion); }
+
+.why-story h3 {
+  margin-top: clamp(.8rem, 1.5vw, 1.25rem);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 3.1rem);
+  font-weight: 650;
+  letter-spacing: -.03em;
+  line-height: 1.1;
+}
+
+.why-story p {
+  margin-top: .55rem;
+  max-width: 49ch;
+  font-size: clamp(1rem, 1.55vw, 1.3rem);
+  line-height: 1.55;
+}
+
+@media (max-width: 700px) {
+  .why-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+}
 
 /* ───────── TRACKS ───────── */
 .tracks {
@@ -1097,8 +1129,6 @@ html.is-intro .hero-facts { animation-play-state: paused; }
   .manifesto { height: 220svh; }
   .manifesto-wheel { right: -45vw; width: 110vw; }
 
-  .why-grid { grid-template-columns: 1fr; }
-  .why-card--alt { margin-top: 0; }
 
   .track-demo summary { display: list-item; align-content: center; min-height: 44px; }
 
@@ -1311,14 +1341,11 @@ html.is-intro .hero-wheel { animation-play-state: paused; }
 }
 
 /* Hover lift for cards */
-.why-card, .journey-step { transition: transform .7s var(--ease-out), box-shadow .7s var(--ease-out), opacity 1s var(--ease-out); }
+.journey-step { transition: transform .7s var(--ease-out), box-shadow .7s var(--ease-out), opacity 1s var(--ease-out); }
 @media (hover: hover) {
-  .why-card:hover { transform: translateY(-6px); box-shadow: 0 40px 70px -40px rgb(23 19 77 / .5); }
-  .why-card:hover .why-media img { scale: 1.05; transition: scale 1.2s var(--ease-out); }
   .journey-step:hover { box-shadow: 0 40px 70px -40px rgb(23 19 77 / .55); }
   .journey-step:hover .journey-n { color: var(--saffron); }
 }
-.why-media img { transition: scale 1.2s var(--ease-out); }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-wheel, .hero-wheel-glow, .hero-wheel::after, .hero-wheel-preview, .loader-wheel { animation: none; }
@@ -1477,9 +1504,9 @@ html.lenis-on { height: auto; }
 html.is-intro .hero-kicker .caret { animation-play-state: paused; }
 
 /* Blueprint grid behind the light sections; masked so it fades toward the edges. */
-.why, .faq { position: relative; isolation: isolate; }
+.faq { position: relative; isolation: isolate; }
 .journey-stage { isolation: isolate; } /* already position: sticky (a containing block) — don't override it */
-.why::before, .faq::before, .journey-stage::before {
+.faq::before, .journey-stage::before {
   position: absolute;
   inset: 0;
   z-index: -1;
