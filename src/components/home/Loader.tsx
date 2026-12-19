@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../lib/motion';
-import { KonarkWheel } from './KonarkWheel';
+import konarkSunWheel from '../../assets/konark-sun-wheel.webp';
 import techhackLogo from '../../assets/techhack-logo.webp';
 import srustiBrand from '../../assets/srusti-brand.png';
 import essplBrand from '../../assets/esspl-brand.png';
 
 const SESSION_KEY = 'th3-intro-seen';
 const DURATION = 2300; // ms of counting once the logo is ready
+const STATUS = [
+  'Opening the problem statements',
+  'Lighting up the Konark wheel',
+  'Counting the team slots',
+  'Ready. Let’s build.',
+] as const;
 
 function shouldPlay(): boolean {
   if (prefersReducedMotion()) return false;
@@ -27,6 +33,7 @@ export function Loader() {
   const [phase, setPhase] = useState<'waiting' | 'playing' | 'leaving' | 'done'>(() => (shouldPlay() ? 'waiting' : 'done'));
   const [count, setCount] = useState(0);
   const barRef = useRef<HTMLSpanElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Wait for the logo to be decoded so the reveal never shows a half-loaded image (max 900 ms).
   useEffect(() => {
@@ -57,6 +64,8 @@ export function Loader() {
       const value = Math.round(eased * 100);
       setCount((c) => (c === value ? c : value));
       if (barRef.current) barRef.current.style.transform = `scaleX(${eased})`;
+      // Drives the wheel: it turns as the progress line fills.
+      rootRef.current?.style.setProperty('--prog', eased.toFixed(3));
       if (t < 1) frame = requestAnimationFrame(tick);
       else window.setTimeout(() => setPhase('leaving'), 250);
     };
@@ -95,6 +104,7 @@ export function Loader() {
   return (
     <div
       className="loader"
+      ref={rootRef}
       data-phase={phase}
       role="status"
       aria-live="polite"
@@ -107,7 +117,7 @@ export function Loader() {
 
       <div className="loader-content">
         <div className="loader-halo" aria-hidden="true">
-          <KonarkWheel className="loader-wheel" />
+          <img className="loader-wheel" src={konarkSunWheel} width={960} height={960} alt="" />
         </div>
 
         <div className="loader-logo">
@@ -132,6 +142,9 @@ export function Loader() {
         </div>
         <p className="loader-count" aria-hidden="true">
           <span>{String(count).padStart(3, '0')}</span>%
+        </p>
+        <p className="loader-status" aria-hidden="true">
+          {STATUS[count < 30 ? 0 : count < 62 ? 1 : count < 94 ? 2 : 3]}
         </p>
 
         <div className="loader-partners">

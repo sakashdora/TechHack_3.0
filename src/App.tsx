@@ -5,6 +5,7 @@ import { Navbar, type AppRoute } from './components/Navbar';
 import { SiteFooter } from './components/SiteFooter';
 import './styles/ui.css';
 import { DEFAULT_EVENTS, type CampusEvent } from './lib/defaultEvents';
+import { useSmoothScroll } from './lib/smoothScroll';
 
 const AdminDashboardView = lazy(() =>
   import('./components/AdminDashboardView').then((module) => ({ default: module.AdminDashboardView }))
@@ -38,7 +39,7 @@ function parseLocationRoute(): AppRoute {
   if (path === '/volunteer' || path === '/volunteer/') {
     return { page: 'volunteer' };
   }
-  return { page: 'home' };
+  return { page: 'home', hash: window.location.hash.slice(1) || undefined };
 }
 
 function routeToPath(route: AppRoute): string {
@@ -54,7 +55,7 @@ function routeToPath(route: AppRoute): string {
     case 'volunteer':
       return '/volunteer';
     default:
-      return '/';
+      return route.page === 'home' && route.hash ? `/#${route.hash}` : '/';
   }
 }
 
@@ -133,8 +134,11 @@ export default function App() {
       window.history.pushState({}, '', nextPath);
     }
     startTransition(() => setRoute(next));
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    // Home deep links (/#tracks) are scrolled into place by HomeView once it has rendered.
+    if (!(next.page === 'home' && next.hash)) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
+
+  useSmoothScroll(route.page !== 'admin' && route.page !== 'volunteer');
 
   const publicPage = route.page === 'home' || route.page === 'event' || route.page === 'register' || route.page === 'track';
 

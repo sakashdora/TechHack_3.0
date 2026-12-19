@@ -117,7 +117,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
         <img className="ps-hero-art" src={art} alt="" aria-hidden="true" />
         <div className="ps-hero-inner">
           <div className="ps-toolbar">
-            <button type="button" onClick={() => onNavigate({ page: 'home' })} className="ps-back">
+            <button type="button" onClick={() => onNavigate({ page: 'home', hash: 'tracks' })} className="ps-back">
               <ArrowLeft size={16} aria-hidden="true" /> All tracks
             </button>
             {allEvents.length > 1 && (

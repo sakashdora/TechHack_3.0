@@ -7,7 +7,7 @@ import { KonarkWheel } from './home/KonarkWheel';
 import { RollText } from './ui/RollText';
 
 export type AppRoute =
-  | { page: 'home' }
+  | { page: 'home'; hash?: string }
   | { page: 'event'; slug: string }
   | { page: 'register'; slug: string }
   | { page: 'track'; prefillCode?: string }
@@ -20,18 +20,13 @@ interface NavbarProps {
   defaultEventSlug: string;
 }
 
-const pageItems: { label: string; route: AppRoute }[] = [
-  { label: 'Problem Statements', route: { page: 'home' } },
-  { label: 'Track Status', route: { page: 'track' } },
-  { label: 'Admin Desk', route: { page: 'admin' } },
-];
-
-const homeAnchors = [
-  { label: 'Story', href: '#story' },
-  { label: 'Tracks', href: '#tracks' },
-  { label: 'Journey', href: '#journey' },
-  { label: 'Prizes', href: '#prizes' },
-  { label: 'FAQ', href: '#faq' },
+/** One primary menu on every public page, so the site feels like a single hackathon portal. */
+const primaryItems: { label: string; hash?: string; route?: AppRoute }[] = [
+  { label: 'Problem statements', hash: 'tracks' },
+  { label: 'How it works', hash: 'journey' },
+  { label: 'Prizes', hash: 'prizes' },
+  { label: 'FAQ', hash: 'faq' },
+  { label: 'Track status', route: { page: 'track' } },
 ];
 
 export function EventBrands() {
@@ -43,10 +38,12 @@ export function EventBrands() {
   );
 }
 
-function BrandMark({ onClick }: { onClick: () => void }) {
+function BrandMark({ onClick, spinRef }: { onClick: () => void; spinRef: React.RefObject<HTMLSpanElement | null> }) {
   return (
     <button type="button" onClick={onClick} className="nav-mark" aria-label={`${EVENT_BRAND} home`}>
-      <KonarkWheel className="nav-mark-wheel" />
+      <span className="nav-mark-spin" ref={spinRef}>
+        <KonarkWheel className="nav-mark-wheel" />
+      </span>
       <span className="nav-mark-text">
         <strong>TechHack 3.0</strong>
         <small>Srusti · Virasat Hack</small>
@@ -59,14 +56,29 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const spinRef = useRef<HTMLSpanElement>(null);
+  const [activeSection, setActiveSection] = useState('');
   const isHome = route.page === 'home';
   const registrationRoute: AppRoute = { page: 'register', slug: defaultEventSlug };
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let frame = 0;
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      if (reduce || frame) return;
+      // The brand wheel turns with the page: one full turn every ~1,400px of scrolling.
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (spinRef.current) spinRef.current.style.transform = `rotate(${(window.scrollY * 0.26) % 360}deg)`;
+      });
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -91,6 +103,37 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
     };
   }, [mobileOpen]);
 
+  // Scroll-spy: highlight the menu item for the section you are reading.
+  useEffect(() => {
+    if (!isHome) {
+      setActiveSection('');
+      return;
+    }
+    const ids = primaryItems.flatMap((item) => (item.hash ? [item.hash] : []));
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.38;
+      let current = '';
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= line && rect.bottom > line) current = id;
+      }
+      setActiveSection((prev) => (prev === current ? prev : current));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [isHome]);
+
   useEffect(() => setMobileOpen(false), [route]);
 
   function navigate(next: AppRoute) {
@@ -101,37 +144,35 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
   return (
     <header className="no-print site-nav" data-home={isHome} data-scrolled={scrolled || !isHome} data-open={mobileOpen}>
       <div className="site-nav-inner">
-        <BrandMark onClick={() => navigate({ page: 'home' })} />
+        <BrandMark onClick={() => navigate({ page: 'home' })} spinRef={spinRef} />
 
         <nav aria-label="Primary" className="site-nav-links">
-          {isHome
-            ? homeAnchors.map((item) => (
-                <a key={item.href} href={item.href}><RollText>{item.label}</RollText></a>
-              ))
-            : pageItems.map((item) => {
-                const active = route.page === item.route.page;
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => navigate(item.route)}
-                  >
-                    <RollText>{item.label}</RollText>
-                  </button>
-                );
-              })}
+          {primaryItems.map((item) => {
+            const active = item.route ? route.page === item.route.page : false;
+            if (item.hash && isHome) {
+              return (
+                <a key={item.label} href={`#${item.hash}`} aria-current={activeSection === item.hash ? 'location' : undefined}>
+                  <RollText>{item.label}</RollText>
+                </a>
+              );
+            }
+            return (
+              <button
+                key={item.label}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => navigate(item.route ?? { page: 'home', hash: item.hash })}
+              >
+                <RollText>{item.label}</RollText>
+              </button>
+            );
+          })}
         </nav>
 
         <div className="site-nav-actions">
-          {isHome && (
-            <button type="button" className="nav-ghost" onClick={() => navigate({ page: 'track' })}>
-              <RollText>Track status</RollText>
-            </button>
-          )}
           {isHome ? (
             <a href="#tracks" className="nav-cta">
-              <RollText>Register</RollText> <ArrowUpRight size={15} aria-hidden="true" />
+              <RollText>Register team</RollText> <ArrowUpRight size={15} aria-hidden="true" />
             </a>
           ) : (
             <button type="button" className="nav-cta" onClick={() => navigate(registrationRoute)}>
@@ -156,25 +197,28 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
 
       <div id="mobile-navigation" className="mobile-menu" hidden={!mobileOpen}>
         <nav aria-label="Mobile navigation">
-          {isHome &&
-            homeAnchors.map((item, i) => (
-              <a key={item.href} href={item.href} onClick={() => setMobileOpen(false)} style={{ ['--i' as string]: i }}>
+          {primaryItems.map((item, i) =>
+            item.hash && isHome ? (
+              <a key={item.label} href={`#${item.hash}`} onClick={() => setMobileOpen(false)} style={{ ['--i' as string]: i }}>
                 {item.label}
               </a>
-            ))}
-          {pageItems.filter((item) => !isHome || item.route.page !== 'home').map((item, i) => (
-            <button
-              key={item.label}
-              type="button"
-              aria-current={route.page === item.route.page ? 'page' : undefined}
-              onClick={() => navigate(item.route)}
-              style={{ ['--i' as string]: i + (isHome ? homeAnchors.length : 0) }}
-            >
-              {item.label}
-            </button>
-          ))}
-          <button type="button" onClick={() => navigate({ page: 'volunteer' })} aria-current={route.page === 'volunteer' ? 'page' : undefined}>
+            ) : (
+              <button
+                key={item.label}
+                type="button"
+                aria-current={item.route && route.page === item.route.page ? 'page' : undefined}
+                onClick={() => navigate(item.route ?? { page: 'home', hash: item.hash })}
+                style={{ ['--i' as string]: i }}
+              >
+                {item.label}
+              </button>
+            )
+          )}
+          <button type="button" className="mobile-menu-staff" onClick={() => navigate({ page: 'volunteer' })} aria-current={route.page === 'volunteer' ? 'page' : undefined}>
             Volunteer check-in
+          </button>
+          <button type="button" className="mobile-menu-staff" onClick={() => navigate({ page: 'admin' })} aria-current={route.page === 'admin' ? 'page' : undefined}>
+            Organiser desk
           </button>
         </nav>
         <button type="button" className="nav-cta mobile-menu-cta" onClick={() => navigate(registrationRoute)}>

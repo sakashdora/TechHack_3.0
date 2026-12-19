@@ -138,3 +138,16 @@ a:focus-visible > .roll::after, button:focus-visible > .roll::after { transform:
   .page-hero-art, .page-hero-word, .page-hero-wheel { animation: none; }
 }
 @media print { .page-hero, .footer { display: none !important; } }
+
+/* Hackathon facts under inner-page heroes (mirrors the home hero chips). */
+.page-hero-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; animation: fade-up .9s var(--ease-out) both .65s; }
+.page-hero-chips li {
+  padding: .38rem .85rem;
+  border: 1px solid rgb(233 201 143 / .35);
+  border-radius: 999px;
+  background: rgb(255 250 241 / .08);
+  color: var(--sand);
+  font-size: .78rem;
+  font-weight: 800;
+}
+.page-hero-chips li:first-child { border-color: var(--saffron); background: var(--saffron); color: var(--ink); }

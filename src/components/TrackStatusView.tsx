@@ -147,9 +147,10 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
   return (
     <>
     <PageHero
-      kicker="Participants"
-      title="Track your registration."
-      subtitle="Enter your Team Registration ID or the team leader’s mobile number to check status. Enter both for full details and your check-in QR pass."
+      kicker="Team desk"
+      title="Track your team."
+      subtitle="Check where your hackathon registration stands. Enter your Team Registration ID or the leader’s mobile number, or both for full details and your check-in QR pass."
+      chips={['Verification status', 'Slot & batch', 'Check-in QR pass']}
       image={trackArt}
       word="STATUS"
     />

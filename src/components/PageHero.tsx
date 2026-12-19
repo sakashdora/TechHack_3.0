@@ -11,11 +11,13 @@ interface PageHeroProps {
   /** Huge drifting word in the background. */
   word: string;
   back?: { label: string; onClick: () => void };
+  /** Short hackathon facts shown under the subtitle, matching the home-page hero chips. */
+  chips?: string[];
   children?: ReactNode;
 }
 
 /** Cinematic header band used by the participant pages (registration, track status). */
-export function PageHero({ kicker, title, subtitle, image, word, back, children }: PageHeroProps) {
+export function PageHero({ kicker, title, subtitle, image, word, back, chips, children }: PageHeroProps) {
   return (
     <section className="page-hero no-print">
       <img className="page-hero-art" src={image} alt="" aria-hidden="true" />
@@ -30,11 +32,16 @@ export function PageHero({ kicker, title, subtitle, image, word, back, children 
             <ArrowLeft size={16} aria-hidden="true" /> {back.label}
           </button>
         )}
-        <p className="page-hero-kicker">{kicker}</p>
+        <p className="page-hero-kicker">IT Hackathon · {kicker}</p>
         <h1 className="event-page-heading page-hero-title">
           <SplitText text={title} />
         </h1>
         {subtitle && <p className="page-hero-sub">{subtitle}</p>}
+        {chips && chips.length > 0 && (
+          <ul className="page-hero-chips" aria-label="Hackathon at a glance">
+            {chips.map((chip) => <li key={chip}>{chip}</li>)}
+          </ul>
+        )}
         {children}
       </div>
     </section>

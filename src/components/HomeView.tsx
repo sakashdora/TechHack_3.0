@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   CloudRain,
   CodeXml,
+  Download,
   FileSearch,
   IdCard,
   MapPin,
@@ -24,11 +25,11 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL } from '../lib/academy';
 import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
 import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
+import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { EventBrands, type AppRoute } from './Navbar';
 import { ProblemIllustration } from './ProblemIllustration';
 import { Embers } from './home/Embers';
-import { HeritageCarousel } from './home/HeritageCarousel';
 import { Marquee } from './ui/Marquee';
 import { SplitText } from './ui/SplitText';
 import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-marquee-hero';
@@ -42,6 +43,7 @@ import konarkArt from '../assets/konark.webp';
 import { GenBridgeDemo } from './home/GenBridgeDemo';
 import { HeritagePulseDemo } from './home/HeritagePulseDemo';
 import { KonarkWheel } from './home/KonarkWheel';
+import { HeroWheel } from './home/HeroWheel';
 import { Loader } from './home/Loader';
 import landscape from '../assets/landscape.webp';
 import landscapeSmall from '../assets/landscape-768.webp';
@@ -134,6 +136,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
   const primary = events[0];
   const [judgingSlug, setJudgingSlug] = useState(primary?.slug);
   const judging = events.find((e) => e.slug === judgingSlug) || primary;
+  const [showDock, setShowDock] = useState(false);
 
   useRevealOnScroll(rootRef);
   useScrollProgress(rootRef);
@@ -146,8 +149,35 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id) return;
-    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }), 60);
+    const timer = window.setTimeout(() => scrollToSection(id), 60);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  // Floating "Register" pill: appears once the hero is behind you, hides over the problem statements and the final call to action.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const vh = window.innerHeight;
+      const hero = document.querySelector('.hero')?.getBoundingClientRect();
+      const tracks = document.getElementById('tracks')?.getBoundingClientRect();
+      const finale = document.querySelector('.finale')?.getBoundingClientRect();
+      const pastHero = hero ? hero.bottom < vh * 0.35 : window.scrollY > vh;
+      const overTracks = tracks ? tracks.top < vh * 0.6 && tracks.bottom > vh * 0.4 : false;
+      const overFinale = finale ? finale.top < vh * 0.75 : false;
+      setShowDock(pastHero && !overTracks && !overFinale);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   // Thin reading-progress bar.
@@ -249,6 +279,9 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
     <main className="home" ref={rootRef}>
       <Loader />
       <div className="page-progress" ref={progressRef} aria-hidden="true" />
+      <a href="#tracks" className="register-dock" data-show={showDock} tabIndex={showDock ? 0 : -1} aria-hidden={!showDock}>
+        Register your team <ArrowRight size={16} aria-hidden="true" />
+      </a>
 
       {/* ───────────────── HERO ───────────────── */}
       <section className="hero" data-scroll="pin" data-scroll-static="0" aria-labelledby="hero-heading">
@@ -260,12 +293,14 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
           <div className="hero-veil" aria-hidden="true" />
           <div className="hero-wheel" aria-hidden="true">
             <span className="hero-wheel-glow" />
-            <KonarkWheel className="hero-wheel-svg" />
+            <HeroWheel />
           </div>
           <Embers className="hero-embers" density={24} color="255, 150, 70" />
 
           <div className="hero-copy">
             <p className="hero-kicker">
+              <span>IT Hackathon</span>
+              <span className="dot" aria-hidden="true" />
               <span>Srusti TechHack 3.0</span>
               <span className="dot" aria-hidden="true" />
               <span>Virasat Hack</span>
@@ -283,16 +318,27 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               </span>
             </h1>
             <p className="hero-sub">
-              An IT hackathon where teams build AI that keeps Odisha’s living knowledge and heritage sites from
-              disappearing.
+              A two-track hackathon for student teams. Build AI that keeps Odisha’s living knowledge and heritage
+              sites from disappearing, then demo it live to the jury.
             </p>
+            <ul className="hero-chips" aria-label="Hackathon at a glance">
+              <li>{free ? 'Free registration' : `₹${fee} per team`}</li>
+              <li>Teams of 2–5</li>
+              <li>₹{totals.prize.toLocaleString('en-IN')} in prizes</li>
+              <li>5–7 min live demo</li>
+            </ul>
             <div className="hero-ctas">
               <a href="#tracks" className="btn btn--primary">
-                Choose your track <ArrowRight size={18} aria-hidden="true" />
+                Register your team <ArrowRight size={18} aria-hidden="true" />
               </a>
-              <button type="button" className="btn btn--glass" onClick={() => onNavigate({ page: 'track' })}>
-                Already registered?
-              </button>
+              <a
+                href="/docs/srusti-techhack-3-problem-statements.pdf"
+                className="btn btn--glass"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Download size={17} aria-hidden="true" /> Problem statements (PDF)
+              </a>
             </div>
           </div>
 
@@ -310,8 +356,8 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               </dd>
             </div>
             <div>
-              <dt><Users size={16} aria-hidden="true" /> Teams</dt>
-              <dd>2–5 members</dd>
+              <dt><Users size={16} aria-hidden="true" /> Team slots</dt>
+              <dd>{totals.slots} teams · 2 tracks</dd>
             </div>
             <div>
               <dt><Trophy size={16} aria-hidden="true" /> Prize pool</dt>
@@ -319,7 +365,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
             </div>
           </dl>
 
-          <a href="#story" className="hero-cue" aria-label="Scroll to the story">
+          <a href="#tracks" className="hero-cue" aria-label="Scroll to the problem statements">
             <ArrowDown size={16} aria-hidden="true" />
           </a>
         </div>
@@ -336,143 +382,11 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         <Marquee items={['GenBridge', 'HeritagePulse', 'Odisha', 'Srusti TechHack 3.0']} reverse variant="solid" speed={50} />
       </div>
 
-      {/* ───────────────── ODISHA, ALIVE (WebGL edge-blur marquee of real photographs) ───────────────── */}
-      <section className="alive" aria-label="Odisha, alive — photographs of Odisha's heritage">
-        <EdgeBlurMarqueeHero
-          rowImages={MARQUEE_ROWS}
-          headlineAs="h2"
-          headline="Odisha, alive."
-          subheadline="Temples, dance, craft and festivals — the living heritage this hackathon sets out to protect. Grab a row and drag it."
-          buttonText="See the problem statements"
-          buttonHref="#tracks"
-          speed={30}
-          wobble={0}
-          renderScale={GL_SCALE}
-          maxFps={40}
-          cardWidth={330}
-          cardHeight={240}
-          phoneCardWidth={170}
-          phoneCardHeight={124}
-          radius={20}
-          blur={16}
-          rainbow={55}
-          backdropOpacity={88}
-          backdropBlur={0}
-          background="#120e3d"
-          backdropColor="#120e3d"
-          headlineColor="#f8efdc"
-          subheadlineColor="rgba(248, 239, 220, 0.75)"
-          buttonColor="#ec6a2c"
-          buttonTextColor="#ffffff"
-          className="alive-hero"
-        />
-      </section>
-
-      {/* ───────────────── MANIFESTO (sticky, scroll-lit) ───────────────── */}
-      <section id="story" className="manifesto" data-scroll="pin" aria-labelledby="story-heading">
-        <div className="manifesto-stage">
-          <KonarkWheel className="manifesto-wheel" />
-          <div className="manifesto-inner">
-            <h2 id="story-heading" className="eyebrow">The story</h2>
-            <p className="manifesto-text" style={vars({ '--n': manifestoWords.length })}>
-              {manifestoWords.map((word, i) => (
-                <span key={i} style={vars({ '--i': i })}>{word} </span>
-              ))}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────────── WHY IT MATTERS ───────────────── */}
-      <section className="why" aria-labelledby="why-heading">
-        <header className="section-head" data-reveal>
-          <p className="eyebrow eyebrow--ink">Why this matters</p>
-          <h2 id="why-heading" className="display"><SplitText text="Two ways heritage disappears." accent={['disappears.']} /></h2>
-        </header>
-
-        <div className="why-grid">
-          <article className="why-card" data-reveal>
-            <div className="why-media" data-scroll="through">
-              <img src={shrine} alt="Painted shrine in the Pattachitra style" width={380} height={280} loading="lazy" />
-            </div>
-            <div className="why-body">
-              <p className="why-index">I</p>
-              <h3>Knowledge that walks away</h3>
-              <p>
-                Crafts, farming practices, building traditions, dialects and oral histories are held by a few elders and
-                artisans. They are passed on by word of mouth — and as younger generations move away, they are lost.
-              </p>
-              <ul className="why-points">
-                <li><Mic size={16} aria-hidden="true" /> Mostly spoken, rarely recorded</li>
-                <li><UsersRound size={16} aria-hidden="true" /> Held by a handful of people</li>
-                <li><ScrollText size={16} aria-hidden="true" /> Scattered where it does exist</li>
-              </ul>
-            </div>
-          </article>
-
-          <article className="why-card why-card--alt" data-reveal style={vars({ '--d': '120ms' })}>
-            <div className="why-media" data-scroll="through">
-              <img src={lingaraj} alt="Painted illustration of a Kalinga-style temple" width={456} height={320} loading="lazy" />
-            </div>
-            <div className="why-body">
-              <p className="why-index">II</p>
-              <h3>Stone that wears away</h3>
-              <p>
-                Heritage sites face weather, visitor pressure, structural decay and changing land use. Photos, weather
-                records and visitor numbers sit in separate places — so protection is usually reactive.
-              </p>
-              <ul className="why-points">
-                <li><CloudRain size={16} aria-hidden="true" /> Monsoon and weather exposure</li>
-                <li><Users size={16} aria-hidden="true" /> Visitor pressure on fragile sites</li>
-                <li><FileSearch size={16} aria-hidden="true" /> Evidence kept in silos</li>
-              </ul>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      {/* ───────────────── STORY COMIC (scroll-read) ───────────────── */}
-      <section className="comic" aria-labelledby="comic-heading">
-        <header className="comic-head">
-          <p className="eyebrow eyebrow--ink">A story in three panels</p>
-          <h2 id="comic-heading" className="display"><SplitText text="Scroll to read how it unfolds." accent={['unfolds.']} /></h2>
-        </header>
-        <InkwellScrollComic
-          name="Virasat"
-          captions={COMIC_CAPTIONS}
-          outro="Your chapter starts here."
-          outroSub="Srusti TechHack 3.0 · Virasat Hack"
-          cta={{ label: 'Register your team', href: '#tracks' }}
-          walk={{ src: landscape, w: 1536, h: 1024, fx: 0.5, fy: 0.68 }}
-          face={{ src: commonsThumb(odissi, 960), fallback: comicFace, w: 1500, h: 2432, fx: 0.5, fy: 0.28 }}
-          steps={{ src: comicSteps, w: 1536, h: 1024, fx: 0.42, fy: 0.55 }}
-          hand={{ src: commonsThumb(artist, 500), fallback: peacockArt }}
-          boot={{ src: commonsThumb(wheelPhoto, 500), fallback: konarkArt }}
-          rising={{ src: comicSun, x: 0.527, y: 0.06, s: 0.247 }}
-          disc={{ x: 430 / 1536, y: 530 / 1024, r: 22 / 1536 }}
-          sky="linear-gradient(180deg, #1d1758 0%, #6b3a6e 42%, #e07a45 78%, #f4c27e 100%)"
-          titleColor="#120e3d"
-          colors={{ paper: '#f8efdc', ink: '#120e3d', ochre: '#e9c98f', red: '#c9400c', cream: '#fff4e0' }}
-          topOffset="var(--nav-h)"
-        />
-      </section>
-
-      {/* ───────────────── GALLERY ───────────────── */}
-      <section className="gallery" aria-labelledby="gallery-heading">
-        <Marquee className="gallery-bg" variant="ghost" speed={60} items={['Virasat', 'Heritage', 'Odisha', 'Knowledge']} />
-        <header className="gallery-head">
-          <p className="eyebrow eyebrow--ink">Gallery</p>
-          <h2 id="gallery-heading" className="display"><SplitText text="A living heritage." accent={['heritage.']} /></h2>
-          <p className="gallery-lede">What the two problem statements set out to protect — swipe, drag or use the arrows.</p>
-        </header>
-        <HeritageCarousel />
-      </section>
-
       {/* ───────────────── TRACKS ───────────────── */}
       <section id="tracks" className="tracks" aria-labelledby="tracks-heading">
         <header className="section-head section-head--light" data-reveal>
-          <p className="eyebrow">The problem statements</p>
-          <h2 id="tracks-heading" className="display"><SplitText text={"Two challenges.\nOne legacy."} accent={['legacy.']} /></h2>
+          <p className="eyebrow">Problem statements</p>
+          <h2 id="tracks-heading" className="display"><SplitText text={"Pick your problem.\nBuild the prototype."} accent={['prototype.']} /></h2>
           <p className="section-lede" role="status">
             {loading ? 'Checking live slot availability…' : `${events.length} ${events.length === 1 ? 'track' : 'tracks'} · pick one per team`}
           </p>
@@ -484,7 +398,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
             const status = statusOf(event);
             const canRegister = event.isOpen && !event.registrationFull && !loading;
             return (
-              <article key={event.id} className={`track track--${index % 2 ? 'sand' : 'night'}`} aria-labelledby={`track-${event.slug}`}>
+              <article key={event.id} className={`track track--${index % 2 ? 'sand' : 'night'}`} data-scroll="through" aria-labelledby={`track-${event.slug}`}>
                 <div className="track-info" data-reveal>
                   <div className="track-top">
                     <span className="track-num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
@@ -546,7 +460,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         <div className="journey-stage">
           <header className="journey-head">
             <p className="eyebrow eyebrow--ink">How it works</p>
-            <h2 id="journey-heading" className="display"><SplitText text="From sign-up to the stage." accent={['stage.']} /></h2>
+            <h2 id="journey-heading" className="display"><SplitText text="From registration to the live demo." accent={['demo.']} /></h2>
             <div className="journey-meter" aria-hidden="true"><span /></div>
           </header>
           <ol className="journey-track">
@@ -639,6 +553,127 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         )}
       </section>
 
+      {/* ───────────────── MANIFESTO (sticky, scroll-lit) ───────────────── */}
+      <section id="story" className="manifesto" data-scroll="pin" aria-labelledby="story-heading">
+        <div className="manifesto-stage">
+          <KonarkWheel className="manifesto-wheel" />
+          <div className="manifesto-inner">
+            <h2 id="story-heading" className="eyebrow">The theme · Virasat Hack</h2>
+            <p className="manifesto-text" style={vars({ '--n': manifestoWords.length })}>
+              {manifestoWords.map((word, i) => (
+                <span key={i} style={vars({ '--i': i })}>{word} </span>
+              ))}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────── WHY IT MATTERS ───────────────── */}
+      <section className="why" aria-labelledby="why-heading">
+        <header className="section-head" data-reveal>
+          <p className="eyebrow eyebrow--ink">The two problems you can solve</p>
+          <h2 id="why-heading" className="display"><SplitText text="Two ways heritage disappears." accent={['disappears.']} /></h2>
+        </header>
+
+        <div className="why-grid">
+          <article className="why-card" data-reveal>
+            <div className="why-media" data-scroll="through">
+              <img src={shrine} alt="Painted shrine in the Pattachitra style" width={380} height={280} loading="lazy" />
+            </div>
+            <div className="why-body">
+              <p className="why-index">I</p>
+              <h3>Knowledge that walks away</h3>
+              <p>
+                Crafts, farming practices, building traditions, dialects and oral histories are held by a few elders and
+                artisans. They are passed on by word of mouth — and as younger generations move away, they are lost.
+              </p>
+              <ul className="why-points">
+                <li><Mic size={16} aria-hidden="true" /> Mostly spoken, rarely recorded</li>
+                <li><UsersRound size={16} aria-hidden="true" /> Held by a handful of people</li>
+                <li><ScrollText size={16} aria-hidden="true" /> Scattered where it does exist</li>
+              </ul>
+            </div>
+          </article>
+
+          <article className="why-card why-card--alt" data-reveal style={vars({ '--d': '120ms' })}>
+            <div className="why-media" data-scroll="through">
+              <img src={lingaraj} alt="Painted illustration of a Kalinga-style temple" width={456} height={320} loading="lazy" />
+            </div>
+            <div className="why-body">
+              <p className="why-index">II</p>
+              <h3>Stone that wears away</h3>
+              <p>
+                Heritage sites face weather, visitor pressure, structural decay and changing land use. Photos, weather
+                records and visitor numbers sit in separate places — so protection is usually reactive.
+              </p>
+              <ul className="why-points">
+                <li><CloudRain size={16} aria-hidden="true" /> Monsoon and weather exposure</li>
+                <li><Users size={16} aria-hidden="true" /> Visitor pressure on fragile sites</li>
+                <li><FileSearch size={16} aria-hidden="true" /> Evidence kept in silos</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {/* ───────────────── ODISHA, ALIVE (WebGL edge-blur marquee of real photographs) ───────────────── */}
+      <section className="alive" aria-label="Odisha, alive — photographs of Odisha's heritage">
+        <EdgeBlurMarqueeHero
+          rowImages={MARQUEE_ROWS}
+          headlineAs="h2"
+          headline="The heritage you’re building for."
+          subheadline="Temples, dance, craft and festivals: the living heritage your prototype has to protect. Grab a row and drag it."
+          buttonText="Pick a problem statement"
+          buttonHref="#tracks"
+          speed={30}
+          wobble={0}
+          renderScale={GL_SCALE}
+          maxFps={40}
+          cardWidth={330}
+          cardHeight={240}
+          phoneCardWidth={170}
+          phoneCardHeight={124}
+          radius={20}
+          blur={16}
+          rainbow={55}
+          backdropOpacity={88}
+          backdropBlur={0}
+          background="#120e3d"
+          backdropColor="#120e3d"
+          headlineColor="#f8efdc"
+          subheadlineColor="rgba(248, 239, 220, 0.75)"
+          buttonColor="#ec6a2c"
+          buttonTextColor="#ffffff"
+          className="alive-hero"
+        />
+      </section>
+
+      {/* ───────────────── STORY COMIC (scroll-read) ───────────────── */}
+      <section className="comic" aria-labelledby="comic-heading">
+        <header className="comic-head">
+          <p className="eyebrow eyebrow--ink">Why we run this hackathon</p>
+          <h2 id="comic-heading" className="display"><SplitText text="Scroll to read the idea." accent={['idea.']} /></h2>
+        </header>
+        <InkwellScrollComic
+          name="Virasat"
+          captions={COMIC_CAPTIONS}
+          outro="Your chapter starts here."
+          outroSub="Srusti TechHack 3.0 · Virasat Hack"
+          cta={{ label: 'Register your team', href: '#tracks' }}
+          walk={{ src: landscape, w: 1536, h: 1024, fx: 0.5, fy: 0.68 }}
+          face={{ src: commonsThumb(odissi, 960), fallback: comicFace, w: 1500, h: 2432, fx: 0.5, fy: 0.28 }}
+          steps={{ src: comicSteps, w: 1536, h: 1024, fx: 0.42, fy: 0.55 }}
+          hand={{ src: commonsThumb(artist, 500), fallback: peacockArt }}
+          boot={{ src: commonsThumb(wheelPhoto, 500), fallback: konarkArt }}
+          rising={{ src: comicSun, x: 0.527, y: 0.06, s: 0.247 }}
+          disc={{ x: 430 / 1536, y: 530 / 1024, r: 22 / 1536 }}
+          sky="linear-gradient(180deg, #1d1758 0%, #6b3a6e 42%, #e07a45 78%, #f4c27e 100%)"
+          titleColor="#120e3d"
+          colors={{ paper: '#f8efdc', ink: '#120e3d', ochre: '#e9c98f', red: '#c9400c', cream: '#fff4e0' }}
+          topOffset="var(--nav-h)"
+        />
+      </section>
+
       {/* ───────────────── FAQ + ALREADY REGISTERED ───────────────── */}
       <section id="faq" className="faq" aria-labelledby="faq-heading">
         <div className="faq-grid">
@@ -681,7 +716,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         </div>
         <div className="finale-copy" data-reveal>
           <KonarkWheel className="finale-wheel" />
-          <h2 id="finale-heading" className="display"><SplitText text={"The past is waiting.\nYour code can carry it forward."} accent={['forward.']} /></h2>
+          <h2 id="finale-heading" className="display"><SplitText text={"Slots are limited.\nRegister your team today."} accent={['today.']} /></h2>
           <div className="finale-actions">
             {events.map((event) => {
               const canRegister = event.isOpen && !event.registrationFull && !loading;

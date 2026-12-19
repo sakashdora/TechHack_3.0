@@ -210,13 +210,14 @@
   content: "";
 }
 .loader-wheel {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  color: rgb(201 64 12 / .09);
-  animation: loader-wheel 2.6s var(--ease-out) both, spin 60s linear infinite 2.6s;
+  opacity: .38;
+  animation: spin 26s linear infinite;
 }
-@keyframes loader-wheel { from { opacity: 0; transform: rotate(-90deg) scale(.82); } to { opacity: 1; transform: none; } }
 
 .loader-logo { position: relative; width: min(88vw, 42rem); }
 .loader-logo img { display: block; width: 100%; height: auto; user-select: none; }
@@ -1075,7 +1076,7 @@ html.is-intro .hero-facts { animation-play-state: paused; }
 
 /* ════════════ v2: cinematic wheel, bands, gallery carousel ════════════ */
 
-/* Hero — the Konark wheel rises behind the headline and turns with the scroll */
+/* Hero — the Konark wheel rises behind the headline */
 .hero-wheel {
   position: absolute;
   top: 46%;
@@ -1094,15 +1095,22 @@ html.is-intro .hero-facts { animation-play-state: paused; }
   background: radial-gradient(circle, rgb(255 236 200 / .9), rgb(255 222 170 / .35) 45%, transparent 70%);
   animation: glow-breathe 6s ease-in-out infinite;
 }
-.hero-wheel-svg {
-  position: relative;
+.hero-wheel-model {
+  position: absolute;
+  inset: 0;
+  opacity: .64;
+}
+.hero-wheel-model canvas,
+.hero-wheel-preview {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  color: rgb(201 64 12 / .13);
-  transform: rotate(calc(var(--p, 0) * 160deg)) scale(calc(1 + var(--p, 0) * .5));
-  will-change: transform;
 }
-.hero-wheel-svg .kw-rim, .hero-wheel-svg .kw-hub { stroke-width: 3; }
+.hero-wheel-preview { animation: spin 36s linear infinite reverse; }
+.hero-wheel-model[data-wheel-ready] .hero-wheel-preview { display: none; }
+.hero-wheel-model:not([data-wheel-ready]) canvas { visibility: hidden; }
 .hero-wheel::after {
   position: absolute;
   inset: 0;
@@ -1112,11 +1120,10 @@ html.is-intro .hero-facts { animation-play-state: paused; }
   content: "";
 }
 html.is-intro .hero-wheel { animation-play-state: paused; }
-@keyframes wheel-rise { from { opacity: 0; transform: translateY(18%) scale(.7) rotate(-60deg); } to { opacity: 1; transform: none; } }
+@keyframes wheel-rise { from { opacity: 0; transform: translateY(18%) scale(.7); } to { opacity: 1; transform: none; } }
 @keyframes glow-breathe { 50% { opacity: .6; } }
 @media (max-width: 767px) {
   .hero-wheel { top: 34%; width: 120vw; }
-  .hero-wheel-svg { transform: none; }
 }
 
 /* Twin marquee band under the logos */
@@ -1234,8 +1241,7 @@ html.is-intro .hero-wheel { animation-play-state: paused; }
 .why-media img { transition: scale 1.2s var(--ease-out); }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-wheel, .hero-wheel-glow, .hero-wheel::after { animation: none; }
-  .hero-wheel-svg { transform: none; }
+  .hero-wheel, .hero-wheel-glow, .hero-wheel::after, .hero-wheel-preview, .loader-wheel { animation: none; }
   .carousel-slide, .carousel-slide img { transition: none; }
 }
 
@@ -1252,7 +1258,145 @@ html.is-intro .hero-wheel { animation-play-state: paused; }
 
 /* ════════════ Performance ════════════
    Promote moving layers, skip rendering of far-away sections, and keep decorative loops cheap. */
-.hero-art img, .hero-wheel-svg, .manifesto-wheel, .journey-track, .finale-art img { will-change: transform; backface-visibility: hidden; }
+.hero-art img, .manifesto-wheel, .journey-track, .finale-art img { will-change: transform; backface-visibility: hidden; }
 .finale { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 .hero-embers, .prizes-embers { contain: strict; }
 .manifesto-text span { transition: none; }
+
+
+/* ════════════ v4: hackathon-first hero, unified nav, calmer loader ════════════ */
+.hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+  margin-top: 1.35rem;
+  animation: fade-up 1s var(--ease-out) both 1.05s;
+}
+.hero-chips li {
+  padding: .42rem .9rem;
+  border: 1px solid rgb(23 19 77 / .14);
+  border-radius: 999px;
+  background: rgb(255 250 241 / .86);
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .01em;
+}
+.hero-chips li:first-child { border-color: var(--ink); background: var(--ink); color: var(--sand); }
+.hero-kicker { flex-wrap: wrap; justify-content: center; gap: .4rem .75rem; }
+html.is-intro .hero-chips { animation-play-state: paused; }
+
+@media (min-width: 1024px) {
+  /* Copy on the left, the wheel as a large object on the right — nothing sits on top of the headline. */
+  .hero-stage { justify-items: start; }
+  .hero-copy {
+    width: min(100%, 47rem);
+    max-width: none;
+    margin-left: var(--pad-x);
+    padding-left: 0;
+    padding-right: 0;
+    text-align: left;
+  }
+  .hero-title { font-size: clamp(3rem, 5.9vw, 6.1rem); }
+  .hero-sub { margin-left: 0; margin-right: 0; max-width: 33rem; color: #3b2a2a; }
+  .hero-chips, .hero-ctas { justify-content: flex-start; }
+  .hero-kicker { justify-content: flex-start; }
+  .hero-veil {
+    background:
+      linear-gradient(90deg, rgb(255 248 232 / .96) 0%, rgb(255 248 232 / .88) 36%, rgb(255 248 232 / .35) 60%, transparent 78%),
+      linear-gradient(to bottom, rgb(255 248 232 / .35), transparent 30%, transparent 70%, rgb(18 14 61 / .25));
+  }
+  .hero-wheel {
+    top: 49%;
+    right: calc(var(--pad-x) - 9vmin);
+    left: auto;
+    width: min(88vmin, 860px);
+    translate: 0 -50%;
+    scale: calc(1 + var(--p, 0) * .3);
+    opacity: calc(1 - var(--p, 0) * .5);
+  }
+  .hero-wheel-model { opacity: .96; }
+  .hero-facts { left: var(--pad-x); width: min(calc(100% - 2 * var(--pad-x)), 56rem); transform: translateY(calc(var(--p, 0) * 40px)); }
+}
+@media (max-width: 1023px) {
+  .hero-wheel { top: 36%; width: min(120vw, 40rem); }
+  .hero-chips { gap: .4rem; }
+  .hero-chips li { font-size: .74rem; padding: .36rem .75rem; }
+  .hero-kicker { font-size: .66rem; letter-spacing: .14em; padding: .45rem .85rem; }
+}
+
+/* Navbar: the brand wheel turns with the page. */
+.nav-mark-spin { display: inline-flex; flex-shrink: 0; will-change: transform; }
+.mobile-menu-staff { opacity: .6; font-size: .9rem !important; }
+
+/* Loader: the wheel turns as the progress line fills; a status line says what is "loading". */
+.loader-wheel { rotate: calc(var(--prog, 0) * 200deg); opacity: .26; }
+.loader-status {
+  min-height: 1.2em;
+  margin-top: .5rem;
+  color: rgb(23 19 77 / .62);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+/* Phones: the wheel is atmosphere only — keep the copy fully readable. */
+@media (max-width: 1023px) {
+  .hero-wheel-model { opacity: .3; }
+  .hero-veil {
+    background:
+      linear-gradient(to bottom, rgb(255 248 232 / .6), rgb(255 248 232 / .9) 28%, rgb(255 248 232 / .92) 68%, rgb(255 248 232 / .45)),
+      radial-gradient(ellipse 80% 50% at 50% 40%, rgb(255 248 232 / .6), transparent 80%);
+  }
+}
+
+
+/* ════════════ v5: smoother scrolling ════════════ */
+/* Lenis needs the browser's own smoothing off. */
+html.lenis-on, html.lenis-on body { scroll-behavior: auto !important; }
+html.lenis-on { height: auto; }
+
+/* Floating register pill */
+.register-dock {
+  position: fixed;
+  right: clamp(1rem, 3vw, 2rem);
+  bottom: calc(clamp(1rem, 3vw, 1.75rem) + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .85rem 1.3rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f26a21, #c9400c);
+  color: #fff;
+  font-size: .9rem;
+  font-weight: 800;
+  box-shadow: 0 18px 36px -14px rgb(201 64 12 / .8), 0 0 0 1px rgb(255 255 255 / .25) inset;
+  opacity: 0;
+  transform: translateY(24px) scale(.94);
+  pointer-events: none;
+  transition: opacity .45s var(--ease-out), transform .55s var(--ease-out);
+}
+.register-dock[data-show="true"] { opacity: 1; transform: none; pointer-events: auto; }
+.register-dock:hover { filter: brightness(1.08); }
+@media (max-width: 767px) {
+  .register-dock { right: 1rem; left: 1rem; justify-content: center; }
+}
+
+/* Scroll-spy */
+.site-nav-links a[aria-current="location"] { opacity: 1; background: rgb(23 19 77 / .08); }
+.site-nav[data-home="true"][data-scrolled="false"] .site-nav-links a[aria-current="location"] { background: rgb(255 255 255 / .18); }
+
+/* Problem-statement cards drift against the scroll for depth. */
+.track-visual { translate: 0 calc((var(--p, .5) - .5) * -46px); will-change: translate; }
+.track-info { translate: 0 calc((var(--p, .5) - .5) * 18px); }
+@media (max-width: 767px) {
+  .track-visual, .track-info { translate: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-visual, .track-info { translate: none; }
+  .register-dock { transition: none; }
+}

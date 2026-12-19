@@ -454,7 +454,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
         subtitle={event.title}
         image={event.slug === 'genbridge' ? registerTeamArt : registerSiteArt}
         word="VIRASAT"
-        back={{ label: 'Back to tracks', onClick: () => onNavigate({ page: 'home' }) }}
+        back={{ label: 'Back to tracks', onClick: () => onNavigate({ page: 'home', hash: 'tracks' }) }}
       />
       <main className="reg mx-auto max-w-3xl px-4 pb-12 sm:px-6">
         <section className="rounded-xl border border-slate-200 bg-white p-6">
@@ -496,7 +496,13 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
       subtitle={event.title}
       image={heroArt}
       word="REGISTER"
-      back={{ label: 'Back to tracks', onClick: () => onNavigate({ page: 'home' }) }}
+      back={{ label: 'Back to tracks', onClick: () => onNavigate({ page: 'home', hash: 'tracks' }) }}
+      chips={[
+        isFree ? 'Free registration' : `₹${event.baseFee} per team`,
+        'Teams of 2–5',
+        `₹${event.prizePoolTotal.toLocaleString('en-IN')} in prizes`,
+        '5–7 min live demo',
+      ]}
     >
       <ol aria-label="Registration steps" className="reg-steps" style={{ ['--progress' as string]: (Math.min(step, 4) - 1) / 3 }}>
         {stepLabels.map((label, index) => {
