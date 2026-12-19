@@ -26,7 +26,7 @@ export function renderHeroWheel(container: HTMLDivElement) {
 
   const textures = createKonarkTextureSet(Math.min(renderer.capabilities.getMaxAnisotropy(), 4));
   const wheel = buildKonarkWheel(textures);
-  wheel.rootGroup.rotation.set(0.08, -0.24, 0);
+  wheel.rootGroup.rotation.set(0.08, 0, 0);
   scene.add(wheel.rootGroup);
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,7 +60,7 @@ export function renderHeroWheel(container: HTMLDivElement) {
     const ease = 1 - Math.exp(-elapsed * 4);
     tiltX += (targetX - tiltX) * ease;
     tiltY += (targetY - tiltY) * ease;
-    wheel.rootGroup.rotation.set(0.08 + tiltX, -0.24 + tiltY, 0);
+    wheel.rootGroup.rotation.set(0.08 + tiltX, tiltY, 0); // faces the viewer: the hero is centered
     render();
     frame = requestAnimationFrame(draw);
   }

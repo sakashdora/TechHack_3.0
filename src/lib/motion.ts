@@ -60,7 +60,7 @@ export function useRevealOnScroll(root: RefObject<HTMLElement | null>) {
  * - data-scroll="pin": 0 when the element's top reaches the viewport top, 1 when its bottom reaches the viewport bottom
  *   (use on tall wrappers around a `position: sticky` child).
  */
-export function useScrollProgress(root: RefObject<HTMLElement | null>) {
+export function useScrollProgress(root: RefObject<HTMLElement | null>, refreshKey: unknown = 0) {
   useEffect(() => {
     const host = root.current;
     if (!host) return;
@@ -76,14 +76,22 @@ export function useScrollProgress(root: RefObject<HTMLElement | null>) {
 
     let frame = 0;
     const visible = new Set<HTMLElement>(nodes);
+    // Elements that just scrolled out get one last update so they settle at 0 or 1, not mid-way.
+    const leaving = new Set<HTMLElement>();
     const observer =
       'IntersectionObserver' in window
         ? new IntersectionObserver(
             (entries) => {
               for (const entry of entries) {
                 if (entry.isIntersecting) visible.add(entry.target as HTMLElement);
-                else visible.delete(entry.target as HTMLElement);
+                else {
+                  visible.delete(entry.target as HTMLElement);
+                  leaving.add(entry.target as HTMLElement);
+                }
               }
+              // A jump (scroll restoration, deep link) can land before this callback runs:
+              // recompute so newly visible elements never keep a stale progress value.
+              onScroll();
             },
             { rootMargin: '25% 0px 25% 0px' }
           )
@@ -95,7 +103,9 @@ export function useScrollProgress(root: RefObject<HTMLElement | null>) {
       const vh = window.innerHeight || 1;
       // Read every rect first, then write — interleaving would force a layout per element.
       const updates: [HTMLElement, string][] = [];
-      visible.forEach((node) => {
+      const targets = [...visible, ...leaving];
+      leaving.clear();
+      targets.forEach((node) => {
         const rect = node.getBoundingClientRect();
         let progress: number;
         if (node.dataset.scroll === 'pin') {
@@ -125,7 +135,8 @@ export function useScrollProgress(root: RefObject<HTMLElement | null>) {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [root]);
+    // refreshKey re-scans the DOM when the set of scroll-linked elements changes (e.g. tracks arrive from the API).
+  }, [root, refreshKey]);
 }
 
 /** Returns true once the element has entered the viewport. */

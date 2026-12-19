@@ -18,6 +18,7 @@
   --color-slate-950: #110d36;
   --font-sans: "Manrope", "Aptos", "Segoe UI", system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
   /* shadcn-style tokens used by components/ui */
   --color-ring: #ec6a2c;
   --color-background: #faf6ee;

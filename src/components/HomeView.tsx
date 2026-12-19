@@ -31,6 +31,7 @@ import { EventBrands, type AppRoute } from './Navbar';
 import { ProblemIllustration } from './ProblemIllustration';
 import { Embers } from './home/Embers';
 import { Marquee } from './ui/Marquee';
+import { ScrambleText } from './ui/ScrambleText';
 import { SplitText } from './ui/SplitText';
 import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-marquee-hero';
 import { InkwellScrollComic } from './ui/inkwell-scroll-comic';
@@ -139,7 +140,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
   const [showDock, setShowDock] = useState(false);
 
   useRevealOnScroll(rootRef);
-  useScrollProgress(rootRef);
+  useScrollProgress(rootRef, events.length);
 
   useEffect(() => {
     if (!events.some((e) => e.slug === judgingSlug)) setJudgingSlug(events[0]?.slug);
@@ -304,6 +305,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               <span>Srusti TechHack 3.0</span>
               <span className="dot" aria-hidden="true" />
               <span>Virasat Hack</span>
+              <span className="caret" aria-hidden="true" />
             </p>
             <h1 id="hero-heading" className="hero-title">
               <span className="line">
@@ -385,7 +387,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       {/* ───────────────── TRACKS ───────────────── */}
       <section id="tracks" className="tracks" aria-labelledby="tracks-heading">
         <header className="section-head section-head--light" data-reveal>
-          <p className="eyebrow">Problem statements</p>
+          <p className="eyebrow"><ScrambleText text="Problem statements" /></p>
           <h2 id="tracks-heading" className="display"><SplitText text={"Pick your problem.\nBuild the prototype."} accent={['prototype.']} /></h2>
           <p className="section-lede" role="status">
             {loading ? 'Checking live slot availability…' : `${events.length} ${events.length === 1 ? 'track' : 'tracks'} · pick one per team`}
@@ -409,9 +411,9 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                   {tagline && <p className="track-tagline">{tagline}</p>}
                   <p className="track-summary">{event.rulesJson.challengeSummary}</p>
 
-                  <ul className="track-reqs" aria-label="Key requirements">
-                    {event.rulesJson.functionalRequirements.slice(0, 4).map((req) => (
-                      <li key={req}><Check size={15} aria-hidden="true" />{shortRequirement(req)}</li>
+                  <ul className="track-reqs" data-stagger aria-label="Key requirements">
+                    {event.rulesJson.functionalRequirements.slice(0, 4).map((req, ri) => (
+                      <li key={req} style={vars({ '--si': ri })}><Check size={15} aria-hidden="true" />{shortRequirement(req)}</li>
                     ))}
                   </ul>
 
@@ -459,11 +461,11 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       <section id="journey" className="journey" data-scroll="pin" aria-labelledby="journey-heading">
         <div className="journey-stage">
           <header className="journey-head">
-            <p className="eyebrow eyebrow--ink">How it works</p>
+            <p className="eyebrow eyebrow--ink"><ScrambleText text="How it works" /></p>
             <h2 id="journey-heading" className="display"><SplitText text="From registration to the live demo." accent={['demo.']} /></h2>
             <div className="journey-meter" aria-hidden="true"><span /></div>
           </header>
-          <ol className="journey-track">
+          <ol className="journey-track" style={vars({ '--n': journey.length })}>
             {journey.map(({ icon: Icon, title, text, action }, i) => (
               <li key={title} className="journey-step" data-reveal style={vars({ '--i': i, '--d': `${i * 60}ms` })}>
                 <span className="journey-n">{String(i + 1).padStart(2, '0')}</span>
@@ -490,11 +492,11 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       <section id="prizes" className="prizes" aria-labelledby="prizes-heading">
         <Embers className="prizes-embers" density={16} />
         <header className="section-head section-head--light" data-reveal>
-          <p className="eyebrow">Rewards &amp; judging</p>
+          <p className="eyebrow"><ScrambleText text="Rewards & judging" /></p>
           <h2 id="prizes-heading" className="display"><SplitText text="Built to be judged live." accent={['live.']} /></h2>
         </header>
 
-        <div className="stats" data-reveal>
+        <div className="stats" data-reveal data-stagger>
           <Counter value={totals.prize} prefix="₹" label="Total prize pool" />
           <Counter value={events.length} label={events.length === 1 ? 'Problem statement' : 'Problem statements'} />
           <Counter value={totals.slots} label="Team slots" />
@@ -558,7 +560,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         <div className="manifesto-stage">
           <KonarkWheel className="manifesto-wheel" />
           <div className="manifesto-inner">
-            <h2 id="story-heading" className="eyebrow">The theme · Virasat Hack</h2>
+            <h2 id="story-heading" className="eyebrow"><ScrambleText text="The theme · Virasat Hack" /></h2>
             <p className="manifesto-text" style={vars({ '--n': manifestoWords.length })}>
               {manifestoWords.map((word, i) => (
                 <span key={i} style={vars({ '--i': i })}>{word} </span>
@@ -571,12 +573,12 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       {/* ───────────────── WHY IT MATTERS ───────────────── */}
       <section className="why" aria-labelledby="why-heading">
         <header className="section-head" data-reveal>
-          <p className="eyebrow eyebrow--ink">The two problems you can solve</p>
+          <p className="eyebrow eyebrow--ink"><ScrambleText text="The two problems you can solve" /></p>
           <h2 id="why-heading" className="display"><SplitText text="Two ways heritage disappears." accent={['disappears.']} /></h2>
         </header>
 
         <div className="why-grid">
-          <article className="why-card" data-reveal>
+          <article className="why-card" data-reveal="left">
             <div className="why-media" data-scroll="through">
               <img src={shrine} alt="Painted shrine in the Pattachitra style" width={380} height={280} loading="lazy" />
             </div>
@@ -587,15 +589,15 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                 Crafts, farming practices, building traditions, dialects and oral histories are held by a few elders and
                 artisans. They are passed on by word of mouth — and as younger generations move away, they are lost.
               </p>
-              <ul className="why-points">
-                <li><Mic size={16} aria-hidden="true" /> Mostly spoken, rarely recorded</li>
-                <li><UsersRound size={16} aria-hidden="true" /> Held by a handful of people</li>
-                <li><ScrollText size={16} aria-hidden="true" /> Scattered where it does exist</li>
+              <ul className="why-points" data-stagger>
+                <li style={vars({ '--si': 0 })}><Mic size={16} aria-hidden="true" /> Mostly spoken, rarely recorded</li>
+                <li style={vars({ '--si': 1 })}><UsersRound size={16} aria-hidden="true" /> Held by a handful of people</li>
+                <li style={vars({ '--si': 2 })}><ScrollText size={16} aria-hidden="true" /> Scattered where it does exist</li>
               </ul>
             </div>
           </article>
 
-          <article className="why-card why-card--alt" data-reveal style={vars({ '--d': '120ms' })}>
+          <article className="why-card why-card--alt" data-reveal="right" style={vars({ '--d': '120ms' })}>
             <div className="why-media" data-scroll="through">
               <img src={lingaraj} alt="Painted illustration of a Kalinga-style temple" width={456} height={320} loading="lazy" />
             </div>
@@ -606,10 +608,10 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                 Heritage sites face weather, visitor pressure, structural decay and changing land use. Photos, weather
                 records and visitor numbers sit in separate places — so protection is usually reactive.
               </p>
-              <ul className="why-points">
-                <li><CloudRain size={16} aria-hidden="true" /> Monsoon and weather exposure</li>
-                <li><Users size={16} aria-hidden="true" /> Visitor pressure on fragile sites</li>
-                <li><FileSearch size={16} aria-hidden="true" /> Evidence kept in silos</li>
+              <ul className="why-points" data-stagger>
+                <li style={vars({ '--si': 0 })}><CloudRain size={16} aria-hidden="true" /> Monsoon and weather exposure</li>
+                <li style={vars({ '--si': 1 })}><Users size={16} aria-hidden="true" /> Visitor pressure on fragile sites</li>
+                <li style={vars({ '--si': 2 })}><FileSearch size={16} aria-hidden="true" /> Evidence kept in silos</li>
               </ul>
             </div>
           </article>
@@ -651,7 +653,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       {/* ───────────────── STORY COMIC (scroll-read) ───────────────── */}
       <section className="comic" aria-labelledby="comic-heading">
         <header className="comic-head">
-          <p className="eyebrow eyebrow--ink">Why we run this hackathon</p>
+          <p className="eyebrow eyebrow--ink"><ScrambleText text="Why we run this hackathon" /></p>
           <h2 id="comic-heading" className="display"><SplitText text="Scroll to read the idea." accent={['idea.']} /></h2>
         </header>
         <InkwellScrollComic
@@ -678,7 +680,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       <section id="faq" className="faq" aria-labelledby="faq-heading">
         <div className="faq-grid">
           <header className="faq-head" data-reveal>
-            <p className="eyebrow eyebrow--ink">Good to know</p>
+            <p className="eyebrow eyebrow--ink"><ScrambleText text="Good to know" /></p>
             <h2 id="faq-heading" className="display"><SplitText text={"Questions,\nanswered."} accent={['answered.']} /></h2>
             <div className="status-card">
               <IdCard aria-hidden="true" />
