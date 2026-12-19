@@ -3,7 +3,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeView } from './components/HomeView';
 import { Navbar, type AppRoute } from './components/Navbar';
 import { SiteFooter } from './components/SiteFooter';
-import { useSmoothScroll } from './lib/smoothScroll';
 import './styles/ui.css';
 import { DEFAULT_EVENTS, type CampusEvent } from './lib/defaultEvents';
 
@@ -138,7 +137,6 @@ export default function App() {
   }, []);
 
   const publicPage = route.page === 'home' || route.page === 'event' || route.page === 'register' || route.page === 'track';
-  useSmoothScroll(publicPage);
 
   const defaultSlug = events[0]?.slug || 'genbridge';
   const activeEvent =

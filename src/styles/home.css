@@ -638,6 +638,15 @@ html.is-intro .hero-facts { animation-play-state: paused; }
 .track-figure { overflow: hidden; border-radius: 24px; }
 .track-figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .track-figure figcaption { padding: 1rem 0 0; color: var(--muted); font-size: .95rem; }
+.track-demo { margin-top: .8rem; }
+.track-demo summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: .7rem 0;
+  font-size: .9rem;
+  font-weight: 750;
+}
+.track-demo[open] .demo { margin-top: .4rem; }
 
 /* ───────── Demos (shared) ───────── */
 .demo {

@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUp, ArrowUpRight, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 import { useRef, type MouseEvent } from 'react';
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, EVENT_BRAND, ORGANIZER_LABEL } from '../lib/academy';
 import type { CampusEvent } from '../lib/defaultEvents';
@@ -15,6 +15,13 @@ interface SiteFooterProps {
   isHome: boolean;
   onNavigate: (next: AppRoute) => void;
 }
+
+const academySocials = [
+  { name: 'Facebook', href: 'https://www.facebook.com/srustiacademyofmanagementandtechnology', icon: Facebook },
+  { name: 'Instagram', href: 'https://www.instagram.com/srustiacademy/', icon: Instagram },
+  { name: 'YouTube', href: 'https://www.youtube.com/watch?v=PuW-ZpoarRY', icon: Youtube },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/company/srusti-academy-of-management-and-technology/', icon: Linkedin },
+];
 
 function shortName(title: string) {
   return title.split(/\s+[—–-]\s+/)[0];
@@ -55,6 +62,16 @@ export function SiteFooter({ events, isHome, onNavigate }: SiteFooterProps) {
           <div className="footer-logos"><EventBrands /></div>
           <p className="footer-tag">Virasat Hack — Code the Past. Protect the Future.</p>
           <p className="footer-muted">{ORGANIZER_LABEL}</p>
+          <nav className="footer-socials" aria-label="Follow Srusti Academy">
+            <p className="footer-h">Follow us</p>
+            <div className="footer-social-links">
+              {academySocials.map(({ name, href, icon: Icon }) => (
+                <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={name}>
+                  <Icon size={22} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </nav>
         </div>
         <nav className="footer-col" aria-label="Footer — event">
           <p className="footer-h">Event</p>

@@ -37,7 +37,7 @@ const homeAnchors = [
 export function EventBrands() {
   return (
     <div className="event-brands">
-      <img src={srustiBrand} width={381} height={75} alt="Srusti Academy of Management and Technology" />
+      <img src={srustiBrand} width={408} height={87} alt="Srusti Academy of Management and Technology (Autonomous)" />
       <img src={essplBrand} width={185} height={49} alt="ESSPL" />
     </div>
   );

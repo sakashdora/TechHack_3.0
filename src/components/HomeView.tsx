@@ -26,6 +26,7 @@ import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/def
 import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { EventBrands, type AppRoute } from './Navbar';
+import { ProblemIllustration } from './ProblemIllustration';
 import { Embers } from './home/Embers';
 import { HeritageCarousel } from './home/HeritageCarousel';
 import { Marquee } from './ui/Marquee';
@@ -53,6 +54,17 @@ interface HomeViewProps {
   events: CampusEvent[];
   loading: boolean;
   onNavigate: (next: AppRoute) => void;
+}
+
+function TrackExample({ slug }: { slug: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <details className="track-demo" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Try the interactive example</summary>
+      {open && (slug === GENBRIDGE_SLUG ? <GenBridgeDemo /> : <HeritagePulseDemo />)}
+    </details>
+  );
 }
 
 const MANIFESTO =
@@ -511,10 +523,11 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                 </div>
 
                 <div className="track-visual" data-reveal style={vars({ '--d': '150ms' })}>
-                  {event.slug === GENBRIDGE_SLUG ? (
-                    <GenBridgeDemo />
-                  ) : event.slug === HERITAGEPULSE_SLUG ? (
-                    <HeritagePulseDemo />
+                  {event.slug === GENBRIDGE_SLUG || event.slug === HERITAGEPULSE_SLUG ? (
+                    <>
+                      <ProblemIllustration slug={event.slug} />
+                      <TrackExample slug={event.slug} />
+                    </>
                   ) : (
                     <figure className="track-figure">
                       <img src={index % 2 ? landscape : team} alt="" loading="lazy" />

@@ -137,7 +137,7 @@ export function Loader() {
         <div className="loader-partners">
           <p>Presented by</p>
           <div>
-            <img src={srustiBrand} width={381} height={75} alt="Srusti Academy of Management and Technology" />
+            <img src={srustiBrand} width={408} height={87} alt="Srusti Academy of Management and Technology (Autonomous)" />
             <span aria-hidden="true" />
             <img src={essplBrand} width={185} height={49} alt="ESSPL" />
           </div>

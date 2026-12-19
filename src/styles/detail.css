@@ -120,6 +120,7 @@
 }
 
 /* Overview */
+.ps-illustration { max-width: 48rem; margin: 0 auto clamp(1.5rem, 4vw, 2.5rem); }
 .ps-overview { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
 .ps-prose { color: #3d3549; font-size: clamp(1.05rem, 1.5vw, 1.18rem); line-height: 1.8; }
 .ps-prose::first-letter { float: left; margin: .08em .1em 0 0; font-family: var(--font-display); font-size: 3.6em; line-height: .8; color: var(--vermilion); }

@@ -33,6 +33,7 @@ import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/def
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { useRevealOnScroll } from '../lib/motion';
 import type { AppRoute } from './Navbar';
+import { ProblemIllustration } from './ProblemIllustration';
 import { SplitText } from './ui/SplitText';
 import team from '../assets/team.webp';
 import konark from '../assets/konark.webp';
@@ -79,6 +80,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
   const rootRef = useRef<HTMLElement>(null);
   const { rulesJson } = event;
   const [name, tagline] = splitTitle(event.title);
+  const hasIllustration = event.slug === GENBRIDGE_SLUG || event.slug === HERITAGEPULSE_SLUG;
   const art = event.slug === GENBRIDGE_SLUG ? team : konark;
   const free = isFreeRegistration(event);
   const canRegister = event.isOpen && !event.registrationFull;
@@ -178,6 +180,11 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
             <span className="ps-num">01</span>
             <h2 id="ps-overview">The problem</h2>
           </header>
+          {hasIllustration && (
+            <div className="ps-illustration" data-reveal key={event.slug}>
+              <ProblemIllustration slug={event.slug} />
+            </div>
+          )}
           <div className="ps-overview" data-reveal>
             <p className="ps-prose">{rulesJson.problemBackground}</p>
             <aside className="ps-callout">
