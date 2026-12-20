@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../lib/motion';
 import konarkSunWheel from '../../assets/konark-sun-wheel.webp';
@@ -151,7 +152,9 @@ export function Loader() {
           <p>Presented by</p>
           <div>
             <img src={srustiBrand} width={408} height={87} alt="Srusti Academy of Management and Technology (Autonomous)" />
-            <span aria-hidden="true" />
+            <span className="event-brands-x" aria-hidden="true">
+              <X size={14} strokeWidth={2.2} />
+            </span>
             <img src={essplBrand} width={185} height={49} alt="ESSPL" />
           </div>
         </div>

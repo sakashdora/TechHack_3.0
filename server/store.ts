@@ -1,3 +1,4 @@
+import { normalizeRegistrationDetails, validateRegistrationDetails, type RegistrationDetails } from '../src/lib/registrationDetails.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,6 +65,7 @@ export interface StoredRegistration {
   eventId: string;
   teamName: string;
   projectTitle: string;
+  details?: RegistrationDetails;
   collegeName: string;
   leaderPhone: string;
   leaderEmail: string;
@@ -278,6 +280,7 @@ function mapSupabaseRegistration(row: Record<string, unknown>): StoredRegistrati
     eventId: String(row.event_id),
     teamName: String(row.team_name),
     projectTitle: String(row.project_title || ''),
+    details: row.registration_details as RegistrationDetails | undefined,
     collegeName: String(row.college_name),
     leaderPhone: String(row.leader_phone),
     leaderEmail: String(row.leader_email),
@@ -484,6 +487,7 @@ export async function createRegistrationWithProof(input: {
   eventSlug: string;
   teamName: string;
   projectTitle?: string;
+  details?: RegistrationDetails;
   collegeName: string;
   leaderPhone: string;
   leaderEmail: string;
@@ -500,6 +504,13 @@ export async function createRegistrationWithProof(input: {
   if (!event) throw new ClientInputError('Selected track or event was not found.');
   if (!event.isOpen) throw new ClientInputError('Registrations for this track are currently closed.');
 
+  let details: RegistrationDetails | undefined;
+  if (input.details !== undefined) {
+    const errors = validateRegistrationDetails(input.details, true);
+    if (!input.projectTitle?.trim()) errors.projectTitle = 'Enter your project title.';
+    if (Object.keys(errors).length) throw new ClientInputError(Object.values(errors)[0]);
+    details = { ...normalizeRegistrationDetails(input.details), acceptedAt: new Date().toISOString() };
+  }
   const hasHardCapacity = hasRegistrationCapacityLimit(event.slug);
   const free = isFreeRegistration(event);
   if (!free && !event.qrImageUrl && !event.upiVpa) {
@@ -615,6 +626,7 @@ export async function createRegistrationWithProof(input: {
       eventId: event.id,
       teamName: cleanTeamName,
       projectTitle: cleanProjectTitle,
+      details,
       collegeName: cleanCollege,
       leaderPhone: cleanPhone,
       leaderEmail: cleanEmail,
@@ -746,6 +758,7 @@ export async function createRegistrationWithProof(input: {
           event_id: event.id,
           team_name: cleanTeamName,
           project_title: cleanProjectTitle,
+          registration_details: details ?? {},
           college_name: cleanCollege,
           leader_phone: cleanPhone,
           leader_email: cleanEmail,

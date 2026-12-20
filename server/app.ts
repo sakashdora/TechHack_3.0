@@ -1,3 +1,4 @@
+import { validateRegistrationDetails } from '../src/lib/registrationDetails.js';
 import 'dotenv/config';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
@@ -153,17 +154,20 @@ export function createApiApp(): Express {
         return res.status(400).json({ error: 'Invalid registration details.' });
       }
 
+      const detailErrors = validateRegistrationDetails(rawPayload.details, true);
+      if (Object.keys(detailErrors).length) return res.status(400).json({ error: Object.values(detailErrors)[0], errors: detailErrors });
       const members = (rawPayload.members || []) as MemberInput[];
       const bundle = await createRegistrationWithProof({
         eventSlug: String(rawPayload.eventSlug || ''),
         teamName: String(rawPayload.teamName || ''),
         projectTitle: typeof rawPayload.projectTitle === 'string' ? rawPayload.projectTitle : '',
+        details: rawPayload.details,
         collegeName: String(rawPayload.collegeName || ''),
         leaderPhone: String(rawPayload.leaderPhone || ''),
         leaderEmail: String(rawPayload.leaderEmail || ''),
         members,
         eligibilityConfirmed: Boolean(rawPayload.eligibilityConfirmed),
-        rulesConfirmed: Boolean(rawPayload.rulesConfirmed),
+        rulesConfirmed: rawPayload.rulesConfirmed === true,
         consentConfirmed: Boolean(rawPayload.consentConfirmed),
         utrNumber: String(rawPayload.utrNumber || ''),
         upiApp: String(rawPayload.upiApp || 'UPI'),

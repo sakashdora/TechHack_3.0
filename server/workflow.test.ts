@@ -32,6 +32,7 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
       eventSlug:'genbridge',
       teamName:'Test Heritage Team',
       projectTitle:'Odia Craft Voice Archive',
+      details: { experience: 'No', category: 'Web application', description: 'A local craft archive', techStack: 'React', gender: 'Prefer not to say', department: 'MCA', yearSemester: '2', city: 'Bhubaneswar', state: 'Odisha', tshirtSize: 'M', profileUrl: '', rulesVersion: 'techhack-3.0-v1' },
       collegeName:'Test College',
       leaderPhone:'9876543210',
       leaderEmail:'leader@example.test',
@@ -239,6 +240,12 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
         const submitStarted = performance.now();
         const submitted = await fetch(base + '/api/registrations', { method: 'POST', body: form });
         assert.equal(submitted.status, 201);
+        const saved = await submitted.json();
+        assert.equal(saved.registration.details.description, input.details.description);
+        assert.equal(saved.registration.details.rulesVersion, 'techhack-3.0-v1');
+        assert.ok(saved.registration.details.acceptedAt);
+        const invalid = await fetch(base + '/api/registrations', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ ...input, details: { ...input.details, rulesVersion: '' } }) });
+        assert.equal(invalid.status, 400);
         assert.ok(performance.now() - submitStarted < 3000, 'registration waited for SMTP');
         assert.equal(tasks.length, 1);
       } finally {

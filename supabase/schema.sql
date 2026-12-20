@@ -45,6 +45,7 @@ create table if not exists public.registrations (
   event_id uuid not null references public.events(id) on delete restrict,
   team_name text not null,
   project_title text not null default '',
+  registration_details jsonb not null default '{}'::jsonb,
   college_name text not null,
   leader_phone text not null,
   leader_email text not null,

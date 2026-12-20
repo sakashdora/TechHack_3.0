@@ -1,3 +1,4 @@
+import { DETAIL_FIELDS, type RegistrationDetails } from '../lib/registrationDetails';
 import {
   CheckCircle2,
   Download,
@@ -115,6 +116,7 @@ interface AdminBundle {
     eventId: string;
     teamName: string;
     projectTitle?: string;
+    details?: RegistrationDetails;
     collegeName: string;
     leaderPhone: string;
     leaderEmail: string;
@@ -729,6 +731,8 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
       'Slot',
       'Team Name',
       'Project Title',
+      ...DETAIL_FIELDS.map(field => field.label),
+      'Rules version', 'Rules acknowledged at',
       'College',
       'Leader Phone',
       'Leader Email',
@@ -748,6 +752,8 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
       b.registration.slotNumber || '',
       b.registration.teamName,
       b.registration.projectTitle || '',
+      ...DETAIL_FIELDS.map(field => b.registration.details?.[field.key] || ''),
+      b.registration.details?.rulesVersion || '', b.registration.details?.acceptedAt || '',
       b.registration.collegeName,
       b.registration.leaderPhone,
       b.registration.leaderEmail,
@@ -1315,6 +1321,11 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     <div className="min-w-0">
                       <div className="font-mono text-xs font-bold text-slate-700">{selectedBundle.registration.teamCode}</div>
                       <h2 className="text-base font-bold text-slate-900">{selectedBundle.registration.teamName}</h2>
+                      {selectedBundle.registration.details && <details className="mt-3 text-xs"><summary className="cursor-pointer font-semibold">Project, leader profile &amp; rules acknowledgement</summary>
+                        <dl className="reg-review">{DETAIL_FIELDS.map(field => <div key={field.key}><dt>{field.label}</dt><dd>{selectedBundle.registration.details?.[field.key] || 'Not provided'}</dd></div>)}
+                          <div><dt>Rules version</dt><dd>{selectedBundle.registration.details.rulesVersion || 'Not recorded'}</dd></div>
+                          <div><dt>Acknowledged at</dt><dd>{selectedBundle.registration.details.acceptedAt || 'Not recorded'}</dd></div>
+                        </dl></details>}
                       {selectedBundle.registration.projectTitle && (
                         <div className="text-xs text-slate-700">Project: {selectedBundle.registration.projectTitle}</div>
                       )}

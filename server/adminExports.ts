@@ -1,3 +1,4 @@
+import { DETAIL_FIELDS } from '../src/lib/registrationDetails.js';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import type { listAdminDashboardData } from './store.js';
@@ -26,6 +27,8 @@ export async function exportAdminWorkbook(bundles: Bundles): Promise<Buffer> {
     'Non-veg',
     'Latest UTR',
     'Registered (IST)',
+    ...DETAIL_FIELDS.map(field => field.label),
+    'Rules version', 'Rules acknowledged at',
   ]);
   membersSheet.addRow([
     'Team code',
@@ -57,6 +60,8 @@ export async function exportAdminWorkbook(bundles: Bundles): Promise<Buffer> {
       r.nonVegCount,
       proofs[0]?.utrNumber || '',
       new Date(r.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+      ...DETAIL_FIELDS.map(field => r.details?.[field.key] || ''),
+      r.details?.rulesVersion || '', r.details?.acceptedAt || '',
     ]);
     for (const m of members) {
       membersSheet.addRow([

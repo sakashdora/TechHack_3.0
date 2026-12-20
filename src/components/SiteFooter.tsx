@@ -1,13 +1,12 @@
-import { ArrowRight, ArrowUp, ArrowUpRight, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react';
 import { useRef, type MouseEvent } from 'react';
-import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, EVENT_BRAND, ORGANIZER_LABEL } from '../lib/academy';
+import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, EVENT_BRAND, EVENT_THEME, ORGANIZER_LABEL } from '../lib/academy';
 import type { CampusEvent } from '../lib/defaultEvents';
 import { useScrollProgress } from '../lib/motion';
 import { ODISHA_PHOTOS, commonsPage } from '../lib/odishaPhotos';
+import { FacebookIcon, InstagramIcon, LinkedInIcon, YouTubeIcon } from './footer/BrandIcons';
 import { KonarkWheel } from './home/KonarkWheel';
 import { EventBrands, type AppRoute } from './Navbar';
-import { Marquee } from './ui/Marquee';
-import { RollText } from './ui/RollText';
 import '../styles/footer.css';
 
 interface SiteFooterProps {
@@ -17,10 +16,18 @@ interface SiteFooterProps {
 }
 
 const academySocials = [
-  { name: 'Facebook', href: 'https://www.facebook.com/srustiacademyofmanagementandtechnology', icon: Facebook },
-  { name: 'Instagram', href: 'https://www.instagram.com/srustiacademy/', icon: Instagram },
-  { name: 'YouTube', href: 'https://www.youtube.com/watch?v=PuW-ZpoarRY', icon: Youtube },
-  { name: 'LinkedIn', href: 'https://www.linkedin.com/company/srusti-academy-of-management-and-technology/', icon: Linkedin },
+  { name: 'Facebook', key: 'fb', href: 'https://www.facebook.com/srustiacademyofmanagementandtechnology', icon: FacebookIcon },
+  { name: 'Instagram', key: 'ig', href: 'https://www.instagram.com/srustiacademy/', icon: InstagramIcon },
+  { name: 'YouTube', key: 'yt', href: 'https://www.youtube.com/watch?v=PuW-ZpoarRY', icon: YouTubeIcon },
+  { name: 'LinkedIn', key: 'li', href: 'https://www.linkedin.com/company/srusti-academy-of-management-and-technology/', icon: LinkedInIcon },
+];
+
+const sections = [
+  ['story', 'Story'],
+  ['tracks', 'Problem statements'],
+  ['journey', 'How it works'],
+  ['prizes', 'Prizes and judging'],
+  ['faq', 'FAQ'],
 ];
 
 function shortName(title: string) {
@@ -39,94 +46,110 @@ export function SiteFooter({ events, isHome, onNavigate }: SiteFooterProps) {
     window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 120);
   };
 
+  const rowArrow = <ArrowRight size={18} aria-hidden="true" />;
+
   return (
     <footer className="footer no-print" ref={ref}>
-      <Marquee
-        className="footer-marquee"
-        variant="solid"
-        items={['Code the past', 'Protect the future', 'Virasat Hack', 'Srusti TechHack 3.0']}
-      />
-
-      <div className="footer-cta">
-        <div>
-          <p className="footer-eyebrow">Ready when you are</p>
-          <p className="footer-cta-title">Build something that remembers.</p>
-        </div>
-        <a href="/#tracks" onClick={goToSection('tracks')} className="footer-cta-btn">
-          <RollText>Choose your track</RollText> <ArrowRight size={18} aria-hidden="true" />
-        </a>
+      <div className="footer-bgwheel" data-scroll="through" aria-hidden="true">
+        <KonarkWheel className="footer-bgwheel-svg" />
       </div>
 
-      <div className="footer-grid">
-        <div className="footer-brand">
-          <div className="footer-logos"><EventBrands /></div>
-          <p className="footer-tag">Virasat Hack — Code the Past. Protect the Future.</p>
-          <p className="footer-muted">{ORGANIZER_LABEL}</p>
-          <nav className="footer-socials" aria-label="Follow Srusti Academy">
-            <p className="footer-h">Follow us</p>
-            <div className="footer-social-links">
-              {academySocials.map(({ name, href, icon: Icon }) => (
-                <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={name}>
-                  <Icon size={22} aria-hidden="true" />
+      <div className="footer-main">
+        <div className="footer-hero">
+          <div className="footer-venue">
+            <p className="footer-kicker">
+              <b>Come say hello</b>
+              <span lang="or">ଭୁବନେଶ୍ୱର</span>
+            </p>
+            <h2 className="footer-title">
+              Find us in <em>Bhubaneswar.</em>
+            </h2>
+            <address className="footer-address">{ACADEMY_ADDRESS}</address>
+            <a className="footer-maps" href={ACADEMY_MAP_URL} target="_blank" rel="noopener noreferrer">
+              Open in Google Maps <ArrowUpRight size={16} aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+
+          <nav className="footer-index" aria-label="Footer">
+            <h3 className="footer-h">Around the event</h3>
+            <div className="footer-rows">
+              {sections.map(([id, label]) => (
+                <a key={id} className="footer-row" href={`/#${id}`} onClick={goToSection(id)}>
+                  {label}
+                  {rowArrow}
                 </a>
               ))}
+              {events.map((e) => (
+                <button key={e.id} type="button" className="footer-row" onClick={() => onNavigate({ page: 'event', slug: e.slug })}>
+                  {shortName(e.title)}
+                  {rowArrow}
+                </button>
+              ))}
+              <button type="button" className="footer-row" onClick={() => onNavigate({ page: 'track' })}>
+                Track your status
+                {rowArrow}
+              </button>
             </div>
           </nav>
         </div>
-        <nav className="footer-col" aria-label="Footer — event">
-          <p className="footer-h">Event</p>
-          {[
-            ['story', 'Story'],
-            ['tracks', 'Problem statements'],
-            ['journey', 'How it works'],
-            ['prizes', 'Prizes & judging'],
-            ['faq', 'FAQ'],
-          ].map(([id, label]) => (
-            <a key={id} href={`/#${id}`} onClick={goToSection(id)}><RollText>{label}</RollText></a>
-          ))}
-        </nav>
-        <nav className="footer-col" aria-label="Footer — participants">
-          <p className="footer-h">Participants</p>
-          {events.map((e) => (
-            <button key={e.id} type="button" onClick={() => onNavigate({ page: 'event', slug: e.slug })}>
-              <RollText>{shortName(e.title)}</RollText>
-            </button>
-          ))}
-          <button type="button" onClick={() => onNavigate({ page: 'track' })}><RollText>Track status</RollText></button>
-          <button type="button" onClick={() => onNavigate({ page: 'volunteer' })}><RollText>Volunteer check-in</RollText></button>
-          <button type="button" onClick={() => onNavigate({ page: 'admin' })}><RollText>Admin desk</RollText></button>
-        </nav>
-        <div className="footer-col">
-          <p className="footer-h">Venue</p>
-          <p>{ACADEMY_ADDRESS}</p>
-          <a href={ACADEMY_MAP_URL} target="_blank" rel="noopener noreferrer">
-            <RollText>Open in Google Maps</RollText> <ArrowUpRight size={13} aria-hidden="true" />
-          </a>
+
+        <div className="footer-mid">
+          <div className="footer-logos"><EventBrands /></div>
+          <div className="footer-follow">
+            <p>Follow Srusti</p>
+            <ul className="footer-socials">
+              {academySocials.map(({ name, key, href, icon: Icon }) => (
+                <li key={key}>
+                  <a className={`footer-soc footer-soc--${key}`} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${name} (opens in a new tab)`}>
+                    <Icon />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
 
-      <div className="footer-giant" data-scroll="through" aria-hidden="true">
-        <KonarkWheel className="footer-giant-wheel" />
-        <span className="footer-giant-text">TechHack 3.0</span>
-      </div>
-
-      <details className="footer-credits">
-        <summary>Photo credits — Wikimedia Commons</summary>
-        <ul>
-          {ODISHA_PHOTOS.map((p) => (
-            <li key={p.file}>
-              <a href={commonsPage(p)} target="_blank" rel="noopener noreferrer">{p.alt}</a> · {p.author} · {p.license}
-            </li>
-          ))}
-        </ul>
-        <p>Illustrations: Srusti TechHack 3.0 artwork. Photos are shown unmodified except for cropping and effects applied on screen.</p>
-      </details>
-
       <div className="footer-base">
-        <p>© {new Date().getFullYear()} {EVENT_BRAND} · Srusti Academy of Management and Technology (Autonomous), Bhubaneswar.</p>
-        <button type="button" className="footer-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          Back to top <ArrowUp size={15} aria-hidden="true" />
-        </button>
+        <div className="footer-base-inner">
+          <div className="footer-brandline">
+            <div className="footer-brand">
+              <KonarkWheel className="footer-brand-wheel" />
+              <div>
+                <strong>{EVENT_BRAND}</strong>
+                <span>{EVENT_THEME}</span>
+              </div>
+            </div>
+            <button type="button" className="footer-top" onClick={() =>
+                window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+              }>
+              Back to top <ArrowUp size={16} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="footer-legal">
+            <p>
+              <b>© {new Date().getFullYear()} {EVENT_BRAND}.</b> Organised by the {ORGANIZER_LABEL}, Bhubaneswar.
+            </p>
+            <nav aria-label="Footer, staff">
+              <button type="button" onClick={() => onNavigate({ page: 'volunteer' })}>Volunteer check-in</button>
+              <button type="button" onClick={() => onNavigate({ page: 'admin' })}>Admin desk</button>
+            </nav>
+          </div>
+
+          <details className="footer-credits">
+            <summary>Photo credits (Wikimedia Commons)</summary>
+            <ul>
+              {ODISHA_PHOTOS.map((p) => (
+                <li key={p.file}>
+                  <a href={commonsPage(p)} target="_blank" rel="noopener noreferrer">{p.alt}</a> · {p.author} · {p.license}
+                </li>
+              ))}
+            </ul>
+            <p>Illustrations: Srusti TechHack 3.0 artwork. Photos are shown unmodified except for cropping and effects applied on screen.</p>
+          </details>
+        </div>
       </div>
     </footer>
   );

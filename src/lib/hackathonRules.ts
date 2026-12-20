@@ -1,3 +1,4 @@
+import type { RegistrationDetails } from './registrationDetails.js';
 export type DietType = 'VEG' | 'NON_VEG' | 'NONE';
 
 export type TeamRole = 'LEAD' | 'M2' | 'M3' | 'M4' | 'M5';
@@ -211,6 +212,7 @@ export function validateTeamSubmission(input: {
   eventSlug: string;
   teamName: string;
   projectTitle?: string;
+  details?: RegistrationDetails;
   collegeName: string;
   leaderPhone: string;
   leaderEmail: string;
@@ -321,7 +323,7 @@ export function validateTeamSubmission(input: {
     errors.eligibilityConfirmed = 'Confirm student eligibility and valid College ID at check-in.';
   }
   if (!input.rulesConfirmed) {
-    errors.rulesConfirmed = 'Confirm hackathon deliverables and original-work rules.';
+    errors.rulesConfirmed = 'The team leader must acknowledge the hackathon rules and code of conduct.';
   }
   if (!input.consentConfirmed) {
     errors.consentConfirmed = 'Acknowledge sample-data and consent requirements.';

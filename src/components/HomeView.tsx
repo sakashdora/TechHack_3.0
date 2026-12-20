@@ -29,22 +29,14 @@ import { Marquee } from './ui/Marquee';
 import { ScrambleText } from './ui/ScrambleText';
 import { SplitText } from './ui/SplitText';
 import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-marquee-hero';
-import { InkwellScrollComic } from './ui/inkwell-scroll-comic';
-import { commonsThumb, photoByFile, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
-import comicSteps from '../assets/comic-steps.webp';
-import comicSun from '../assets/comic-sun.webp';
-import comicFace from '../assets/comic-face.webp';
-import peacockArt from '../assets/peacock.webp';
-import konarkArt from '../assets/konark.webp';
+import { commonsThumb, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
 import { GenBridgeDemo } from './home/GenBridgeDemo';
 import { HeritagePulseDemo } from './home/HeritagePulseDemo';
 import { KonarkWheel } from './home/KonarkWheel';
 import { HeroWheel } from './home/HeroWheel';
 import { Loader } from './home/Loader';
-import landscape from '../assets/landscape.webp';
-import landscapeSmall from '../assets/landscape-768.webp';
-import heritageApplique from '../assets/heritage-applique.webp';
-import heritageTemple from '../assets/heritage-temple.webp';
+import heroLingarajReal from '../assets/hero-lingaraj-real.jpg';
+import finaleWheelReal from '../assets/finale-wheel-real.jpg';
 import team from '../assets/team.webp';
 import genbridgeArtwork from '../assets/track-genbridge.webp';
 import heritagepulseArtwork from '../assets/track-heritagepulse.webp';
@@ -75,18 +67,6 @@ const toMarquee = (list: OdishaPhoto[]): EdgeBlurMarqueeImage[] =>
 // Render the WebGL marquee at ~0.75 device pixels per CSS pixel: its edges are blurred anyway.
 const GL_SCALE = typeof window !== 'undefined' ? 0.66 / Math.min(window.devicePixelRatio || 1, 1.5) : 0.66;
 const MARQUEE_ROWS = [toMarquee(photosIn('temples')), toMarquee(photosIn('living')), toMarquee(photosIn('festivals'))];
-
-const COMIC_CAPTIONS = [
-  'Chapter I. Odisha has kept its stories for centuries — in stone, on cloth, in song.',
-  'But much of it lives only in memory, and memory is fragile.',
-  'Then a new generation picks up the thread.',
-  'This is Srusti TechHack 3.0: two problem statements, one hackathon, your code.',
-  'Step by step, ideas become prototypes. Mostly at night.',
-  'Until one turning wheel is all you can see.',
-];
-const odissi = photoByFile('Odissi Performance');
-const artist = photoByFile('Raghurajpur Artist');
-const wheelPhoto = photoByFile('Stone wheel');
 
 const vars = (obj: Record<string, string | number>) => obj as CSSProperties;
 
@@ -287,10 +267,9 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       {/* ───────────────── HERO ───────────────── */}
       <section className="hero" data-scroll="pin" data-scroll-static="0" aria-labelledby="hero-heading">
         <div className="hero-stage">
-          <picture className="hero-art">
-            <source media="(max-width: 640px)" srcSet={landscapeSmall} />
-            <img src={landscape} alt="" width={1536} height={1024} fetchPriority="high" decoding="async" />
-          </picture>
+          <div className="hero-art">
+            <img src={heroLingarajReal} alt="" width={1280} height={852} fetchPriority="high" decoding="async" />
+          </div>
           <div className="hero-veil" aria-hidden="true" />
           <div className="hero-wheel" aria-hidden="true">
             <span className="hero-wheel-glow" />
@@ -299,14 +278,18 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
           <Embers className="hero-embers" density={24} color="255, 150, 70" />
 
           <div className="hero-copy">
-            <p className="hero-kicker">
-              <span>IT Hackathon</span>
-              <span className="dot" aria-hidden="true" />
-              <span>Srusti TechHack 3.0</span>
-              <span className="dot" aria-hidden="true" />
-              <span>Virasat Hack</span>
-              <span className="caret" aria-hidden="true" />
-            </p>
+            <div className="hero-kicker">
+              <p className="hero-kicker-meta">
+                <span>IT Hackathon</span>
+                <span className="dot" aria-hidden="true" />
+                <span>Srusti TechHack 3.0</span>
+              </p>
+              <p className="hero-kicker-odia" lang="or" title="Virasat Hack">
+                <span className="hero-kicker-rule" aria-hidden="true" />
+                <span>ବିରାସତ</span>
+                <span className="hero-kicker-rule" aria-hidden="true" />
+              </p>
+            </div>
             <h1 id="hero-heading" className="hero-title">
               <span className="line">
                 {['Code', 'the', 'past.'].map((w, i) => (
@@ -414,7 +397,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               <article key={event.id} className="track" aria-labelledby={`track-${event.slug}`}>
                 <div className="track-art">
                   <img
-                    src={art?.image ?? (index % 2 ? landscape : team)}
+                    src={art?.image ?? (index % 2 ? finaleWheelReal : team)}
                     alt={art?.alt ?? ''}
                     loading="lazy"
                     decoding="async"
@@ -568,42 +551,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         </div>
       </section>
 
-      {/* ───────────────── WHY IT MATTERS ───────────────── */}
-      <section className="why" aria-labelledby="why-heading">
-        <h2 id="why-heading" className="why-heading">Two ways heritage disappears.</h2>
-
-        <div className="why-grid">
-          <article className="why-story">
-            <img
-              src={heritageApplique}
-              alt="Illustration of an artisan teaching a younger woman to stitch colourful appliqué."
-              width={806}
-              height={450}
-              loading="lazy"
-              decoding="async"
-            />
-            <h3>Knowledge that walks away</h3>
-            <p>Crafts, dialects and oral histories can disappear when fewer people pass them on.</p>
-          </article>
-
-          <article className="why-story">
-            <img
-              src={heritageTemple}
-              alt="Illustration of rain-darkened stone carvings on an Odisha temple."
-              width={806}
-              height={450}
-              loading="lazy"
-              decoding="async"
-            />
-            <h3>Stone that wears away</h3>
-            <p>
-              Monsoons, visitor pressure and gradual decay wear down heritage sites.
-              Scattered records make it harder to spot changes early.
-            </p>
-          </article>
-        </div>
-      </section>
-
       {/* ───────────────── ODISHA, ALIVE (WebGL edge-blur marquee of real photographs) ───────────────── */}
       <section className="alive" aria-label="Odisha, alive — photographs of Odisha's heritage">
         <EdgeBlurMarqueeHero
@@ -633,32 +580,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
           buttonColor="#ec6a2c"
           buttonTextColor="#ffffff"
           className="alive-hero"
-        />
-      </section>
-
-      {/* ───────────────── STORY COMIC (scroll-read) ───────────────── */}
-      <section className="comic" aria-labelledby="comic-heading">
-        <header className="comic-head">
-          <p className="eyebrow eyebrow--ink"><ScrambleText text="Why we run this hackathon" /></p>
-          <h2 id="comic-heading" className="display"><SplitText text="Scroll to read the idea." accent={['idea.']} /></h2>
-        </header>
-        <InkwellScrollComic
-          name="Virasat"
-          captions={COMIC_CAPTIONS}
-          outro="Your chapter starts here."
-          outroSub="Srusti TechHack 3.0 · Virasat Hack"
-          cta={{ label: 'Register your team', href: '#tracks' }}
-          walk={{ src: landscape, w: 1536, h: 1024, fx: 0.5, fy: 0.68 }}
-          face={{ src: commonsThumb(odissi, 960), fallback: comicFace, w: 1500, h: 2432, fx: 0.5, fy: 0.28 }}
-          steps={{ src: comicSteps, w: 1536, h: 1024, fx: 0.42, fy: 0.55 }}
-          hand={{ src: commonsThumb(artist, 500), fallback: peacockArt }}
-          boot={{ src: commonsThumb(wheelPhoto, 500), fallback: konarkArt }}
-          rising={{ src: comicSun, x: 0.527, y: 0.06, s: 0.247 }}
-          disc={{ x: 430 / 1536, y: 530 / 1024, r: 22 / 1536 }}
-          sky="linear-gradient(180deg, #1d1758 0%, #6b3a6e 42%, #e07a45 78%, #f4c27e 100%)"
-          titleColor="#120e3d"
-          colors={{ paper: '#f8efdc', ink: '#120e3d', ochre: '#e9c98f', red: '#c9400c', cream: '#fff4e0' }}
-          topOffset="var(--nav-h)"
         />
       </section>
 
@@ -700,7 +621,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       {/* ───────────────── FINAL CTA ───────────────── */}
       <section className="finale" data-scroll="through" aria-labelledby="finale-heading">
         <div className="finale-art" aria-hidden="true">
-          <img src={landscape} alt="" width={1536} height={1024} loading="lazy" />
+          <img src={finaleWheelReal} alt="" width={1280} height={934} loading="lazy" decoding="async" />
         </div>
         <div className="finale-copy" data-reveal>
           <KonarkWheel className="finale-wheel" />

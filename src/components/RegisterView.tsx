@@ -1,4 +1,8 @@
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Plus, Upload } from 'lucide-react';
+import { DETAIL_FIELDS, RULES_VERSION, emptyRegistrationDetails, validateRegistrationDetails } from '../lib/registrationDetails';
+import { RegistrationDetailsFields } from './RegistrationDetailsFields';
+import { RegistrationRules, RegistrationRulesDialog } from './RegistrationRules';
+import wheelArt from '../assets/finale-wheel-real.jpg';
+import { ArrowLeft, ArrowRight, Check, Copy, Plus, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { hasRegistrationCapacityLimit, type CampusEvent } from '../lib/defaultEvents';
 import { compressScreenshot } from '../lib/imageCompression';
@@ -21,7 +25,7 @@ import { DigitHint } from './DigitHint';
 import type { AppRoute } from './Navbar';
 import { PageHero } from './PageHero';
 import registerTeamArt from '../assets/team.webp';
-import registerSiteArt from '../assets/konark.webp';
+import registerSiteArt from '../assets/hero-lingaraj-real.jpg';
 import '../styles/register.css';
 import { PaymentQrPanel } from './PaymentQrPanel';
 import { RegistrationMemberCard } from './RegistrationMemberCard';
@@ -57,8 +61,9 @@ const ROLE_LABELS: Record<TeamRole, string> = {
   M5: 'Member 5',
 };
 
-const REGISTRATION_STEPS = ['Team details', 'Team roster', 'Payment', 'Receipt'] as const;
-const FREE_REGISTRATION_STEPS = ['Team details', 'Team roster', 'Review & submit', 'Receipt'] as const;
+const REGISTRATION_STEPS = ['Event information', 'Team', 'Participants', 'Project idea', 'Review', 'Confirmation'] as const;
+const PROJECT_FIELDS = ['category', 'description', 'techStack'] as const;
+const PROFILE_FIELDS = ['gender', 'department', 'yearSemester', 'city', 'state', 'tshirtSize', 'profileUrl'] as const;
 
 const inputClass =
   'mt-1.5 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900';
@@ -68,6 +73,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   const sameTrackDraft = savedDraft?.eventSlug === event.slug ? savedDraft : null;
   const [draftRestored, setDraftRestored] = useState(Boolean(savedDraft));
   const [teamName, setTeamName] = useState(savedDraft?.teamName ?? '');
+  const [details, setDetails] = useState(() => ({ ...emptyRegistrationDetails(), ...savedDraft?.details }));
   const [projectTitle, setProjectTitle] = useState(savedDraft?.projectTitle ?? '');
   const [leaderPhone, setLeaderPhone] = useState(savedDraft?.leaderPhone ?? '');
   const [leaderEmail, setLeaderEmail] = useState(savedDraft?.leaderEmail ?? '');
@@ -84,27 +90,12 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   const leaderName = leader?.fullName ?? '';
   const collegeName = leader?.collegeOverride ?? '';
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(() => {
-    if (sameTrackDraft?.step !== 3) return sameTrackDraft?.step ?? 1;
-    const check = validateTeamSubmission({
-      eventSlug: event.slug,
-      teamName: sameTrackDraft.teamName,
-      projectTitle: sameTrackDraft.projectTitle,
-      collegeName,
-      leaderPhone: sameTrackDraft.leaderPhone,
-      leaderEmail: sameTrackDraft.leaderEmail,
-      members,
-      eligibilityConfirmed: sameTrackDraft.eligibilityConfirmed,
-      rulesConfirmed: sameTrackDraft.rulesConfirmed,
-      consentConfirmed: sameTrackDraft.consentConfirmed,
-    });
-    return check.valid ? 3 : 2;
-  });
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(() => sameTrackDraft?.step ?? 1);
 
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   const [eligibilityConfirmed, setEligibilityConfirmed] = useState(savedDraft?.eligibilityConfirmed ?? false);
-  const [rulesConfirmed, setRulesConfirmed] = useState(savedDraft?.rulesConfirmed ?? false);
+  const [rulesConfirmed, setRulesConfirmed] = useState(Boolean(savedDraft?.rulesConfirmed && savedDraft?.details?.rulesVersion === RULES_VERSION));
   const [consentConfirmed, setConsentConfirmed] = useState(savedDraft?.consentConfirmed ?? false);
 
   const [utrNumber, setUtrNumber] = useState(sameTrackDraft?.utrNumber ?? '');
@@ -116,6 +107,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [availability, setAvailability] = useState<'checking' | 'ready' | 'unavailable'>('checking');
+  const [copiedCode, setCopiedCode] = useState(false);
   const [receipt, setReceipt] = useState<{
     teamCode: string;
     totalFee: number;
@@ -126,6 +118,8 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   const [formEventSlug, setFormEventSlug] = useState(event.slug);
   if (formEventSlug !== event.slug) {
     setFormEventSlug(event.slug);
+    setRulesConfirmed(false);
+    setDetails(prev => ({ ...prev, rulesVersion: '' }));
     setStep(1);
     setUtrNumber('');
     setUpiApp('Google Pay');
@@ -139,11 +133,12 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   }
 
   const rosterErrors =
-    step === 2
+    step === 3
       ? validateTeamSubmission({
           eventSlug: event.slug,
           teamName,
           projectTitle,
+          details,
           collegeName,
           leaderPhone,
           leaderEmail,
@@ -184,7 +179,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
 
   // Free tracks (₹0 team fee and ₹0 lunch) skip the UPI payment entirely.
   const isFree = isFreeRegistration(event);
-  const stepLabels = isFree ? FREE_REGISTRATION_STEPS : REGISTRATION_STEPS;
+  const stepLabels = REGISTRATION_STEPS;
   const paymentReady = isFree || Boolean(event?.qrImageUrl || event?.upiVpa);
   const hasHardCapacity = hasRegistrationCapacityLimit(event.slug);
   const registrationFull = Boolean(event.registrationFull);
@@ -204,9 +199,10 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   }, [step]);
 
   useEffect(() => {
-    if (step === 4) return;
+    if (step === 6) return;
     const hasContent =
       [teamName, projectTitle, collegeName, leaderPhone, leaderEmail, utrNumber].some((v) => v.trim()) ||
+      DETAIL_FIELDS.some(field => details[field.key].trim()) ||
       members.some(
         (m) =>
           m.fullName.trim() ||
@@ -221,6 +217,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
       step,
       teamName,
       projectTitle,
+      details,
       collegeName,
       leaderPhone,
       leaderEmail,
@@ -236,6 +233,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     step,
     teamName,
     projectTitle,
+    details,
     collegeName,
     leaderPhone,
     leaderEmail,
@@ -251,12 +249,21 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     if (screenshotPreview) return () => URL.revokeObjectURL(screenshotPreview);
   }, [screenshotPreview]);
 
+  function copyTeamCode(code: string) {
+    if (!navigator.clipboard) return;
+    void navigator.clipboard.writeText(code).then(() => {
+      setCopiedCode(true);
+      window.setTimeout(() => setCopiedCode(false), 2000);
+    });
+  }
+
   function startOver() {
     clearDraft();
     setDraftRestored(false);
     setStep(1);
     setTeamName('');
     setProjectTitle('');
+    setDetails(emptyRegistrationDetails());
     setLeaderPhone('');
     setLeaderEmail('');
     setMembers(DEFAULT_ROSTER);
@@ -272,7 +279,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   }
 
   useEffect(() => {
-    if (step !== 3 || (!hasHardCapacity && paymentReady)) return;
+    if (step !== 5 || (!hasHardCapacity && paymentReady)) return;
     let active = true;
     const refresh = async () => {
       const updated = await onRefreshEvents();
@@ -309,6 +316,13 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     });
   }
 
+  function changeTeamSize(count: number) {
+    if (count < members.length && !window.confirm('Reducing the team size removes the last members and their entered details. Continue?')) return;
+    setMembers(prev => TEAM_ROLES.slice(0, count).map(role => prev.find(member => member.slotRole === role) ?? emptyMember(role)));
+    setRulesConfirmed(false);
+    setDetails(prev => ({ ...prev, rulesVersion: '' }));
+  }
+
   function addMember() {
     if (!nextAvailableRole) return;
     setMembers((prev) => [...prev, emptyMember(nextAvailableRole)]);
@@ -316,17 +330,20 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
 
   function removeMember(role: TeamRole) {
     if (role === 'LEAD' || role === 'M2') return;
+    const member = members.find(m => m.slotRole === role);
+    if (member && (member.fullName || member.participantId || member.memberRole) && !window.confirm('Remove this member and their entered details?')) return;
     setMembers((prev) => prev.filter((m) => m.slotRole !== role));
     setFieldErrors((errors) =>
       Object.fromEntries(Object.entries(errors).filter(([key]) => !key.startsWith(`member_${role}`)))
     );
   }
 
-  function goToStep2() {
+  function goToParticipants() {
     const check = validateTeamSubmission({
       eventSlug: event.slug,
       teamName,
       projectTitle,
+      details,
       collegeName,
       leaderPhone,
       leaderEmail,
@@ -339,34 +356,32 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
       consentConfirmed: true,
     });
 
-    const step1Errors: Record<string, string> = {};
-    for (const key of ['teamName', 'projectTitle', 'collegeName', 'member_LEAD_fullName', 'leaderPhone', 'leaderEmail']) {
+    const allErrors = validateRegistrationDetails(details);
+    const step1Errors: Record<string, string> = allErrors.experience ? { experience: allErrors.experience } : {};
+    for (const key of ['teamName', 'collegeName', 'member_LEAD_fullName', 'leaderPhone', 'leaderEmail']) {
       if (check.errors[key]) step1Errors[key] = check.errors[key];
     }
     setFieldErrors(step1Errors);
     if (Object.keys(step1Errors).length === 0) {
-      setStep(2);
+      setStep(3);
     }
   }
 
-  function goToStep3() {
-    const check = validateTeamSubmission({
-      eventSlug: event.slug,
-      teamName,
-      projectTitle,
-      collegeName,
-      leaderPhone,
-      leaderEmail,
-      members,
-      eligibilityConfirmed,
-      rulesConfirmed,
-      consentConfirmed,
-    });
+  function goToProject() {
+    const check = validateTeamSubmission({ eventSlug: event.slug, teamName, collegeName, leaderPhone, leaderEmail, members,
+      eligibilityConfirmed: true, rulesConfirmed: true, consentConfirmed: true });
+    const profileErrors = validateRegistrationDetails(details);
+    for (const key of PROFILE_FIELDS) if (profileErrors[key]) check.errors[key] = profileErrors[key];
     setFieldErrors(check.errors);
-    if (check.valid) {
-      setAvailability('checking');
-      setStep(3);
-    }
+    if (!Object.keys(check.errors).length) setStep(4);
+  }
+
+  function goToReview() {
+    const errors = validateRegistrationDetails(details);
+    if (!projectTitle.trim()) errors.projectTitle = 'Enter your project title.';
+    if (projectTitle.trim().length > MAX_PROJECT_TITLE_LENGTH) errors.projectTitle = 'Project title is too long.';
+    setFieldErrors(errors);
+    if (!Object.keys(errors).length) { setAvailability('checking'); setStep(5); }
   }
 
   async function handleFileSelect(file: File | undefined) {
@@ -384,8 +399,16 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
 
   async function handleSubmitRegistration(e: React.FormEvent) {
     e.preventDefault();
-    if (!event.isOpen || registrationFull || (hasHardCapacity && availability !== 'ready')) return;
+    if (submitting || !event.isOpen || registrationFull || (hasHardCapacity && availability !== 'ready')) return;
     setSubmitError('');
+    const extraErrors = validateRegistrationDetails(details, true);
+    const finalCheck = validateTeamSubmission({ eventSlug: event.slug, teamName, projectTitle, collegeName, leaderPhone, leaderEmail, members,
+      eligibilityConfirmed, rulesConfirmed, consentConfirmed });
+    if (!finalCheck.valid) { setFieldErrors(finalCheck.errors); setSubmitError(Object.values(finalCheck.errors)[0]); return; }
+    if (!rulesConfirmed || Object.keys(extraErrors).length || !projectTitle.trim()) {
+      setSubmitError('Complete your details and ask the team leader to acknowledge the rules before submitting.');
+      return;
+    }
 
     if (!isFree) {
       if (!isStrict12DigitUtr(utrNumber)) {
@@ -408,6 +431,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
           eventSlug: event.slug,
           teamName,
           projectTitle,
+          details,
           collegeName,
           leaderPhone,
           leaderEmail,
@@ -436,7 +460,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
       clearDraft();
       rememberTeamCode(json.registration.teamCode);
       setDraftRestored(false);
-      setStep(4);
+      setStep(6);
       void onRefreshEvents();
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Unable to submit registration.');
@@ -445,7 +469,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     }
   }
 
-  if (step !== 4 && (!event.isOpen || registrationFull)) {
+  if (step !== 6 && (!event.isOpen || registrationFull)) {
     return (
       <>
       <PageHero
@@ -486,54 +510,34 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     );
   }
 
-  const heroArt = event.slug === 'genbridge' ? registerTeamArt : registerSiteArt;
-
   return (
-    <>
-    <PageHero
-      kicker={event.trackTitle}
-      title={step === 4 ? 'You are registered.' : 'Register your team.'}
-      subtitle={event.title}
-      image={heroArt}
-      word="REGISTER"
-      back={{ label: 'Back to tracks', onClick: () => onNavigate({ page: 'home', hash: 'tracks' }) }}
-      chips={[
-        isFree ? 'Free registration' : `₹${event.baseFee} per team`,
-        'Teams of 2–5',
-        `₹${event.prizePoolTotal.toLocaleString('en-IN')} in prizes`,
-        '5–7 min live demo',
-      ]}
-    >
-      <ol aria-label="Registration steps" className="reg-steps" style={{ ['--progress' as string]: (Math.min(step, 4) - 1) / 3 }}>
-        {stepLabels.map((label, index) => {
-          const number = index + 1;
-          const active = step === number;
-          const done = step > number;
-          return (
-            <li
-              key={label}
-              aria-current={active ? 'step' : undefined}
-              className={active ? 'is-active' : done ? 'is-done' : ''}
-            >
-              <span className="reg-step-dot">
-                {done ? <Check className="h-3.5 w-3.5" aria-label="Complete" /> : number}
-              </span>
-              <span className="reg-step-label">{label}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </PageHero>
-    <main className="reg mx-auto max-w-5xl px-4 pb-12 sm:px-6">
-
-      {draftRestored && step < 4 && (
+    <div className="reg-flow">
+      <header className="reg-header">
+        <div className="reg-header-inner">
+          <button type="button" className="reg-return" onClick={() => onNavigate({ page: 'home', hash: 'tracks' })}><ArrowLeft size={15} /> Back to tracks</button>
+          <p className="reg-eyebrow reg-eyebrow--brand">
+            <span>Srusti TechHack 3.0</span>
+            <span className="reg-eyebrow-odia" lang="or">ବିରାସତ</span>
+          </p>
+          <h1>{step === 6 ? 'Registration confirmed.' : 'Register your team'}</h1>
+          <p>{event.title}</p>
+          <ol aria-label="Registration steps" className="reg-steps" style={{ ['--progress' as string]: (step - 1) / 5 }}>
+            {stepLabels.map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined} className={step === index + 1 ? 'is-active' : step > index + 1 ? 'is-done' : ''}>
+              <span className="reg-step-dot">{step > index + 1 ? <Check size={14} aria-label="Complete" /> : String(index + 1).padStart(2, '0')}</span><span className="reg-step-label">{label}</span>
+            </li>)}
+          </ol>
+          <p className="reg-mobile-progress">Step {step} of 6 · {stepLabels[step - 1]}</p>
+        </div>
+      </header>
+      <main className="reg mx-auto max-w-5xl px-4 pb-12 sm:px-6">
+      {draftRestored && step < 6 && (
         <div
           role="status"
           className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
         >
           <span>
             Your registration draft was restored.
-            {step === 3 && !isFree ? ' Please attach your payment screenshot again.' : ''}
+            {step === 5 && !isFree ? ' Please attach your payment screenshot again.' : ''}
           </span>
           <span className="flex gap-3">
             <button type="button" onClick={() => setDraftRestored(false)} className="font-semibold underline">
@@ -546,22 +550,22 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
         </div>
       )}
 
-      <div className={step < 4 ? 'mt-6 grid items-start gap-6 lg:grid-cols-12' : 'mt-6'}>
-        {step < 4 && (
+      <div className={step < 6 ? 'mt-6 grid items-start gap-6 lg:grid-cols-12' : 'mt-6'}>
+        {step < 6 && (
           <aside
             className="reg-aside rounded-xl border border-slate-200 bg-white p-5 lg:order-2 lg:col-span-4"
-            aria-label="Registration fee summary"
+            aria-label="Your registration"
           >
             <figure className="reg-art" aria-hidden="true">
-              <img src={heroArt} alt="" />
+              <img src={wheelArt} alt="" />
               <figcaption>{event.trackTitle}</figcaption>
             </figure>
             {isFree ? (
               <>
-                <h2 className="text-base font-bold text-slate-900">Registration</h2>
+                <p className="reg-eyebrow">YOUR REGISTRATION</p><h2 className="text-base font-bold text-slate-900">{teamName || 'Srusti TechHack 3.0'}</h2>
                 <p className="reg-free-badge" aria-live="polite">Free</p>
                 <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  No fee and no payment needed. Lunch is optional and also free — just tell us who needs a meal.
+                  There is no registration fee. Choose meal preferences when adding your participants.
                 </p>
                 <dl className="mt-3 space-y-2 text-xs text-slate-600">
                   <div className="flex justify-between">
@@ -611,15 +615,13 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
           </aside>
         )}
 
-        <div className={step < 4 ? 'min-w-0 lg:order-1 lg:col-span-8' : ''}>
+        <div className={step < 6 ? 'min-w-0 lg:order-1 lg:col-span-8' : ''}>
           {step === 1 && (
-            <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-              <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-slate-900">
-                1. Team Details
-              </h2>
-
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
+            <section className="reg-stage rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
+              <p className="reg-eyebrow">01 · Event information</p>
+              <h2 ref={stepHeading} tabIndex={-1}>Before you begin</h2>
+              <p className="reg-intro">Choose your problem statement, then register your team for Srusti TechHack 3.0.</p>
+                              <div className="sm:col-span-2">
                   <label htmlFor="reg-event" className="block text-xs font-medium text-slate-700">
                     Problem Statement Track
                   </label>
@@ -638,6 +640,44 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   </select>
                 </div>
 
+              <dl className="reg-event-facts"><div><dt>Date</dt><dd>{event.eventDateLabel}</dd></div><div><dt>Venue</dt><dd>{event.venueLabel}</dd></div><div><dt>Team size</dt><dd>2–5 participants, including the leader</dd></div><div><dt>Registration closes</dt><dd>{event.registrationDeadline}</dd></div></dl>
+              <p className="reg-event-note">{event.rulesJson.eligibilitySummary}</p>
+              <details className="reg-event-info"><summary>Event schedule &amp; prizes</summary><ol>{event.rulesJson.stages.map(stage => <li key={stage.stageNumber}><strong>{stage.name}</strong><p>{stage.formatAndTeams} · {stage.advancement}</p></li>)}</ol><ul>{event.prizeBreakdown.map(prize => <li key={prize.position}>{prize.position} · ₹{prize.cashPrize.toLocaleString('en-IN')} · {prize.award}</li>)}</ul></details>
+              <div className="reg-actions"><span>Your progress is saved on this device.</span><button type="button" className="reg-next" onClick={() => setStep(2)}>Continue to Team <ArrowRight size={16} aria-hidden="true" /></button></div>
+            </section>
+          )}
+          {step === 4 && (
+            <section className="reg-stage rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
+              <p className="reg-eyebrow">04 · Project idea</p><h2 ref={stepHeading} tabIndex={-1}>What will your team build?</h2>
+              <p className="reg-intro">Describe the problem you want to solve and how you plan to approach it. A clear starting idea is enough.</p>
+                              <div>
+                  <label htmlFor="reg-project-title" className="block text-xs font-medium text-slate-700">
+                    Project / idea title *
+                  </label>
+                  <input
+                    id="reg-project-title"
+                    type="text"
+                    maxLength={MAX_PROJECT_TITLE_LENGTH}
+                    value={projectTitle}
+                    onChange={(e) => setProjectTitle(e.target.value)}
+                    placeholder="e.g. Odia Craft Voice Archive"
+                    className={inputClass}
+                  />
+                  {fieldErrors.projectTitle && <p className="mt-1 text-xs text-red-600">{fieldErrors.projectTitle}</p>}
+                </div>
+
+              <RegistrationDetailsFields value={details} onChange={setDetails} errors={fieldErrors} fields={PROJECT_FIELDS} title="Your approach" description="Explain who it helps, what it does and the tools you expect to use." />
+              <div className="reg-actions"><button type="button" className="reg-back" onClick={() => setStep(3)}>Back to Participants</button><button type="button" className="reg-next" onClick={goToReview}>Review &amp; confirm <ArrowRight size={16} aria-hidden="true" /></button></div>
+            </section>
+          )}
+          {step === 2 && (
+            <section className="reg-stage rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
+              <p className="reg-eyebrow">02 · Team</p>
+              <h2 ref={stepHeading} tabIndex={-1}>Name your team</h2>
+              <p className="reg-intro">Enter your team name, institution, and team leader contact details.</p>
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+
                 <div>
                   <label htmlFor="reg-team-name" className="block text-xs font-medium text-slate-700">
                     Team Name *
@@ -653,21 +693,6 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   {fieldErrors.teamName && <p className="mt-1 text-xs text-red-600">{fieldErrors.teamName}</p>}
                 </div>
 
-                <div>
-                  <label htmlFor="reg-project-title" className="block text-xs font-medium text-slate-700">
-                    Proposed Solution / Idea Title (optional)
-                  </label>
-                  <input
-                    id="reg-project-title"
-                    type="text"
-                    maxLength={MAX_PROJECT_TITLE_LENGTH}
-                    value={projectTitle}
-                    onChange={(e) => setProjectTitle(e.target.value)}
-                    placeholder="e.g. Odia Craft Voice Archive"
-                    className={inputClass}
-                  />
-                  {fieldErrors.projectTitle && <p className="mt-1 text-xs text-red-600">{fieldErrors.projectTitle}</p>}
-                </div>
 
                 <div className="sm:col-span-2">
                   <label htmlFor="reg-college" className="block text-xs font-medium text-slate-700">
@@ -752,32 +777,43 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                 </div>
               </fieldset>
 
-              <div className="mt-6 flex justify-end">
+              <div className="reg-extra mt-6"><label htmlFor="reg-team-size">Number of team members, including the leader *</label>
+                <select id="reg-team-size" value={members.length} onChange={e => changeTeamSize(Number(e.target.value))}>
+                  {[2, 3, 4, 5].map(count => <option key={count} value={count}>{count} members</option>)}
+                </select><p>Include the team leader in this count.</p>
+              </div>
+              <RegistrationDetailsFields value={details} onChange={setDetails} errors={fieldErrors} fields={['experience']} title="Your experience" description="First-time teams are welcome." />
+
+              {Object.keys(fieldErrors).length > 0 && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                Please review the highlighted fields before continuing.
+                <ul className="mt-2 list-disc pl-5">{[...new Set(Object.values(fieldErrors))].map(error => <li key={error}>{error}</li>)}</ul>
+              </div>}
+              <div className="reg-actions">
+                <button type="button" className="reg-back" onClick={() => setStep(1)}>Back to Event information</button>
                 <button
                   type="button"
-                  onClick={goToStep2}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-md bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+                  onClick={goToParticipants}
+                  className="reg-next"
                 >
-                  Continue to roster <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Continue to Participants <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </div>
             </section>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <section className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
                 <div>
-                  <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-slate-900">
-                    2. Team Roster
-                  </h2>
+                  <p className="reg-eyebrow">03 · Participants</p>
+                  <h2 ref={stepHeading} tabIndex={-1}>Meet the participants</h2>
                   <p className="mt-1 text-xs text-slate-600">
                     {isFree
                       ? 'Enter 2 to 5 members. Lunch is optional and free.'
                       : `Enter 2 to 5 members. Any meals selected add ₹${event.lunchFee} once per team.`}
                   </p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700" role="status">
+                <span className="reg-ready-pill" role="status">
                   {readyRoles.size} of {members.length} ready
                 </span>
               </div>
@@ -812,6 +848,55 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                 </div>
               )}
 
+              <section className="rounded-xl border border-slate-200 bg-white p-5"><RegistrationDetailsFields value={details} onChange={setDetails} errors={fieldErrors} fields={PROFILE_FIELDS} title="A few more details about the leader" description="These details help the organisers prepare for your team’s arrival." /></section>
+              <div className="reg-actions">
+                <button type="button" className="reg-back" onClick={() => setStep(2)}>
+                  Back to Team
+                </button>
+                <button type="button" onClick={goToProject} className="reg-next">
+                  Continue to Project idea <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </section>
+          )}
+
+          {step === 5 && hasHardCapacity && availability !== 'ready' && (
+            <section className="rounded-xl border border-slate-200 bg-white p-6">
+              <p className="reg-eyebrow">05 · Review</p>
+              <h2 ref={stepHeading} tabIndex={-1}>
+                {isFree ? 'Review & submit' : 'Review & payment'}
+              </h2>
+              <p role="status" className="mt-2 text-sm text-slate-600">
+                {availability === 'checking'
+                  ? 'Checking track availability…'
+                  : 'Unable to verify availability right now. Retrying shortly.'}
+              </p>
+            </section>
+          )}
+
+          {step === 5 && (!hasHardCapacity || availability === 'ready') && (
+            <section className="mb-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
+              <p className="reg-eyebrow">05 · Review</p>
+              <h2 ref={stepHeading} tabIndex={-1}>Review your registration</h2><p className="reg-intro">Check the details below before the team leader acknowledges the rules.</p>
+              <dl className="reg-review mt-4">
+                <div><dt>Track</dt><dd>{event.title}</dd></div>
+                <div><dt>Team</dt><dd>{teamName} · {members.length} members</dd></div>
+                <div><dt>Leader</dt><dd>{leaderName} · {leaderEmail} · {leaderPhone}</dd></div>
+                <div><dt>College</dt><dd>{collegeName}</dd></div>
+                <div><dt>Hackathon experience</dt><dd>{details.experience}</dd></div>
+              </dl>
+              <button type="button" className="reg-edit-link" onClick={() => setStep(2)}>Edit team details</button>
+              <div className="reg-project-review"><p className="reg-eyebrow">Project idea</p><h3>{projectTitle}</h3><p>{details.description}</p><dl><div><dt>Category</dt><dd>{details.category}</dd></div><div><dt>Technology</dt><dd>{details.techStack}</dd></div></dl>
+                <button type="button" className="reg-edit-link" onClick={() => setStep(4)}>Edit project idea</button>
+              </div>
+              <details className="reg-event-info mt-5"><summary>Team leader’s profile</summary><dl className="reg-review">{DETAIL_FIELDS.filter(field => PROFILE_FIELDS.some(key => key === field.key)).map(field => <div key={field.key}><dt>{field.label}</dt><dd>{details[field.key] || 'Not provided'}</dd></div>)}</dl></details>
+              <h3 className="mt-5 font-semibold text-slate-900">Participants</h3>
+              <ul className="reg-review-members">{members.map(member => <li key={member.slotRole}>
+                <strong>{member.fullName} · {member.memberRole}</strong>
+                <p>{member.participantId} · {member.collegeOverride} · {member.academicLevel === 'Others' ? member.otherAcademicLevel : member.academicLevel}</p>
+                <p>{member.wantsLunch ? `Meal requested · ${member.dietType === 'VEG' ? 'Vegetarian' : 'Non-vegetarian'}` : 'No meal requested'}</p>
+              </li>)}</ul>
+              <button type="button" className="reg-edit-link" onClick={() => setStep(3)}>Edit participants</button>
               <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-700">
                 <h3 className="text-sm font-bold text-slate-900">Declarations</h3>
                 <label className="flex cursor-pointer items-start gap-2.5">
@@ -831,93 +916,32 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                 <label className="flex cursor-pointer items-start gap-2.5">
                   <input
                     type="checkbox"
-                    checked={rulesConfirmed}
-                    onChange={(e) => setRulesConfirmed(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-slate-900"
-                  />
-                  <span>
-                    Our team agrees to build original work and submit all expected deliverables (working prototype, source
-                    code with README, 1–2 page design note, and 5–7 minute live demo).
-                  </span>
-                </label>
-                {fieldErrors.rulesConfirmed && <p className="text-red-600">{fieldErrors.rulesConfirmed}</p>}
-
-                <label className="flex cursor-pointer items-start gap-2.5">
-                  <input
-                    type="checkbox"
                     checked={consentConfirmed}
                     onChange={(e) => setConsentConfirmed(e.target.checked)}
                     className="mt-0.5 h-4 w-4 accent-slate-900"
                   />
                   <span>
                     We acknowledge the data-consent guideline: we will use sample data for our repository and use real
-                    community recordings or site data only with the consent of the people and authorities concerned.
+                    community recordings or site data only with the consent of the people and authorities concerned. I agree that organisers may use our submitted team details to manage registration, contact our team and arrange check-in.
                   </span>
                 </label>
                 {fieldErrors.consentConfirmed && <p className="text-red-600">{fieldErrors.consentConfirmed}</p>}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="min-h-10 rounded-md border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Back
-                </button>
-                <button
-                  type="button"
-                  onClick={goToStep3}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-md bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-                >
-                  {isFree ? 'Review & submit' : 'Continue to payment'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
+              <RegistrationRulesDialog accepted={rulesConfirmed && details.rulesVersion === RULES_VERSION}
+                trackRules={event.rulesJson.specialRules} onAccept={() => { setRulesConfirmed(true); setDetails(prev => ({ ...prev, rulesVersion: RULES_VERSION })); setSubmitError(''); }} />
             </section>
           )}
 
-          {step === 3 && hasHardCapacity && availability !== 'ready' && (
-            <section className="rounded-xl border border-slate-200 bg-white p-6">
-              <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-slate-900">
-                3. Payment
-              </h2>
-              <p role="status" className="mt-2 text-sm text-slate-600">
-                {availability === 'checking'
-                  ? 'Checking track availability…'
-                  : 'Unable to verify availability right now. Retrying shortly.'}
-              </p>
-            </section>
-          )}
-
-          {step === 3 && isFree && (!hasHardCapacity || availability === 'ready') && (
+          {step === 5 && isFree && (!hasHardCapacity || availability === 'ready') && (
             <form onSubmit={handleSubmitRegistration} className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-              <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-slate-900">
-                3. Review &amp; Submit
+              <h2 className="text-lg font-bold text-slate-900">
+                Submit your registration
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-600">
                 Registration is <strong>free</strong> — there is nothing to pay. Submitting saves your team as{' '}
                 <strong>Pending Verification</strong>; your slot is confirmed once the organisers review your team.
               </p>
-
-              <dl className="reg-review mt-5">
-                <div><dt>Track</dt><dd>{event.trackTitle} · {event.title}</dd></div>
-                <div><dt>Team name</dt><dd>{teamName || '—'}</dd></div>
-                {projectTitle && <div><dt>Idea / solution</dt><dd>{projectTitle}</dd></div>}
-                <div><dt>Leader college</dt><dd>{collegeName || '—'}</dd></div>
-                <div><dt>Leader contact</dt><dd>{leaderPhone} · {leaderEmail}</dd></div>
-                <div>
-                  <dt>Members</dt>
-                  <dd>
-                    <ul>
-                      {members.map((m) => (
-                        <li key={m.slotRole}>
-                          {m.fullName || '—'} <span>· {m.memberRole || m.slotRole}{m.wantsLunch ? ` · lunch (${m.dietType === 'NON_VEG' ? 'non-veg' : 'veg'})` : ''}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </dd>
-                </div>
-              </dl>
 
               {submitError && (
                 <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">
@@ -925,31 +949,32 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                 </div>
               )}
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+              <div className="reg-actions">
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
-                  className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={() => setStep(4)}
+                  className="reg-back"
                 >
-                  Back
+                  Back to Project idea
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="min-h-10 rounded-md bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                  disabled={submitting || !eligibilityConfirmed || !consentConfirmed || !rulesConfirmed || details.rulesVersion !== RULES_VERSION}
+                  className="reg-next disabled:opacity-45"
                 >
-                  {submitting ? 'Submitting…' : 'Submit Registration'}
+                  {submitting ? 'Submitting…' : 'Submit registration'}
+                  <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </div>
             </form>
           )}
 
-          {step === 3 && !isFree && (!hasHardCapacity || availability === 'ready') && (
+          {step === 5 && !isFree && (!hasHardCapacity || availability === 'ready') && (
             <form onSubmit={handleSubmitRegistration} className="grid gap-5 md:grid-cols-2">
               <PaymentQrPanel event={event} feeSummary={feeSummary} upiIntentUri={upiIntentUri} />
 
               <div className="rounded-xl border border-slate-200 bg-white p-5">
-                <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-slate-900">
                   Upload Payment Proof
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
@@ -1040,20 +1065,21 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                  <div className="reg-actions">
                     <button
                       type="button"
-                      onClick={() => setStep(2)}
-                      className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      onClick={() => setStep(4)}
+                      className="reg-back"
                     >
-                      Back
+                      Back to Project idea
                     </button>
                     <button
                       type="submit"
-                      disabled={submitting || !paymentReady}
-                      className="min-h-10 rounded-md bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                      disabled={submitting || !paymentReady || !eligibilityConfirmed || !consentConfirmed || !rulesConfirmed || details.rulesVersion !== RULES_VERSION}
+                      className="reg-next disabled:opacity-45"
                     >
-                      {submitting ? 'Submitting…' : 'Submit Registration'}
+                      {submitting ? 'Submitting…' : 'Submit registration'}
+                      <ArrowRight size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -1061,52 +1087,113 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
             </form>
           )}
 
-          {step === 4 && receipt && (
-            <section className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-6 text-center sm:p-8">
-              <CheckCircle2 className="mx-auto h-11 w-11 text-emerald-600" aria-hidden="true" />
-              <h2 ref={stepHeading} tabIndex={-1} className="mt-3 text-2xl font-bold text-slate-900">
-                Registration Submitted
-              </h2>
-              <p className="mt-2 text-xs text-slate-600">{receipt.emailNote}</p>
-
-              <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-left text-xs">
-                <div className="flex justify-between border-b border-slate-200 pb-2.5">
-                  <span className="text-slate-500">Team Registration ID</span>
-                  <span className="font-mono text-base font-bold text-slate-900">{receipt.teamCode}</span>
-                </div>
-                <div className="flex justify-between border-b border-slate-200 py-2.5">
-                  <span className="text-slate-500">Status</span>
-                  <span className="font-semibold text-amber-700 uppercase">{receipt.status}</span>
-                </div>
-                <div className="flex justify-between pt-2.5">
-                  <span className="text-slate-500">{receipt.totalFee > 0 ? 'Submitted Fee' : 'Registration Fee'}</span>
-                  <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {receipt.totalFee > 0 ? `₹${receipt.totalFee}` : 'Free'}
+          {step === 6 && receipt && (
+            <section className="reg-confirm mx-auto max-w-2xl">
+              <div className="reg-confirm-head">
+                <div className="reg-confirm-top">
+                  <span className="reg-eyebrow">06 · Confirmation</span>
+                  <span className="reg-status-pill">
+                    {receipt.status === 'pending' ? 'Awaiting organiser review' : receipt.status}
                   </span>
                 </div>
+                <h2 ref={stepHeading} tabIndex={-1} className="reg-confirm-title">
+                  {teamName.trim() ? `${teamName.trim()} is registered.` : 'Registration submitted.'}
+                </h2>
+                <p className="reg-confirm-note">{receipt.emailNote}</p>
               </div>
 
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'track', prefillCode: receipt.teamCode })}
-                  className="min-h-10 rounded-md bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-                >
-                  Track Verification Status
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'home' })}
-                  className="min-h-10 rounded-md border border-slate-300 bg-white px-5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Return to Tracks
-                </button>
+              <div className="reg-confirm-body">
+                <div className="reg-ticket">
+                  <div>
+                    <span className="reg-ticket-label">Team Registration ID</span>
+                    <strong className="reg-ticket-code">{receipt.teamCode}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="reg-copy-btn"
+                    onClick={() => copyTeamCode(receipt.teamCode)}
+                    aria-label="Copy Team Registration ID"
+                  >
+                    {copiedCode ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                    <span>{copiedCode ? 'Copied' : 'Copy ID'}</span>
+                  </button>
+                </div>
+
+                <dl className="reg-confirm-meta">
+                  <div>
+                    <dt>Problem statement</dt>
+                    <dd>{event.trackTitle} · {event.title}</dd>
+                  </div>
+                  <div>
+                    <dt>Team roster</dt>
+                    <dd>{members.length} participants · Led by {leaderName || 'Team Leader'}</dd>
+                  </div>
+                  <div>
+                    <dt>{receipt.totalFee > 0 ? 'Submitted fee' : 'Registration fee'}</dt>
+                    <dd className="tabular-nums">{receipt.totalFee > 0 ? `₹${receipt.totalFee}` : 'Free'}</dd>
+                  </div>
+                </dl>
+
+                <div className="reg-next-steps">
+                  <p className="reg-eyebrow">What happens next</p>
+                  <ol>
+                    <li>
+                      <span>01</span>
+                      <div>
+                        <strong>Organiser verification</strong>
+                        <p>The SAMT desk reviews your team details and confirms your slot.</p>
+                      </div>
+                    </li>
+                    <li>
+                      <span>02</span>
+                      <div>
+                        <strong>Check-in QR pass</strong>
+                        <p>Download your team pass from Track Status once verified.</p>
+                      </div>
+                    </li>
+                    <li>
+                      <span>03</span>
+                      <div>
+                        <strong>Campus reporting</strong>
+                        <p>Carry valid college photo IDs for every participant on event day.</p>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
+
+                <details className="reg-event-info mt-5">
+                  <summary>Acknowledged rules &amp; track requirements</summary>
+                  <div className="mt-3">
+                    <RegistrationRules trackRules={event.rulesJson.specialRules} />
+                    <p className="mt-3 text-xs text-slate-600">
+                      Acknowledged by the team leader during registration. Share these rules with every teammate.
+                    </p>
+                  </div>
+                </details>
+
+                <div className="reg-actions">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ page: 'home', hash: 'tracks' })}
+                    className="reg-back"
+                  >
+                    Back to problem statements
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ page: 'track', prefillCode: receipt.teamCode })}
+                    className="reg-next"
+                  >
+                    <span>Track verification status</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </section>
           )}
         </div>
       </div>
     </main>
-    </>
+    </div>
   );
 }
