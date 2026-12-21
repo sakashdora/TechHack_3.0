@@ -5,7 +5,7 @@ import konarkSunWheel from '../../assets/konark-sun-wheel.webp';
 import techhackLogo from '../../assets/techhack-logo.webp';
 
 const SESSION_KEY = 'th3-intro-seen';
-const DURATION = 2600;
+const DURATION = 3300;
 const EXIT_DURATION = 680;
 
 function shouldPlay(): boolean {
@@ -93,17 +93,18 @@ export function Loader() {
           <p>Present</p>
         </div>
 
-        <div className="loader-wheel-stage" aria-hidden="true">
-          <img className="loader-wheel" src={konarkSunWheel} width={960} height={960} alt="" />
-        </div>
-
-        <div className="loader-logo">
-          <img src={techhackLogo} width={1200} height={676} alt="Srusti TechHack 3.0 — IT Hackathon" draggable={false} />
-          <span
-            className="loader-sheen"
-            aria-hidden="true"
-            style={{ WebkitMaskImage: `url(${techhackLogo})`, maskImage: `url(${techhackLogo})` }}
-          />
+        <div className="loader-reveal">
+          <div className="loader-logo">
+            <img src={techhackLogo} width={1200} height={676} alt="Srusti TechHack 3.0 — IT Hackathon" draggable={false} />
+            <span
+              className="loader-sheen"
+              aria-hidden="true"
+              style={{ WebkitMaskImage: `url(${techhackLogo})`, maskImage: `url(${techhackLogo})` }}
+            />
+          </div>
+          <div className="loader-wheel-stage" aria-hidden="true">
+            <img className="loader-wheel" src={konarkSunWheel} width={960} height={960} alt="" />
+          </div>
         </div>
 
         <p className="loader-odia" lang="or">ବିରାସତ</p>
