@@ -32,11 +32,9 @@ import { useEffect, useRef, useState } from 'react';
 import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { useRevealOnScroll } from '../lib/motion';
-import { commonsPage, photoByFile } from '../lib/odishaPhotos';
+import { commonsPage, GENBRIDGE_PHOTO, HERITAGE_PHOTO } from '../lib/odishaPhotos';
 import type { AppRoute } from './Navbar';
 import { ProblemIllustration } from './ProblemIllustration';
-import artisanPhoto from '../assets/genbridge-raghurajpur-photo.webp';
-import wheelPhoto from '../assets/finale-wheel-real.jpg';
 import '../styles/detail.css';
 
 interface EventDetailViewProps {
@@ -46,20 +44,6 @@ interface EventDetailViewProps {
 }
 
 const PDF_URL = '/docs/srusti-techhack-3-problem-statements.pdf';
-const GENBRIDGE_PHOTO = {
-  src: artisanPhoto,
-  photo: photoByFile('Raghurajpur Artist'),
-  caption: 'Pattachitra painting in Raghurajpur, Odisha',
-  width: 1200,
-  height: 900,
-};
-const HERITAGE_PHOTO = {
-  src: wheelPhoto,
-  photo: photoByFile('Stone wheel engraved'),
-  caption: 'Carved chariot wheel at Konark Sun Temple, Odisha',
-  width: 1280,
-  height: 934,
-};
 
 const TRACK_CHOICES: Record<string, { summary: string; icon: LucideIcon }> = {
   [GENBRIDGE_SLUG]: { summary: 'Save stories and craft knowledge in a searchable archive.', icon: Mic },

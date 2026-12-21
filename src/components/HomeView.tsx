@@ -28,7 +28,7 @@ import { Marquee } from './ui/Marquee';
 import { ScrambleText } from './ui/ScrambleText';
 import { SplitText } from './ui/SplitText';
 import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-marquee-hero';
-import { commonsThumb, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
+import { commonsPage, commonsThumb, GENBRIDGE_PHOTO, HERITAGE_PHOTO, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
 import { GenBridgeDemo } from './home/GenBridgeDemo';
 import { HeritagePulseDemo } from './home/HeritagePulseDemo';
 import { HACKATHON_DATE_LABEL, HeroCountdown } from './home/HeroCountdown';
@@ -38,9 +38,6 @@ import heroOdishaTemples from '../assets/hero-odisha-temples.webp';
 import heroOdishaTemplesSmall from '../assets/hero-odisha-temples-840.webp';
 import konarkSunWheel from '../assets/konark-sun-wheel.webp';
 import finaleWheelReal from '../assets/finale-wheel-real.jpg';
-import team from '../assets/team.webp';
-import genbridgeArtwork from '../assets/track-genbridge.webp';
-import heritagepulseArtwork from '../assets/track-heritagepulse.webp';
 import '../styles/home.css';
 
 const heroTempleSources = `${heroOdishaTemplesSmall} 840w, ${heroOdishaTemples} 1672w`;
@@ -80,14 +77,12 @@ function splitTitle(title: string): [string, string] {
 
 const trackArtwork = {
   [GENBRIDGE_SLUG]: {
-    image: genbridgeArtwork,
-    alt: 'An artisan’s hands paint a Pattachitra.',
-    summary: 'Build a multilingual archive of Odisha’s living cultural knowledge.',
+    ...GENBRIDGE_PHOTO,
+    summary: 'Capture stories and craft knowledge in voice, photos and video. Build a searchable archive that communities can use in their own language.',
   },
   [HERITAGEPULSE_SLUG]: {
-    image: heritagepulseArtwork,
-    alt: 'A carved stone chariot wheel at Konark Sun Temple.',
-    summary: 'Identify risks to heritage sites and prioritize preservation.',
+    ...HERITAGE_PHOTO,
+    summary: 'Compare site photos and use weather and visitor data to spot damage and decide which heritage sites need attention first.',
   },
 };
 
@@ -407,15 +402,13 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       <section id="tracks" className="tracks" aria-labelledby="tracks-heading">
         <header className="tracks-heading">
           <div>
-            <p className="track-kicker">Srusti TechHack 3.0 / Virasat Hack</p>
             <h2 id="tracks-heading">Problem statements</h2>
             <p role="status">
               {events.length > 1 ? `Choose one of ${events.length} tracks per team.` : events.length ? 'Explore the track below.' : 'No tracks are currently listed.'}
             </p>
           </div>
-          <div className="tracks-wheel" aria-hidden="true"><KonarkWheel /></div>
-          <a className="track-link" href="/docs/srusti-techhack-3-problem-statements.pdf" download>
-            Download PDF <Download size={17} aria-hidden="true" />
+          <a className="tracks-pdf" href="/docs/srusti-techhack-3-problem-statements.pdf" download>
+            <Download size={17} aria-hidden="true" /> Problem statements PDF
           </a>
         </header>
 
@@ -425,36 +418,49 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
             const art = event.slug === GENBRIDGE_SLUG || event.slug === HERITAGEPULSE_SLUG
               ? trackArtwork[event.slug]
               : undefined;
+            const image = art ?? (index % 2 ? HERITAGE_PHOTO : GENBRIDGE_PHOTO);
             const defaultEvent = DEFAULT_EVENTS.find(({ slug }) => slug === event.slug);
             const summary = event.rulesJson.challengeSummary;
             const canRegister = event.isOpen && !event.registrationFull && !loading;
 
             return (
-              <article key={event.id} className="track" aria-labelledby={`track-${event.slug}`}>
+              <article
+                key={event.id}
+                className="track"
+                data-track={event.slug}
+                aria-labelledby={`track-${event.slug}`}
+                data-reveal
+                style={vars({ '--d': `${(index % 2) * 85}ms` })}
+              >
                 <div className="track-art">
                   <img
-                    src={art?.image ?? (index % 2 ? finaleWheelReal : team)}
-                    alt={art?.alt ?? ''}
+                    src={image.src}
+                    alt={image.photo.alt}
+                    width={image.width}
+                    height={image.height}
                     loading="lazy"
                     decoding="async"
                   />
+                  <div className="track-title">
+                    <p className="track-kicker">Track {index + 1}{events.length > 1 && ` of ${events.length}`}</p>
+                    <h3 id={`track-${event.slug}`} className="track-name">{name}</h3>
+                  </div>
                 </div>
                 <div className="track-info">
-                  <p className="track-kicker">{event.trackTitle}</p>
-                  <h3 id={`track-${event.slug}`} className="track-name">{name}</h3>
                   <p className="track-summary">
                     {art && summary === defaultEvent?.rulesJson.challengeSummary ? art.summary : summary}
                   </p>
 
-                  <p className="track-meta">
-                    {isFreeRegistration(event) ? 'Free entry' : `₹${event.baseFee.toLocaleString('en-IN')}/team`}
-                    {' · '}
-                    {event.maxTeams} {event.maxTeams === 1 ? 'team slot' : 'team slots'}
-                    {' · '}
-                    ₹{event.prizePoolTotal.toLocaleString('en-IN')} prize pool
-                  </p>
+                  <dl className="track-meta">
+                    <div><dt>Registration</dt><dd>{isFreeRegistration(event) ? 'Free' : `₹${event.baseFee.toLocaleString('en-IN')}/team`}</dd></div>
+                    <div><dt>Team slots</dt><dd>{event.maxTeams}</dd></div>
+                    <div><dt>Prize pool</dt><dd>₹{event.prizePoolTotal.toLocaleString('en-IN')}</dd></div>
+                  </dl>
 
                   <div className="track-actions">
+                    <button type="button" className="track-brief" onClick={() => onNavigate({ page: 'event', slug: event.slug })}>
+                      Read full brief <ArrowRight size={17} aria-hidden="true" />
+                    </button>
                     <button
                       type="button"
                       className="track-register"
@@ -463,12 +469,13 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                     >
                       {registerLabel(event, loading)} {canRegister && <ArrowUpRight size={17} aria-hidden="true" />}
                     </button>
-                    <button type="button" className="track-link" onClick={() => onNavigate({ page: 'event', slug: event.slug })}>
-                      Read full brief <ArrowRight size={17} aria-hidden="true" />
-                    </button>
                   </div>
 
                   {art && <TrackExample slug={event.slug} />}
+                  <p className="track-credit">
+                    Photo by <a href={commonsPage(image.photo)} target="_blank" rel="noopener noreferrer">{image.photo.author}</a>
+                    {' · '}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">{image.photo.license}</a>
+                  </p>
                 </div>
               </article>
             );
