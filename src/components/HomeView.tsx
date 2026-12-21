@@ -1,5 +1,4 @@
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
@@ -19,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL } from '../lib/academy';
-import { DEFAULT_EVENTS, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
+import { DEFAULT_EVENTS, EVENT_DATE_LABEL, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
 import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
 import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
@@ -32,16 +31,19 @@ import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-m
 import { commonsThumb, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
 import { GenBridgeDemo } from './home/GenBridgeDemo';
 import { HeritagePulseDemo } from './home/HeritagePulseDemo';
+import { HACKATHON_DATE_LABEL, HeroCountdown } from './home/HeroCountdown';
 import { KonarkWheel } from './home/KonarkWheel';
-import { HeroWheel } from './home/HeroWheel';
-import { HeroCountdown } from './home/HeroCountdown';
 import { Loader } from './home/Loader';
-import heroLingarajReal from '../assets/hero-lingaraj-real.jpg';
+import heroOdishaTemples from '../assets/hero-odisha-temples.webp';
+import heroOdishaTemplesSmall from '../assets/hero-odisha-temples-840.webp';
+import konarkSunWheel from '../assets/konark-sun-wheel.webp';
 import finaleWheelReal from '../assets/finale-wheel-real.jpg';
 import team from '../assets/team.webp';
 import genbridgeArtwork from '../assets/track-genbridge.webp';
 import heritagepulseArtwork from '../assets/track-heritagepulse.webp';
 import '../styles/home.css';
+
+const heroTempleSources = `${heroOdishaTemplesSmall} 840w, ${heroOdishaTemples} 1672w`;
 
 interface HomeViewProps {
   events: CampusEvent[];
@@ -196,7 +198,10 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
   const fee = primary?.baseFee ?? 0;
   const lunch = primary?.lunchFee ?? 0;
   const free = isFreeRegistration(primary);
-  const dateLabel = primary?.eventDateLabel || 'Dates to be announced';
+  const configuredDateLabel = primary?.eventDateLabel;
+  const dateLabel = configuredDateLabel && configuredDateLabel !== EVENT_DATE_LABEL
+    ? configuredDateLabel
+    : HACKATHON_DATE_LABEL;
   const venueLabel = primary?.venueLabel || ACADEMY_ADDRESS;
 
   const journey = [
@@ -266,43 +271,52 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       </a>
 
       {/* ───────────────── HERO ───────────────── */}
-      <section className="hero" data-scroll="pin" data-scroll-static="0" aria-labelledby="hero-heading">
-        <div className="hero-stage">
-          <div className="hero-art">
-            <img src={heroLingarajReal} alt="" width={1280} height={852} fetchPriority="high" decoding="async" />
-          </div>
-          <div className="hero-veil" aria-hidden="true" />
-          <div className="hero-wheel" aria-hidden="true">
-            <span className="hero-wheel-glow" />
-            <HeroWheel />
-          </div>
-          <Embers className="hero-embers" density={24} color="255, 150, 70" />
-
-          <div className="hero-copy">
-            <div className="hero-kicker">
-              <p className="hero-kicker-odia" lang="or" title="Virasat Hack">
-                <span className="hero-kicker-rule" aria-hidden="true" />
-                <span>ବିରାସତ</span>
-                <span className="hero-kicker-rule" aria-hidden="true" />
-              </p>
+      <section className="hero" data-scroll="exit" data-scroll-static="0" aria-labelledby="hero-heading">
+        <div className="hero-banner">
+          <img
+            className="hero-art"
+            src={heroOdishaTemples}
+            srcSet={heroTempleSources}
+            sizes="100vw"
+            alt="Illustration of Puri Jagannath Temple and Konark Sun Temple at dusk"
+            width={1672}
+            height={941}
+            fetchPriority="high"
+            decoding="async"
+          />
+          <img className="hero-scroll-wheel" src={konarkSunWheel} width={960} height={960} alt="" decoding="async" />
+          <div className="hero-masthead">
+            <div className="hero-partners">
+              <EventBrands />
+              <p>Present</p>
             </div>
-            <h1 id="hero-heading" className="hero-title">
-              <span className="line">
-                {['Code', 'the', 'past.'].map((w, i) => (
-                  <span className="word" key={w} style={vars({ '--i': i })}>{w}</span>
-                ))}
-              </span>
-              <span className="line line--accent">
-                {['Protect', 'the', 'future.'].map((w, i) => (
-                  <span className="word" key={w} style={vars({ '--i': i + 3 })}>{w}</span>
-                ))}
-              </span>
+            <h1 id="hero-heading" className="hero-title" aria-label="Srusti TechHack 3.0">
+              <span className="hero-wordmark"><span>TechHack</span>{' '}<span>3.0</span></span>
             </h1>
-            <HeroCountdown />
+            <p className="hero-odia" lang="or">ବିରାସତ</p>
+          </div>
+          <div className="hero-art hero-temple-foreground" aria-hidden="true">
+            <img
+              src={heroOdishaTemples}
+              srcSet={heroTempleSources}
+              sizes="100vw"
+              alt=""
+              width={1672}
+              height={941}
+              decoding="async"
+            />
+          </div>
+        </div>
+
+        <div className="hero-content">
+          <div className="hero-copy">
+            <p className="hero-tagline">Code the past. <em>Protect the future.</em></p>
+            <p className="hero-sub">
+              Build AI to preserve Odisha’s living knowledge and heritage sites, then demo it live to the jury.
+            </p>
             <ul className="hero-chips" aria-label="Hackathon at a glance">
               <li>{free ? 'Free registration' : `₹${fee} per team`}</li>
               <li>Teams of 3–5</li>
-              <li>₹{totals.prize.toLocaleString('en-IN')} in prizes</li>
             </ul>
             <div className="hero-ctas">
               <a href="#tracks" className="btn btn--primary">
@@ -310,7 +324,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               </a>
               <a
                 href="/docs/srusti-techhack-3-problem-statements.pdf"
-                className="btn btn--glass"
+                className="btn btn--glass-dark"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -318,6 +332,8 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               </a>
             </div>
           </div>
+
+          <HeroCountdown />
 
           <dl className="hero-facts">
             <div>
@@ -341,11 +357,39 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               <dd>₹{totals.prize.toLocaleString('en-IN')}</dd>
             </div>
           </dl>
-
-          <a href="#tracks" className="hero-cue" aria-label="Scroll to the problem statements">
-            <ArrowDown size={16} aria-hidden="true" />
-          </a>
         </div>
+      </section>
+
+      {/* ───────────────── ODISHA, ALIVE (WebGL edge-blur marquee of real photographs) ───────────────── */}
+      <section className="alive" aria-label="Odisha, alive — photographs of Odisha's heritage">
+        <EdgeBlurMarqueeHero
+          rowImages={MARQUEE_ROWS}
+          headlineAs="h2"
+          headline="The heritage you’re building for."
+          subheadline="Temples, dance, craft and festivals: the living heritage your prototype has to protect. Grab a row and drag it."
+          buttonText="Pick a problem statement"
+          buttonHref="#tracks"
+          speed={30}
+          wobble={0}
+          renderScale={GL_SCALE}
+          maxFps={40}
+          cardWidth={330}
+          cardHeight={240}
+          phoneCardWidth={170}
+          phoneCardHeight={124}
+          radius={20}
+          blur={16}
+          rainbow={55}
+          backdropOpacity={88}
+          backdropBlur={0}
+          background="#120e3d"
+          backdropColor="#120e3d"
+          headlineColor="#f8efdc"
+          subheadlineColor="rgba(248, 239, 220, 0.75)"
+          buttonColor="#ec6a2c"
+          buttonTextColor="#ffffff"
+          className="alive-hero"
+        />
       </section>
 
       {/* ───────────────── PRESENTED BY ───────────────── */}
@@ -366,7 +410,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
             <p className="track-kicker">Srusti TechHack 3.0 / Virasat Hack</p>
             <h2 id="tracks-heading">Problem statements</h2>
             <p role="status">
-              {loading ? 'Checking live slot availability…' : events.length ? 'Choose one track per team.' : 'No tracks are currently listed.'}
+              {events.length > 1 ? `Choose one of ${events.length} tracks per team.` : events.length ? 'Explore the track below.' : 'No tracks are currently listed.'}
             </p>
           </div>
           <div className="tracks-wheel" aria-hidden="true"><KonarkWheel /></div>
@@ -406,6 +450,8 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                     {isFreeRegistration(event) ? 'Free entry' : `₹${event.baseFee.toLocaleString('en-IN')}/team`}
                     {' · '}
                     {event.maxTeams} {event.maxTeams === 1 ? 'team slot' : 'team slots'}
+                    {' · '}
+                    ₹{event.prizePoolTotal.toLocaleString('en-IN')} prize pool
                   </p>
 
                   <div className="track-actions">
@@ -541,38 +587,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
             </p>
           </div>
         </div>
-      </section>
-
-      {/* ───────────────── ODISHA, ALIVE (WebGL edge-blur marquee of real photographs) ───────────────── */}
-      <section className="alive" aria-label="Odisha, alive — photographs of Odisha's heritage">
-        <EdgeBlurMarqueeHero
-          rowImages={MARQUEE_ROWS}
-          headlineAs="h2"
-          headline="The heritage you’re building for."
-          subheadline="Temples, dance, craft and festivals: the living heritage your prototype has to protect. Grab a row and drag it."
-          buttonText="Pick a problem statement"
-          buttonHref="#tracks"
-          speed={30}
-          wobble={0}
-          renderScale={GL_SCALE}
-          maxFps={40}
-          cardWidth={330}
-          cardHeight={240}
-          phoneCardWidth={170}
-          phoneCardHeight={124}
-          radius={20}
-          blur={16}
-          rainbow={55}
-          backdropOpacity={88}
-          backdropBlur={0}
-          background="#120e3d"
-          backdropColor="#120e3d"
-          headlineColor="#f8efdc"
-          subheadlineColor="rgba(248, 239, 220, 0.75)"
-          buttonColor="#ec6a2c"
-          buttonTextColor="#ffffff"
-          className="alive-hero"
-        />
       </section>
 
       {/* ───────────────── FAQ + ALREADY REGISTERED ───────────────── */}

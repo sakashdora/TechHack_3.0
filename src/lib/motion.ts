@@ -57,6 +57,7 @@ export function useRevealOnScroll(root: RefObject<HTMLElement | null>) {
 /**
  * Writes the scroll progress (0 → 1) of each `[data-scroll]` element inside `root` to its `--p` custom property.
  * - data-scroll="through": 0 when the element's top hits the viewport bottom, 1 when its bottom leaves the top.
+ * - data-scroll="exit": 0 when the element's top hits the viewport top, 1 when its bottom leaves the top.
  * - data-scroll="pin": 0 when the element's top reaches the viewport top, 1 when its bottom reaches the viewport bottom
  *   (use on tall wrappers around a `position: sticky` child).
  */
@@ -111,6 +112,8 @@ export function useScrollProgress(root: RefObject<HTMLElement | null>, refreshKe
         if (node.dataset.scroll === 'pin') {
           const distance = rect.height - vh;
           progress = distance <= 0 ? (rect.top <= 0 ? 1 : 0) : -rect.top / distance;
+        } else if (node.dataset.scroll === 'exit') {
+          progress = -rect.top / Math.max(1, rect.height);
         } else {
           progress = (vh - rect.top) / (vh + rect.height);
         }

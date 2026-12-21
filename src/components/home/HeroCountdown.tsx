@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 
 /** Srusti TechHack 3.0 kickoff: 4 February 2027, 09:00 AM IST. */
 const HACKATHON_TARGET_MS = Date.parse('2027-02-04T09:00:00+05:30');
+export const HACKATHON_DATE_LABEL = '04 Feb 2027';
 
 interface TimeParts {
   days: string;
@@ -81,9 +82,9 @@ export function HeroCountdown() {
     <div
       className="hero-countdown"
       role="region"
-      aria-label={`Countdown to 04 Feb 2027: ${remaining.days} days, ${remaining.hours} hours, ${remaining.mins} minutes`}
+      aria-label={`Countdown to ${HACKATHON_DATE_LABEL}: ${remaining.days} days, ${remaining.hours} hours, ${remaining.mins} minutes`}
     >
-      <p className="hero-countdown-kicker">Countdown to 04 Feb 2027</p>
+      <p className="hero-countdown-kicker">Countdown to {HACKATHON_DATE_LABEL}</p>
       <div className="hero-countdown-card" aria-hidden="true">
         {units.map((unit, index) => (
           <Fragment key={unit.key}>
