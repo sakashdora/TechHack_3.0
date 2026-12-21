@@ -293,7 +293,7 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
       cwd: fixture,
       encoding: 'utf8',
       input: script,
-      env: { ...process.env, SUPABASE_URL: '', SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '', VERCEL: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' },
+      env: { ...process.env, DATABASE_URL: '', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '', VERCEL: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' },
     }
   );
   assert.ifError(result.error);
@@ -344,7 +344,7 @@ test('free tracks register without payment, UTR or screenshot', async () => {
       cwd: fixture,
       encoding: 'utf8',
       input: script,
-      env: { ...process.env, SUPABASE_URL: '', SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '', VERCEL: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' },
+      env: { ...process.env, DATABASE_URL: '', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '', VERCEL: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' },
     }
   );
   fs.rmSync(fixture, { recursive: true, force: true });

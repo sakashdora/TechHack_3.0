@@ -52,3 +52,13 @@ npm test
 npm run build
 npm run check:api
 ```
+
+## Database (Neon PostgreSQL)
+
+Set `DATABASE_URL` (Neon connection string) in `.env` — or in the Vercel project's environment variables for production.
+Storage priority is **Neon/Postgres → Supabase → local JSON file (`.data/`)**.
+
+- `npm run db:migrate` — creates all tables and seeds the default tracks (also runs automatically on first request).
+- `npm run test:e2e` — runs the full registration → payment proof → admin review → check-in flow against the configured database and deletes everything it created. Emails are disabled for the run.
+- Payment screenshots and track QR images are stored in Postgres (`proof_files`, `event_assets`); no object storage is required.
+- Admin sign-in uses `ADMIN_DEMO_PASSCODE`; check-in volunteers are managed from the admin dashboard.

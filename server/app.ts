@@ -22,6 +22,7 @@ import {
   getRegistrationBundleById,
   getSupabaseAnonClient,
   getSupabaseServiceClient,
+  isPostgresConfigured,
   isSupabaseConfigured,
   issueLocalAdminToken,
   listAdminDashboardData,
@@ -110,7 +111,11 @@ export function createApiApp(): Express {
   app.use(express.json({ limit: '2mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, timestamp: new Date().toISOString() });
+    res.json({
+      ok: true,
+      timestamp: new Date().toISOString(),
+      storage: isPostgresConfigured() ? 'postgres' : isSupabaseConfigured() ? 'supabase' : 'local',
+    });
   });
 
   app.get('/api/events', async (_req, res) => {
@@ -302,7 +307,7 @@ export function createApiApp(): Express {
       }
 
       if (!isSupabaseConfigured()) {
-        if (process.env.VERCEL) return res.status(503).json({ error: 'Administrator login is not configured.' });
+        if (process.env.VERCEL && !isPostgresConfigured()) return res.status(503).json({ error: 'Administrator login is not configured.' });
         const expected = getLocalAdminPasscode();
         if (!expected) return res.status(503).json({ error: 'Administrator login is not configured.' });
         if (password !== expected) return res.status(401).json({ error: 'Invalid credentials.' });

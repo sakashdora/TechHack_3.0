@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-import { buildTeamConfirmationEmail, createCheckInQr, type TeamConfirmationEmailParams } from './email.js';
+import {
+  buildTeamConfirmationEmail,
+  createCheckInQr,
+  isSmtpConfigured,
+  resolveSmtpFrom,
+  type TeamConfirmationEmailParams,
+} from './email.js';
 import { EVENT_DATE_LABEL } from '../src/lib/defaultEvents.js';
 
 const input = {
@@ -130,4 +136,33 @@ test('an oversized roster keeps written details and falls back to status URL in 
   const email = buildTeamConfirmationEmail(params, appUrl, qr?.contents);
   assert.ok(email.text.includes(params.members[0].collegeOverride!));
   assert.ok(email.html.includes('private roster'));
+});
+
+test('SMTP configuration rejects example placeholders and resolves From safely', () => {
+  const saved = {
+    SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_USER: process.env.SMTP_USER,
+    SMTP_PASS: process.env.SMTP_PASS,
+    SMTP_FROM: process.env.SMTP_FROM,
+  };
+  try {
+    process.env.SMTP_HOST = 'smtp.gmail.com';
+    process.env.SMTP_USER = 'smtp-user@example.test';
+    process.env.SMTP_PASS = 'your-16-char-app-password';
+    process.env.SMTP_FROM = 'Srusti TechHack 3.0 (No-Reply) <smtp-user@example.test>';
+    assert.equal(isSmtpConfigured(), false);
+
+    process.env.SMTP_USER = 'techhack@srustiacademy.ac.in';
+    process.env.SMTP_PASS = 'abcd efgh ijkl mnop';
+    assert.equal(isSmtpConfigured(), true);
+    assert.equal(resolveSmtpFrom(), 'Srusti TechHack 3.0 <techhack@srustiacademy.ac.in>');
+
+    process.env.SMTP_FROM = 'Srusti TechHack Desk <desk@srustiacademy.ac.in>';
+    assert.equal(resolveSmtpFrom(), 'Srusti TechHack Desk <desk@srustiacademy.ac.in>');
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });

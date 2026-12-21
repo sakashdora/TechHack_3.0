@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ClientInputError, RegistrationFullError } from './errors.js';
+import { isPostgresConfigured } from './pg.js';
+import * as pgStore from './pgStore.js';
 import { DEFAULT_VENUE } from '../src/lib/academy.js';
 import {
   CHECK_IN_PAGE_SIZE,
@@ -142,7 +144,11 @@ const STORE_FILE = path.join(DATA_DIR, 'store.json');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const QR_DIR = path.join(DATA_DIR, 'qr');
 
+export { isPostgresConfigured };
+
+/** Backend priority: Neon/Postgres (DATABASE_URL) > Supabase > local JSON file. */
 export function isSupabaseConfigured(): boolean {
+  if (isPostgresConfigured()) return false;
   return Boolean(
     process.env.SUPABASE_URL &&
       process.env.SUPABASE_ANON_KEY &&
@@ -178,7 +184,7 @@ export function getSupabaseAnonClient(): SupabaseClient | null {
   return cachedAnonClient;
 }
 
-function teamCodePrefix(event: CampusEvent): string {
+export function teamCodePrefix(event: CampusEvent): string {
   return formatTeamCode(event.rulesJson?.codePrefix || 'TH26', 1).split('-')[0];
 }
 
@@ -259,13 +265,13 @@ export function detectImageMimeFromMagicBytes(buf: Buffer): 'image/jpeg' | 'imag
   return null;
 }
 
-function extFromMime(mime: 'image/jpeg' | 'image/png' | 'image/webp'): string {
+export function extFromMime(mime: 'image/jpeg' | 'image/png' | 'image/webp'): string {
   if (mime === 'image/png') return 'png';
   if (mime === 'image/webp') return 'webp';
   return 'jpg';
 }
 
-function mapSupabaseEvent(row: Record<string, unknown>): CampusEvent {
+export function mapSupabaseEvent(row: Record<string, unknown>): CampusEvent {
   return {
     id: String(row.id),
     slug: String(row.slug),
@@ -289,7 +295,7 @@ function mapSupabaseEvent(row: Record<string, unknown>): CampusEvent {
   };
 }
 
-function mapSupabaseRegistration(row: Record<string, unknown>): StoredRegistration {
+export function mapSupabaseRegistration(row: Record<string, unknown>): StoredRegistration {
   return {
     id: String(row.id),
     teamCode: String(row.team_code),
@@ -331,7 +337,7 @@ function originalParticipantId(stored: string): string {
   return stored.split(RELEASED_ID_MARKER)[0];
 }
 
-function sortByRole<T extends { slotRole: string }>(members: T[]): T[] {
+export function sortByRole<T extends { slotRole: string }>(members: T[]): T[] {
   return members
     .slice()
     .sort(
@@ -345,7 +351,7 @@ function isUniqueViolation(error: { code?: string } | null | undefined): boolean
   return error?.code === '23505';
 }
 
-function mapSupabaseMember(row: Record<string, unknown>): StoredTeamMember {
+export function mapSupabaseMember(row: Record<string, unknown>): StoredTeamMember {
   return {
     id: String(row.id),
     registrationId: String(row.registration_id),
@@ -362,7 +368,7 @@ function mapSupabaseMember(row: Record<string, unknown>): StoredTeamMember {
   };
 }
 
-function mapSupabaseProof(row: Record<string, unknown>): StoredPaymentProof {
+export function mapSupabaseProof(row: Record<string, unknown>): StoredPaymentProof {
   return {
     id: String(row.id),
     registrationId: String(row.registration_id),
@@ -379,7 +385,7 @@ function mapSupabaseProof(row: Record<string, unknown>): StoredPaymentProof {
   };
 }
 
-function mapSupabaseAudit(row: Record<string, unknown>): StoredAuditLog {
+export function mapSupabaseAudit(row: Record<string, unknown>): StoredAuditLog {
   return {
     id: String(row.id),
     registrationId: String(row.registration_id),
@@ -447,6 +453,7 @@ function countActiveRegistrations(sb: SupabaseClient, eventId: string) {
 }
 
 export async function listPublicEvents(): Promise<CampusEvent[]> {
+  if (isPostgresConfigured()) return pgStore.listEvents();
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -487,6 +494,7 @@ export async function listPublicEvents(): Promise<CampusEvent[]> {
 }
 
 async function getEventForRegistration(slug: string): Promise<CampusEvent | null> {
+  if (isPostgresConfigured()) return pgStore.getEventRowBySlug(slug);
   const sb = getSupabaseServiceClient();
   if (!sb) return readLocalStore().events.find((event) => event.slug === slug) ?? null;
   await ensureSeedEventsInSupabase();
@@ -591,6 +599,32 @@ export async function createRegistrationWithProof(input: {
   const cleanTeamName = input.teamName.trim();
   const cleanProjectTitle = (input.projectTitle || '').trim();
   const cleanCollege = input.collegeName.trim();
+
+  if (isPostgresConfigured()) {
+    return pgStore.insertRegistration({
+      event,
+      hasHardCapacity,
+      free,
+      members: activeMembers,
+      fees,
+      teamName: cleanTeamName,
+      projectTitle: cleanProjectTitle,
+      details,
+      collegeName: cleanCollege,
+      leaderPhone: cleanPhone,
+      leaderEmail: cleanEmail,
+      eligibilityConfirmed: input.eligibilityConfirmed,
+      rulesConfirmed: input.rulesConfirmed,
+      consentConfirmed: input.consentConfirmed,
+      utrNumber: normalizedUtr,
+      upiApp: input.upiApp,
+      mime,
+      fileSha256,
+      storageName: `${event.slug}/${crypto.randomUUID()}.${extFromMime(mime)}`,
+      fileBuffer,
+      codePrefix: teamCodePrefix(event),
+    });
+  }
 
   const sb = getSupabaseServiceClient();
   if (!sb) {
@@ -910,6 +944,7 @@ export async function recordEmailAudit(
   const now = new Date().toISOString();
   const statusStr = sent ? 'sent' : 'failed_or_unconfigured';
   const action = sent ? 'EMAIL_SENT' : 'EMAIL_FAIL';
+  if (isPostgresConfigured()) return pgStore.recordEmail(registrationId, sent, notes, expectedStatus);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -955,6 +990,7 @@ export async function lookupRegistrationStatus(teamCodeRaw: string, phoneRaw: st
   if ((!code && !phone) || (code && !/^[A-Z0-9-]{3,40}$/.test(code)) || (phoneRaw.trim() && !isValidIndianPhone(phone))) {
     throw new ClientInputError('Enter a valid Team Registration ID or 10-digit team leader mobile number.');
   }
+  if (isPostgresConfigured()) return pgStore.statusLookup(code, phone);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -1002,6 +1038,7 @@ export async function trackRegistration(teamCodeRaw: string, leaderPhoneRaw: str
   const cleanPhone = normalizePhone(leaderPhoneRaw);
   if (!cleanCode || !isValidIndianPhone(cleanPhone)) return null;
 
+  if (isPostgresConfigured()) return pgStore.trackBundle(cleanCode, cleanPhone);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -1053,6 +1090,7 @@ async function loadSupabaseBundle(sb: SupabaseClient, regRow: Record<string, unk
 }
 
 export async function getRegistrationBundleById(registrationId: string): Promise<RegistrationBundle | null> {
+  if (isPostgresConfigured()) return pgStore.getBundleById(registrationId);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -1168,6 +1206,16 @@ export async function resubmitPaymentProof(input: {
   const fileSha256 = crypto.createHash('sha256').update(input.fileBuffer).digest('hex');
   const now = new Date().toISOString();
   const ownRegistrationId = bundle.registration.id;
+  if (isPostgresConfigured()) {
+    return pgStore.reuploadProof(bundle, {
+      normalizedUtr,
+      upiApp: input.upiApp,
+      fileBuffer: input.fileBuffer,
+      fileSha256,
+      mime,
+      storageName: `${bundle.event.slug}/${crypto.randomUUID()}.${extFromMime(mime)}`,
+    });
+  }
   const sb = getSupabaseServiceClient();
 
   if (!sb) {
@@ -1350,6 +1398,7 @@ export async function listAdminDashboardData(): Promise<{
   events: CampusEvent[];
   bundles: AdminRegistrationBundle[];
 }> {
+  if (isPostgresConfigured()) return pgStore.adminDashboard();
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const events = await listPublicEvents();
@@ -1432,6 +1481,7 @@ export async function listAdminDashboardData(): Promise<{
 }
 
 export async function getProofFile(proofId: string): Promise<{ buffer: Buffer; mime: string } | null> {
+  if (isPostgresConfigured()) return pgStore.getProofImage(proofId);
   const sb = getSupabaseServiceClient();
   if (!sb) return getLocalProofFile(proofId);
   if (!/^[0-9a-f-]{36}$/i.test(proofId)) return null;
@@ -1455,6 +1505,7 @@ export async function getLocalProofFile(proofId: string): Promise<{ buffer: Buff
 }
 
 export async function getLocalQrFile(fileName: string): Promise<{ buffer: Buffer; mime: string } | null> {
+  if (isPostgresConfigured()) return pgStore.getQrFile(path.basename(fileName));
   const fullPath = path.join(QR_DIR, path.basename(fileName));
   if (!fs.existsSync(fullPath)) return null;
   const buffer = fs.readFileSync(fullPath);
@@ -1469,6 +1520,7 @@ export async function decideRegistrationPayment(input: {
   actorEmail: string;
   actorId?: string | null;
 }): Promise<RegistrationBundle> {
+  if (isPostgresConfigured()) return pgStore.decide(input);
   const supabase = getSupabaseServiceClient();
   if (supabase) return decideInSupabase(supabase, input);
 
@@ -1543,7 +1595,7 @@ export async function decideRegistrationPayment(input: {
   return loadLocalBundle(store, reg);
 }
 
-function chooseApprovalSlot(registration: StoredRegistration, takenSlots: Iterable<string | null>, capacity: number) {
+export function chooseApprovalSlot(registration: StoredRegistration, takenSlots: Iterable<string | null>, capacity: number) {
   const { status, slotNumber, groupName } = registration;
   const existing = status === 'verified' && slotNumber && groupName ? { slotNumber, groupName } : null;
   if (existing && confirmedSeat(registration)) return existing;
@@ -1756,6 +1808,7 @@ function sanitizeEventPatch(raw: unknown): EventConfigPatch {
 
 export async function updateEventConfig(eventId: string, rawPatch: EventConfigPatch): Promise<CampusEvent> {
   const patch = sanitizeEventPatch(rawPatch);
+  if (isPostgresConfigured()) return pgStore.updateEvent(eventId, patch);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -1880,6 +1933,7 @@ export async function createExtensibleEvent(input: {
     },
   };
 
+  if (isPostgresConfigured()) return pgStore.insertEvent(baseEvent);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -1926,6 +1980,7 @@ export async function saveOfficialQrImage(eventId: string, fileBuffer: Buffer): 
   if (fileBuffer.length > 3 * 1024 * 1024) throw new ClientInputError('QR image must be under 3 MB.');
   const ext = extFromMime(mime);
 
+  if (isPostgresConfigured()) return pgStore.saveQr(eventId, fileBuffer, mime, ext);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     ensureLocalDirs();
@@ -1966,7 +2021,8 @@ const ADMIN_SESSION_TTL_MS = 60_000;
 const adminSessionCache = new Map<string, { email: string; userId: string; expiresAt: number }>();
 
 export function getLocalAdminPasscode(): string | undefined {
-  const passcode = process.env.VERCEL ? undefined : process.env.ADMIN_DEMO_PASSCODE;
+  // The passcode is only trusted on serverless hosts when a real database backs the deployment.
+  const passcode = process.env.VERCEL && !isPostgresConfigured() ? undefined : process.env.ADMIN_DEMO_PASSCODE;
   return passcode || undefined;
 }
 
@@ -2040,6 +2096,7 @@ export async function deleteRegistrations(ids: unknown): Promise<{ deleted: numb
   if (unique.length === 0) throw new ClientInputError('Choose at least one record to delete.');
   if (unique.length > 200) throw new ClientInputError('Delete at most 200 records at a time.');
 
+  if (isPostgresConfigured()) return { deleted: await pgStore.deleteRegs(unique) };
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -2081,6 +2138,7 @@ export async function deleteRegistrations(ids: unknown): Promise<{ deleted: numb
 }
 
 export async function getVolunteerCredentials(loginId: string): Promise<VolunteerCredentials | null> {
+  if (isPostgresConfigured()) return pgStore.volunteerCredentials(loginId);
   const sb = getSupabaseServiceClient();
   if (!sb) return readLocalStore().volunteers?.find((v) => v.loginId === loginId) ?? null;
   const { data, error } = await sb
@@ -2093,6 +2151,7 @@ export async function getVolunteerCredentials(loginId: string): Promise<Voluntee
 }
 
 export async function listVolunteers(): Promise<VolunteerAccount[]> {
+  if (isPostgresConfigured()) return pgStore.volunteers();
   const sb = getSupabaseServiceClient();
   if (!sb) {
     return (readLocalStore().volunteers ?? [])
@@ -2106,6 +2165,7 @@ export async function listVolunteers(): Promise<VolunteerAccount[]> {
 
 export async function createVolunteer(credentials: VolunteerCredentials): Promise<'saved' | 'duplicate'> {
   const { loginId, passwordHash } = credentials;
+  if (isPostgresConfigured()) return pgStore.addVolunteer(loginId, passwordHash);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -2125,6 +2185,7 @@ export async function updateVolunteer(
   currentId: string,
   { loginId, passwordHash }: { loginId: string; passwordHash?: string }
 ): Promise<'saved' | 'missing' | 'duplicate'> {
+  if (isPostgresConfigured()) return pgStore.editVolunteer(currentId, loginId, passwordHash);
   const sessionVersion = loginId !== currentId ? crypto.randomUUID() : undefined;
   const sb = getSupabaseServiceClient();
   if (!sb) {
@@ -2157,6 +2218,7 @@ export async function updateVolunteer(
 }
 
 export async function deleteVolunteer(loginId: string): Promise<boolean> {
+  if (isPostgresConfigured()) return pgStore.removeVolunteer(loginId);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -2210,6 +2272,7 @@ function findLocalCheckInRegistration(store: LocalStoreData, teamCode: string): 
 }
 
 export async function getCheckInTeam(teamCode: string): Promise<CheckInTeam | null> {
+  if (isPostgresConfigured()) return pgStore.checkInTeam(teamCode);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -2248,6 +2311,7 @@ export async function getCheckInTeam(teamCode: string): Promise<CheckInTeam | nu
 }
 
 export async function markParticipantPresent(teamCode: string, memberId: string, actor: string): Promise<AttendanceMark | null> {
+  if (isPostgresConfigured()) return pgStore.markPresent(teamCode, memberId, actor);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();
@@ -2276,7 +2340,7 @@ export async function markTeamPresent(teamCode: string, actor: string): Promise<
   const team = await getCheckInTeam(teamCode);
   if (!team) return null;
   const sb = getSupabaseServiceClient();
-  if (!sb) {
+  if (!sb && !isPostgresConfigured()) {
     const store = readLocalStore();
     const registration = findLocalCheckInRegistration(store, teamCode);
     if (!registration) return null;
@@ -2308,6 +2372,7 @@ export async function markTeamPresent(teamCode: string, actor: string): Promise<
 
 export async function listAttendance(page: number): Promise<{ entries: AttendanceEntry[]; hasMore: boolean }> {
   const start = (page - 1) * CHECK_IN_PAGE_SIZE;
+  if (isPostgresConfigured()) return pgStore.attendanceList(page);
   const sb = getSupabaseServiceClient();
   if (!sb) {
     const store = readLocalStore();

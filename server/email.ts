@@ -12,41 +12,63 @@ export interface EmailSendResult {
   error?: string;
 }
 
+const PLACEHOLDER_SMTP_PASS = 'your-16-char-app-password';
+
+function smtpSettings() {
+  const host = (process.env.SMTP_HOST || '').trim();
+  const user = (process.env.SMTP_USER || '').trim();
+  const rawPass = process.env.SMTP_PASS || '';
+  const port = Number(process.env.SMTP_PORT || '465');
+  const secure = process.env.SMTP_SECURE
+    ? process.env.SMTP_SECURE === 'true'
+    : port === 465;
+  // Google displays 16-char App Passwords in four 4-letter groups; normalize whitespace only for that Gmail format.
+  const pass =
+    /gmail\.com$/i.test(host) && /^\s*[a-z]{4}(?:\s+[a-z]{4}){3}\s*$/i.test(rawPass)
+      ? rawPass.replace(/\s+/g, '')
+      : rawPass;
+  return { host, user, pass, port, secure };
+}
+
+export function resolveSmtpFrom(user = smtpSettings().user): string {
+  const configured = (process.env.SMTP_FROM || '').trim();
+  if (!configured || /@example\.test\b/i.test(configured)) {
+    return user ? `${EVENT_BRAND} <${user}>` : '';
+  }
+  return configured;
+}
+
 export function isSmtpConfigured(): boolean {
-  return Boolean(
-    process.env.SMTP_HOST &&
-      process.env.SMTP_USER &&
-      process.env.SMTP_PASS
-  );
+  const { host, user, pass } = smtpSettings();
+  if (!host || !user || !pass.trim()) return false;
+  if (/@example\.test$/i.test(user) || pass.trim() === PLACEHOLDER_SMTP_PASS) return false;
+  return true;
 }
 
 let cachedTransporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 let cachedTransporterKey = '';
 
 function createTransporter() {
-  const key = [process.env.SMTP_HOST, process.env.SMTP_PORT, process.env.SMTP_USER, process.env.SMTP_PASS].join('|');
+  const cfg = smtpSettings();
+  const key = [cfg.host, cfg.port, cfg.secure, cfg.user, cfg.pass, Boolean(process.env.VERCEL)].join('|');
   if (!cachedTransporter || cachedTransporterKey !== key) {
-    cachedTransporter = buildTransporter();
+    cachedTransporter = buildTransporter(cfg);
     cachedTransporterKey = key;
   }
   return cachedTransporter;
 }
 
-function buildTransporter() {
-  const port = Number(process.env.SMTP_PORT || '465');
-  const secure = process.env.SMTP_SECURE
-    ? process.env.SMTP_SECURE === 'true'
-    : port === 465;
-
+function buildTransporter(cfg: ReturnType<typeof smtpSettings>, pool = !process.env.VERCEL) {
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure,
-    pool: true,
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
+    // Serverless handlers freeze between invocations; avoid holding pooled TCP sockets there.
+    pool,
     maxConnections: 3,
     auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      user: cfg.user,
+      pass: cfg.pass,
     },
     connectionTimeout: 8000,
     greetingTimeout: 8000,
@@ -423,7 +445,7 @@ export async function sendTeamConfirmationEmail(params: TeamConfirmationEmailPar
     const transporter = createTransporter();
     const replyTo = (process.env.SMTP_REPLY_TO || '').trim() || undefined;
     const info = await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      from: resolveSmtpFrom(),
       ...(replyTo ? { replyTo } : {}),
       headers: {
         'Auto-Submitted': 'auto-generated',
@@ -448,5 +470,62 @@ export async function sendTeamConfirmationEmail(params: TeamConfirmationEmailPar
       mode: 'smtp',
       error: message,
     };
+  }
+}
+
+export interface SmtpCheckResult {
+  ok: boolean;
+  mode: 'smtp' | 'unconfigured';
+  host?: string;
+  port?: number;
+  secure?: boolean;
+  user?: string;
+  from?: string;
+  messageId?: string;
+  error?: string;
+}
+
+export async function verifySmtpConnection(testRecipient?: string): Promise<SmtpCheckResult> {
+  if (!isSmtpConfigured()) {
+    return {
+      ok: false,
+      mode: 'unconfigured',
+      error: 'SMTP_HOST, SMTP_USER, and SMTP_PASS must be configured with real credentials.',
+    };
+  }
+
+  const cfg = smtpSettings();
+  const from = resolveSmtpFrom(cfg.user);
+  const transporter = buildTransporter(cfg, false);
+
+  try {
+    await transporter.verify();
+    let messageId: string | undefined;
+    const recipient = testRecipient?.trim();
+    if (recipient) {
+      const replyTo = (process.env.SMTP_REPLY_TO || '').trim() || undefined;
+      const info = await transporter.sendMail({
+        from,
+        ...(replyTo ? { replyTo } : {}),
+        to: recipient,
+        subject: `${EVENT_BRAND} — SMTP Connection Test`,
+        text: `SMTP connection verified from ${cfg.host}:${cfg.port} (${from}).\nApp URL: ${resolveAppUrl()}`,
+      });
+      messageId = info.messageId;
+    }
+    return { ok: true, mode: 'smtp', host: cfg.host, port: cfg.port, secure: cfg.secure, user: cfg.user, from, messageId };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: 'smtp',
+      host: cfg.host,
+      port: cfg.port,
+      secure: cfg.secure,
+      user: cfg.user,
+      from,
+      error: err instanceof Error ? err.message : 'SMTP verification failed',
+    };
+  } finally {
+    transporter.close();
   }
 }

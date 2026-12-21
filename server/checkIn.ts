@@ -116,7 +116,7 @@ function checkInFailure(res: Response, error: unknown, admin = false) {
   if (isCheckInSetupError(error)) {
     return res.status(503).json({
       error: admin
-        ? 'Volunteer check-in database setup is incomplete. Run supabase/check-in.sql in this project’s Supabase SQL Editor, then retry.'
+        ? 'Volunteer check-in database setup is incomplete. Run the database migration (npm run db:migrate), then retry.'
         : 'Volunteer check-in is unavailable. Ask the event administrator to finish setup.',
     });
   }
