@@ -301,17 +301,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               decoding="async"
             />
           </div>
-          <div className="hero-wordmark-overlay" aria-hidden="true">
-            <div className="hero-masthead">
-              <div className="hero-partners hero-partners--spacer">
-                <div className="event-brands"><span className="hero-brand-spacer" /></div>
-                <p>Present</p>
-              </div>
-              <div className="hero-title">
-                <span className="hero-wordmark hero-wordmark--blend"><span>TechHack</span>{' '}<span>3.0</span></span>
-              </div>
-            </div>
-          </div>
         </div>
 
         <div className="hero-content">
