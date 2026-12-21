@@ -20,6 +20,7 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
     const members = ['LEAD','M2','M3','M4'].map((slotRole, index) => ({
       slotRole,
       fullName: 'Private Student '+index,
+      profile: { contactPhone: '9876543210', whatsappPhone: '9876543210', whatsappSame: true, email: 'member'+index+'@example.test', gender: 'Prefer not to say', department: 'MCA', yearSemester: '2', state: 'Odisha', city: 'Bhubaneswar', otherCity: false, tshirtSize: 'M', profileUrl: '' },
       memberRole: 'Role '+index,
       participantId: '24MCA10'+index,
       academicLevel: index === 1 ? OTHER_ACADEMIC_LEVEL : 'MCA',
@@ -244,6 +245,10 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
         assert.equal(saved.registration.details.description, input.details.description);
         assert.equal(saved.registration.details.rulesVersion, 'techhack-3.0-v1');
         assert.ok(saved.registration.details.acceptedAt);
+        assert.equal(saved.members[0].profile.tshirtSize, 'M');
+        assert.equal(saved.members[0].profile.whatsappPhone, '9876543210');
+        const incompleteMember = await fetch(base + '/api/registrations', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ ...input, members: input.members.map(m => ({ ...m, profile: undefined })) }) });
+        assert.equal(incompleteMember.status, 400);
         const invalid = await fetch(base + '/api/registrations', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ ...input, details: { ...input.details, rulesVersion: '' } }) });
         assert.equal(invalid.status, 400);
         assert.ok(performance.now() - submitStarted < 3000, 'registration waited for SMTP');
@@ -308,7 +313,7 @@ test('free tracks register without payment, UTR or screenshot', async () => {
     const free = events.find((e) => e.slug === 'heritagepulse');
     assert.equal(free.baseFee, 0);
     assert.equal(free.lunchFee, 0);
-    const members = ['LEAD','M2'].map((slotRole, index) => ({
+    const members = ['LEAD','M2','M3'].map((slotRole, index) => ({
       slotRole,
       fullName: 'Free Member ' + index,
       memberRole: index === 0 ? 'Team Leader' : 'Developer',

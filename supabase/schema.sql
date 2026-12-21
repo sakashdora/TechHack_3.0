@@ -84,6 +84,7 @@ create table if not exists public.team_members (
   participant_id text not null,
   academic_level text not null default 'MCA',
   college_override text,
+  participant_profile jsonb not null default '{}'::jsonb,
   wants_lunch boolean not null default false,
   diet_type text not null default 'NONE' check (diet_type in ('VEG', 'NON_VEG', 'NONE')),
   created_at timestamptz not null default now()

@@ -15,20 +15,12 @@ export const DETAIL_FIELDS = [
   { key: 'category', label: 'Project category', options: ['Web application', 'Mobile application', 'Desktop application', 'Hardware / IoT', 'Other'], required: true },
   { key: 'description', label: 'Short project description', multiline: true, max: 2000, required: true },
   { key: 'techStack', label: 'Planned technology stack', max: 300, required: true },
-  { key: 'gender', label: 'Team leader’s gender', options: ['Male', 'Female', 'Other', 'Prefer not to say'], required: true },
-  { key: 'department', label: 'Course / branch / department', max: 120, required: true },
-  { key: 'yearSemester', label: 'Year / semester', max: 60, required: true },
-  { key: 'city', label: 'City', max: 80, required: true },
-  { key: 'state', label: 'State / union territory', max: 80, required: true },
-  { key: 'tshirtSize', label: 'Team leader’s T-shirt size', options: ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'], required: true },
-  { key: 'profileUrl', label: 'GitHub / portfolio / LinkedIn URL', max: 500, required: false },
 ] as const;
 
 export type DetailKey = typeof DETAIL_FIELDS[number]['key'];
 export type RegistrationDetails = Record<DetailKey, string> & { rulesVersion: string; acceptedAt?: string };
 export const emptyRegistrationDetails = (): RegistrationDetails => ({
-  experience: '', category: '', description: '', techStack: '', gender: '', department: '',
-  yearSemester: '', city: '', state: '', tshirtSize: '', profileUrl: '', rulesVersion: '',
+  experience: '', category: '', description: '', techStack: '', rulesVersion: '',
 });
 
 export function validateRegistrationDetails(value: unknown, requireAcceptance = false): Record<string, string> {
@@ -42,12 +34,6 @@ export function validateRegistrationDetails(value: unknown, requireAcceptance = 
     if (field.required && !text) errors[field.key] = 'This field is required.';
     else if ('options' in field && !(field.options as readonly string[]).includes(text)) errors[field.key] = 'Select an available option.';
     else if ('max' in field && text.length > field.max) errors[field.key] = `Use ${field.max} characters or fewer.`;
-  }
-  if (typeof data.profileUrl === 'string' && data.profileUrl.trim()) {
-    try {
-      const url = new URL(data.profileUrl.trim());
-      if (!['https:', 'http:'].includes(url.protocol) || !url.hostname.includes('.')) throw new Error();
-    } catch { errors.profileUrl = 'Enter a complete http or https URL.'; }
   }
   if (requireAcceptance && data.rulesVersion !== RULES_VERSION) errors.rulesVersion = 'The team leader must acknowledge the current rules.';
   return errors;

@@ -23,7 +23,7 @@ export function RegistrationDetailsFields({ value, onChange, errors, fields, tit
           <label htmlFor={id}>{field.label}{field.required ? ' *' : ' (optional)'}</label>
           {'options' in field ? <select {...props}><option value="">Select an option</option>{field.options.map(option => <option key={option}>{option}</option>)}</select>
             : 'multiline' in field ? <textarea {...props} rows={4} maxLength={field.max} />
-            : <input {...props} type={field.key === 'profileUrl' ? 'url' : 'text'} maxLength={field.max} />}
+            : <input {...props} type="text" maxLength={field.max} />}
           {errors[field.key] && <p id={`${id}-error`} role="alert" className="text-red-600">{errors[field.key]}</p>}
         </div>;
       })}

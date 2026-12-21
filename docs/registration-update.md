@@ -22,3 +22,13 @@ This workspace update does not apply changes to a hosted database or deploy the 
 ## Verification
 
 The automated suite covers field validation, invalid URLs and options, persistence through the registration API, rules-version rejection, and existing registration workflows. Browser checks use synthetic participants and isolated local storage with email delivery disabled. Desktop and mobile captures are under `output/playwright/`.
+
+## Participant details update
+
+Every participant now has a contact number, WhatsApp number with a Same as contact number checkbox, email, gender, course/branch, year/semester, state, city, T-shirt size and optional profile URL. The leader contact step seeds the leader card, and edits in that card update the team contact.
+
+Apply `supabase/migrations/20261220_participant_profiles.sql` before deploying this update. Each member’s profile is stored in `team_members.participant_profile`. Earlier records remain readable. Participant profiles are included in organiser views and exports.
+
+The academic options are MCA, B.Tech / B.E., BCA and Others. Colleges use explicit selection, with a separate custom-name input under Other. Locations use the documented India dataset in `src/data/indiaLocations.NOTICE.md`, including a custom-town fallback.
+
+Participant validation now displays a summary and focuses the first invalid field. New submissions cannot bypass required member details.

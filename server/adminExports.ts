@@ -1,3 +1,4 @@
+import { PROFILE_COLUMNS } from '../src/lib/participantProfile.js';
 import { DETAIL_FIELDS } from '../src/lib/registrationDetails.js';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
@@ -41,6 +42,7 @@ export async function exportAdminWorkbook(bundles: Bundles): Promise<Buffer> {
     'Diet',
     'College',
     'Program / level',
+    ...PROFILE_COLUMNS.map(([, label]) => label),
   ]);
   for (const { registration: r, event, members, proofs } of bundles) {
     teams.addRow([
@@ -75,6 +77,7 @@ export async function exportAdminWorkbook(bundles: Bundles): Promise<Buffer> {
         m.dietType,
         m.collegeOverride || '',
         m.academicLevel,
+        ...PROFILE_COLUMNS.map(([key]) => m.profile?.[key] || ''),
       ]);
     }
   }
@@ -126,7 +129,7 @@ export function exportAdminPdf(bundles: Bundles): Promise<Buffer> {
         const collegeAndCourse = [m.collegeOverride, m.academicLevel].filter(Boolean).join(' | ');
         doc
           .text(
-            `${m.slotRole}: ${m.fullName}\nRole: ${m.memberRole} | Student ID: ${m.participantId}\n${collegeAndCourse}\nLunch: ${m.wantsLunch ? m.dietType : 'No'}`
+            `${m.slotRole}: ${m.fullName}\nRole: ${m.memberRole} | Student ID: ${m.participantId}\n${collegeAndCourse}\n${PROFILE_COLUMNS.map(([key, label]) => label + ': ' + (m.profile?.[key] || '')).join(' | ')}\nLunch: ${m.wantsLunch ? m.dietType : 'No'}`
           )
           .moveDown();
       }

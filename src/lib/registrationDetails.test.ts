@@ -11,16 +11,13 @@ test('registration details validate required fields and explicit rules acknowled
   assert.ok(validateRegistrationDetails(undefined).details);
   assert.ok(validateRegistrationDetails({ ...complete(), description: ' ' }).description);
   assert.ok(validateRegistrationDetails({ ...complete(), experience: 'Maybe' }).experience);
-  assert.ok(validateRegistrationDetails({ ...complete(), tshirtSize: 'invalid' }).tshirtSize);
   assert.ok(validateRegistrationDetails({ ...complete(), rulesVersion: '' }, true).rulesVersion);
   assert.ok(validateRegistrationDetails({ ...complete(), rulesVersion: 'old' }, true).rulesVersion);
 });
 
-test('profile URLs, text limits and malformed values are rejected without throwing', () => {
-  assert.ok(validateRegistrationDetails({ ...complete(), profileUrl: 'javascript:alert(1)' }).profileUrl);
-  assert.deepEqual(validateRegistrationDetails({ ...complete(), profileUrl: 'https://github.com/example' }), {});
+test('text limits and malformed values are rejected without throwing', () => {
   assert.ok(validateRegistrationDetails({ ...complete(), description: 'x'.repeat(2001) }).description);
-  assert.ok(validateRegistrationDetails({ ...complete(), city: 123 }).city);
+  assert.ok(validateRegistrationDetails({ ...complete(), techStack: 123 }).techStack);
   assert.ok(validateRegistrationDetails([]).details);
-  assert.equal(normalizeRegistrationDetails({ ...complete(), city: '  Bhubaneswar  ' }).city, 'Bhubaneswar');
+  assert.equal(normalizeRegistrationDetails({ ...complete(), techStack: '  React  ' }).techStack, 'React');
 });

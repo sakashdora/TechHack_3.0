@@ -91,7 +91,7 @@ test('CSV export neutralizes spreadsheet formulas', () => {
   assert.equal(escapeCsvCell('Team Heritage'), 'Team Heritage');
 });
 
-test('roster validation enforces 2-5 members and rejects duplicated roles or student IDs', () => {
+test('roster validation enforces 3-5 members and rejects duplicated roles or student IDs', () => {
   const input = {
     eventSlug: 'genbridge',
     teamName: 'Virasat Builders',
@@ -101,7 +101,7 @@ test('roster validation enforces 2-5 members and rejects duplicated roles or stu
     eligibilityConfirmed: true,
     rulesConfirmed: true,
     consentConfirmed: true,
-    members: makeMembers(Array.from({ length: 2 }, () => ({ lunch: false, diet: 'NONE' as const }))),
+    members: makeMembers(Array.from({ length: 3 }, () => ({ lunch: false, diet: 'NONE' as const }))),
   };
   assert.equal(validateTeamSubmission(input).valid, true);
 
@@ -121,6 +121,7 @@ test('roster validation enforces 2-5 members and rejects duplicated roles or stu
   assert.equal(dupRes.valid, false);
   assert.ok(dupRes.errors.member_M3_participantId);
 
+  assert.equal(validateTeamSubmission({ ...input, members: input.members.slice(0, 2) }).valid, false);
   assert.equal(validateTeamSubmission({ ...input, members: [input.members[0]] }).valid, false);
   assert.equal(validateTeamSubmission({ ...input, members: [null] as unknown as MemberInput[] }).valid, false);
 });

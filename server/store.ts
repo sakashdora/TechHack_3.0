@@ -1,3 +1,4 @@
+import { normalizeParticipantProfile, validateParticipantProfiles, type ParticipantProfile } from '../src/lib/participantProfile.js';
 import { normalizeRegistrationDetails, validateRegistrationDetails, type RegistrationDetails } from '../src/lib/registrationDetails.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -214,7 +215,22 @@ function readLocalStore(): LocalStoreData {
     fs.writeFileSync(STORE_FILE, JSON.stringify(initial, null, 2));
     return initial;
   }
-  return JSON.parse(fs.readFileSync(STORE_FILE, 'utf-8')) as LocalStoreData;
+  const parsed = JSON.parse(fs.readFileSync(STORE_FILE, 'utf-8')) as LocalStoreData;
+  let updated = false;
+  for (const event of parsed.events) {
+    const template = DEFAULT_EVENTS.find((d) => d.slug === event.slug);
+    if (!template || !event.rulesJson) continue;
+    if (event.rulesJson.teamSizeLabel?.includes('2 to 5')) {
+      event.rulesJson.teamSizeLabel = template.rulesJson.teamSizeLabel;
+      updated = true;
+    }
+    if (event.rulesJson.eligibilitySummary?.includes('2 to 5')) {
+      event.rulesJson.eligibilitySummary = template.rulesJson.eligibilitySummary;
+      updated = true;
+    }
+  }
+  if (updated) fs.writeFileSync(STORE_FILE, JSON.stringify(parsed, null, 2));
+  return parsed;
 }
 
 function writeLocalStore(data: LocalStoreData) {
@@ -340,6 +356,7 @@ function mapSupabaseMember(row: Record<string, unknown>): StoredTeamMember {
     participantId: originalParticipantId(String(row.participant_id)),
     academicLevel: String(row.academic_level || 'MCA'),
     collegeOverride: row.college_override ? String(row.college_override) : undefined,
+    profile: row.participant_profile as ParticipantProfile | undefined,
     wantsLunch: Boolean(row.wants_lunch),
     dietType: row.diet_type as MemberInput['dietType'],
   };
@@ -530,6 +547,10 @@ export async function createRegistrationWithProof(input: {
     consentConfirmed: input.consentConfirmed,
   });
 
+  if (Array.isArray(input.members) && input.members.some(member => member.profile !== undefined)) {
+    Object.assign(validation.errors, validateParticipantProfiles(input.members));
+    validation.valid = Object.keys(validation.errors).length === 0;
+  }
   if (!validation.valid) {
     throw new ClientInputError(Object.values(validation.errors)[0] || 'Invalid team registration details.');
   }
@@ -561,6 +582,7 @@ export async function createRegistrationWithProof(input: {
           ? otherAcademicLevel?.trim() ?? ''
           : member.academicLevel.trim(),
       collegeOverride: member.collegeOverride?.trim(),
+      profile: member.profile ? normalizeParticipantProfile(member.profile) : undefined,
     }))
   );
   const fees = calculateRegistrationFee(activeMembers, event.baseFee, event.lunchFee);
@@ -821,6 +843,7 @@ export async function createRegistrationWithProof(input: {
     participant_id: m.participantId.trim(),
     academic_level: m.academicLevel,
     college_override: m.collegeOverride || null,
+    participant_profile: m.profile ?? {},
     wants_lunch: m.wantsLunch,
     diet_type: m.wantsLunch ? m.dietType : 'NONE',
   }));
@@ -1829,8 +1852,8 @@ export async function createExtensibleEvent(input: {
     isOpen: true,
     rulesJson: {
       codePrefix: `${prefix}26`,
-      teamSizeLabel: '2 to 5 Members (Member 1 = Team Leader)',
-      eligibilitySummary: '2 to 5 team members. Valid College/Institution ID mandatory at check-in.',
+      teamSizeLabel: '3 to 5 Members (Member 1 = Team Leader)',
+      eligibilitySummary: '3 to 5 team members. Valid College/Institution ID mandatory at check-in.',
       innovationFocus: String(input.subtitle ?? '').trim() || 'Open innovation hackathon track.',
       problemBackground: String(input.subtitle ?? '').trim() || 'Details shared by the organizing committee.',
       challengeSummary: String(input.subtitle ?? '').trim() || 'Design and demo a working prototype.',

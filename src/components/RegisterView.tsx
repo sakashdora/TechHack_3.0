@@ -1,7 +1,8 @@
 import { DETAIL_FIELDS, RULES_VERSION, emptyRegistrationDetails, validateRegistrationDetails } from '../lib/registrationDetails';
+import { emptyParticipantProfile, validateParticipantProfiles } from '../lib/participantProfile';
 import { RegistrationDetailsFields } from './RegistrationDetailsFields';
 import { RegistrationRules, RegistrationRulesDialog } from './RegistrationRules';
-import wheelArt from '../assets/finale-wheel-real.jpg';
+import hackathonTeamArt from '../assets/hackathon-team-real.jpg';
 import { ArrowLeft, ArrowRight, Check, Copy, Plus, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { hasRegistrationCapacityLimit, type CampusEvent } from '../lib/defaultEvents';
@@ -48,10 +49,11 @@ function emptyMember(slotRole: TeamRole): MemberInput {
     collegeOverride: '',
     wantsLunch: false,
     dietType: 'NONE',
+    profile: emptyParticipantProfile(),
   };
 }
 
-const DEFAULT_ROSTER: MemberInput[] = [emptyMember('LEAD'), emptyMember('M2')];
+const DEFAULT_ROSTER: MemberInput[] = [emptyMember('LEAD'), emptyMember('M2'), emptyMember('M3')];
 
 const ROLE_LABELS: Record<TeamRole, string> = {
   LEAD: 'Member 1 · Team Leader',
@@ -63,7 +65,7 @@ const ROLE_LABELS: Record<TeamRole, string> = {
 
 const REGISTRATION_STEPS = ['Event information', 'Team', 'Participants', 'Project idea', 'Review', 'Confirmation'] as const;
 const PROJECT_FIELDS = ['category', 'description', 'techStack'] as const;
-const PROFILE_FIELDS = ['gender', 'department', 'yearSemester', 'city', 'state', 'tshirtSize', 'profileUrl'] as const;
+
 
 const inputClass =
   'mt-1.5 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900';
@@ -79,18 +81,40 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   const [leaderEmail, setLeaderEmail] = useState(savedDraft?.leaderEmail ?? '');
   const [members, setMembers] = useState<MemberInput[]>(() => {
     if (!savedDraft?.members?.length) return DEFAULT_ROSTER;
-    return savedDraft.members.map((m) => ({
+    const restored: MemberInput[] = savedDraft.members.map((m) => ({
       ...emptyMember(m.slotRole),
       ...m,
+      profile: {
+        ...emptyParticipantProfile(),
+        ...m.profile,
+        ...(m.slotRole === 'LEAD'
+          ? {
+              contactPhone: m.profile?.contactPhone || savedDraft.leaderPhone || '',
+              whatsappPhone:
+                m.profile?.whatsappSame === false
+                  ? m.profile?.whatsappPhone || ''
+                  : m.profile?.contactPhone || savedDraft.leaderPhone || '',
+              email: m.profile?.email || savedDraft.leaderEmail || '',
+            }
+          : {}),
+      },
       collegeOverride: m.collegeOverride || (m.slotRole === 'LEAD' ? savedDraft.collegeName : ''),
     }));
+    for (const requiredRole of ['LEAD', 'M2', 'M3'] as const) {
+      if (!restored.some((m) => m.slotRole === requiredRole)) restored.push(emptyMember(requiredRole));
+    }
+    return restored;
   });
 
   const leader = members.find((m) => m.slotRole === 'LEAD');
   const leaderName = leader?.fullName ?? '';
   const collegeName = leader?.collegeOverride ?? '';
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(() => sameTrackDraft?.step ?? 1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(() => {
+    if (!sameTrackDraft) return 1;
+    if (sameTrackDraft.step >= 5 && (!projectTitle.trim() || Object.keys(validateRegistrationDetails(details)).length)) return 4;
+    return sameTrackDraft.step;
+  });
 
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
@@ -134,19 +158,22 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
 
   const rosterErrors =
     step === 3
-      ? validateTeamSubmission({
-          eventSlug: event.slug,
-          teamName,
-          projectTitle,
-          details,
-          collegeName,
-          leaderPhone,
-          leaderEmail,
-          members,
-          eligibilityConfirmed: true,
-          rulesConfirmed: true,
-          consentConfirmed: true,
-        }).errors
+      ? {
+          ...validateTeamSubmission({
+            eventSlug: event.slug,
+            teamName,
+            projectTitle,
+            details,
+            collegeName,
+            leaderPhone,
+            leaderEmail,
+            members,
+            eligibilityConfirmed: true,
+            rulesConfirmed: true,
+            consentConfirmed: true,
+          }).errors,
+          ...validateParticipantProfiles(members),
+        }
       : {};
   const rosterErrorKeys = Object.keys(rosterErrors);
   const readyRoles = new Set(
@@ -297,7 +324,33 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     };
   }, [step, event.slug, hasHardCapacity, paymentReady, onRefreshEvents]);
 
+  function updateLeaderPhone(raw: string) {
+    const cleaned = cleanPhoneInput(raw);
+    setLeaderPhone(cleaned);
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (m.slotRole !== 'LEAD') return m;
+        const p = { ...emptyParticipantProfile(), ...m.profile, contactPhone: cleaned };
+        if (p.whatsappSame) p.whatsappPhone = cleaned;
+        return { ...m, profile: p };
+      })
+    );
+  }
+
+  function updateLeaderEmail(raw: string) {
+    setLeaderEmail(raw);
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.slotRole === 'LEAD'
+          ? { ...m, profile: { ...emptyParticipantProfile(), ...m.profile, email: raw } }
+          : m
+      )
+    );
+  }
+
   function updateMember(role: TeamRole, patch: Partial<MemberInput>) {
+    if (role === 'LEAD' && patch.profile) { setLeaderPhone(patch.profile.contactPhone); setLeaderEmail(patch.profile.email); }
+
     setMembers((prev) =>
       prev.map((m) => {
         if (m.slotRole !== role) return m;
@@ -310,6 +363,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     setFieldErrors((errors) => {
       const updatedFields = Object.keys(patch).map((field) => `member_${role}_${field}`);
       if ('wantsLunch' in patch) updatedFields.push(`member_${role}_dietType`);
+      if (patch.profile) updatedFields.push(...Object.keys(patch.profile).map(field => `member_${role}_${field}`));
       if (role === 'LEAD' && 'collegeOverride' in patch) updatedFields.push('collegeName');
       if (!updatedFields.some((field) => field in errors)) return errors;
       return Object.fromEntries(Object.entries(errors).filter(([field]) => !updatedFields.includes(field)));
@@ -329,7 +383,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   }
 
   function removeMember(role: TeamRole) {
-    if (role === 'LEAD' || role === 'M2') return;
+    if (role === 'LEAD' || role === 'M2' || role === 'M3') return;
     const member = members.find(m => m.slotRole === role);
     if (member && (member.fullName || member.participantId || member.memberRole) && !window.confirm('Remove this member and their entered details?')) return;
     setMembers((prev) => prev.filter((m) => m.slotRole !== role));
@@ -350,6 +404,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
       members: [
         { ...emptyMember('LEAD'), fullName: leaderName, memberRole: 'Leader', participantId: 'L1', academicLevel: 'MCA', collegeOverride: collegeName },
         { ...emptyMember('M2'), fullName: 'Placeholder', memberRole: 'Dev', participantId: 'M2', academicLevel: 'MCA', collegeOverride: collegeName || 'Placeholder' },
+        { ...emptyMember('M3'), fullName: 'Placeholder 3', memberRole: 'Dev', participantId: 'M3', academicLevel: 'MCA', collegeOverride: collegeName || 'Placeholder' },
       ],
       eligibilityConfirmed: true,
       rulesConfirmed: true,
@@ -368,12 +423,30 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   }
 
   function goToProject() {
-    const check = validateTeamSubmission({ eventSlug: event.slug, teamName, collegeName, leaderPhone, leaderEmail, members,
-      eligibilityConfirmed: true, rulesConfirmed: true, consentConfirmed: true });
-    const profileErrors = validateRegistrationDetails(details);
-    for (const key of PROFILE_FIELDS) if (profileErrors[key]) check.errors[key] = profileErrors[key];
-    setFieldErrors(check.errors);
-    if (!Object.keys(check.errors).length) setStep(4);
+    const check = validateTeamSubmission({
+      eventSlug: event.slug,
+      teamName,
+      collegeName,
+      leaderPhone,
+      leaderEmail,
+      members,
+      eligibilityConfirmed: true,
+      rulesConfirmed: true,
+      consentConfirmed: true,
+    });
+    const errors = { ...check.errors, ...validateParticipantProfiles(members) };
+    setFieldErrors(errors);
+    if (!Object.keys(errors).length) {
+      setStep(4);
+      return;
+    }
+    requestAnimationFrame(() => {
+      const target =
+        document.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+        document.querySelector<HTMLElement>('.reg-validation-summary');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target?.focus({ preventScroll: true });
+    });
   }
 
   function goToReview() {
@@ -404,7 +477,13 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     const extraErrors = validateRegistrationDetails(details, true);
     const finalCheck = validateTeamSubmission({ eventSlug: event.slug, teamName, projectTitle, collegeName, leaderPhone, leaderEmail, members,
       eligibilityConfirmed, rulesConfirmed, consentConfirmed });
-    if (!finalCheck.valid) { setFieldErrors(finalCheck.errors); setSubmitError(Object.values(finalCheck.errors)[0]); return; }
+    const profileErrors = validateParticipantProfiles(members);
+    if (!finalCheck.valid || Object.keys(profileErrors).length) {
+      const combined = { ...finalCheck.errors, ...profileErrors };
+      setFieldErrors(combined);
+      setSubmitError(Object.values(combined)[0]);
+      return;
+    }
     if (!rulesConfirmed || Object.keys(extraErrors).length || !projectTitle.trim()) {
       setSubmitError('Complete your details and ask the team leader to acknowledge the rules before submitting.');
       return;
@@ -519,7 +598,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
             <span>Srusti TechHack 3.0</span>
             <span className="reg-eyebrow-odia" lang="or">ବିରାସତ</span>
           </p>
-          <h1>{step === 6 ? 'Registration confirmed.' : 'Register your team'}</h1>
+          <h1>{step === 6 ? 'Registration received.' : 'Register your team'}</h1>
           <p>{event.title}</p>
           <ol aria-label="Registration steps" className="reg-steps" style={{ ['--progress' as string]: (step - 1) / 5 }}>
             {stepLabels.map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined} className={step === index + 1 ? 'is-active' : step > index + 1 ? 'is-done' : ''}>
@@ -557,7 +636,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
             aria-label="Your registration"
           >
             <figure className="reg-art" aria-hidden="true">
-              <img src={wheelArt} alt="" />
+              <img src={hackathonTeamArt} alt="" />
               <figcaption>{event.trackTitle}</figcaption>
             </figure>
             {isFree ? (
@@ -640,7 +719,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   </select>
                 </div>
 
-              <dl className="reg-event-facts"><div><dt>Date</dt><dd>{event.eventDateLabel}</dd></div><div><dt>Venue</dt><dd>{event.venueLabel}</dd></div><div><dt>Team size</dt><dd>2–5 participants, including the leader</dd></div><div><dt>Registration closes</dt><dd>{event.registrationDeadline}</dd></div></dl>
+              <dl className="reg-event-facts"><div><dt>Date</dt><dd>{event.eventDateLabel}</dd></div><div><dt>Venue</dt><dd>{event.venueLabel}</dd></div><div><dt>Team size</dt><dd>3–5 participants, including the leader</dd></div><div><dt>Registration closes</dt><dd>{event.registrationDeadline}</dd></div></dl>
               <p className="reg-event-note">{event.rulesJson.eligibilitySummary}</p>
               <details className="reg-event-info"><summary>Event schedule &amp; prizes</summary><ol>{event.rulesJson.stages.map(stage => <li key={stage.stageNumber}><strong>{stage.name}</strong><p>{stage.formatAndTeams} · {stage.advancement}</p></li>)}</ol><ul>{event.prizeBreakdown.map(prize => <li key={prize.position}>{prize.position} · ₹{prize.cashPrize.toLocaleString('en-IN')} · {prize.award}</li>)}</ul></details>
               <div className="reg-actions"><span>Your progress is saved on this device.</span><button type="button" className="reg-next" onClick={() => setStep(2)}>Continue to Team <ArrowRight size={16} aria-hidden="true" /></button></div>
@@ -740,7 +819,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
 
                   <div>
                     <label htmlFor="reg-phone" className="block text-xs font-medium text-slate-700">
-                      Mobile / WhatsApp Number (10 digits) *
+                      Team leader’s contact number (10 digits) *
                     </label>
                     <input
                       id="reg-phone"
@@ -748,7 +827,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                       inputMode="numeric"
                       autoComplete="tel-national"
                       value={leaderPhone}
-                      onChange={(e) => setLeaderPhone(cleanPhoneInput(e.target.value))}
+                      onChange={(e) => updateLeaderPhone(e.target.value)}
                       aria-describedby="reg-phone-hint"
                       aria-invalid={phoneState.tone === 'error'}
                       placeholder="9876543210"
@@ -768,7 +847,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                       id="reg-email"
                       type="email"
                       value={leaderEmail}
-                      onChange={(e) => setLeaderEmail(e.target.value)}
+                      onChange={(e) => updateLeaderEmail(e.target.value)}
                       placeholder="leader@college.edu.in"
                       className={inputClass}
                     />
@@ -779,7 +858,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
 
               <div className="reg-extra mt-6"><label htmlFor="reg-team-size">Number of team members, including the leader *</label>
                 <select id="reg-team-size" value={members.length} onChange={e => changeTeamSize(Number(e.target.value))}>
-                  {[2, 3, 4, 5].map(count => <option key={count} value={count}>{count} members</option>)}
+                  {[3, 4, 5].map(count => <option key={count} value={count}>{count} members</option>)}
                 </select><p>Include the team leader in this count.</p>
               </div>
               <RegistrationDetailsFields value={details} onChange={setDetails} errors={fieldErrors} fields={['experience']} title="Your experience" description="First-time teams are welcome." />
@@ -809,8 +888,8 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   <h2 ref={stepHeading} tabIndex={-1}>Meet the participants</h2>
                   <p className="mt-1 text-xs text-slate-600">
                     {isFree
-                      ? 'Enter 2 to 5 members. Lunch is optional and free.'
-                      : `Enter 2 to 5 members. Any meals selected add ₹${event.lunchFee} once per team.`}
+                      ? 'Enter 3 to 5 members. Lunch is optional and free.'
+                      : `Enter 3 to 5 members. Any meals selected add ₹${event.lunchFee} once per team.`}
                   </p>
                 </div>
                 <span className="reg-ready-pill" role="status">
@@ -824,7 +903,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   member={member}
                   label={ROLE_LABELS[member.slotRole]}
                   complete={readyRoles.has(member.slotRole)}
-                  removable={member.slotRole !== 'LEAD' && member.slotRole !== 'M2'}
+                  removable={member.slotRole !== 'LEAD' && member.slotRole !== 'M2' && member.slotRole !== 'M3'}
                   errors={fieldErrors}
                   leaderCollege={collegeName}
                   onChange={(patch) => updateMember(member.slotRole, patch)}
@@ -848,7 +927,24 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                 </div>
               )}
 
-              <section className="rounded-xl border border-slate-200 bg-white p-5"><RegistrationDetailsFields value={details} onChange={setDetails} errors={fieldErrors} fields={PROFILE_FIELDS} title="A few more details about the leader" description="These details help the organisers prepare for your team’s arrival." /></section>
+              {Object.keys(fieldErrors).length > 0 && (
+                <div role="alert" tabIndex={-1} className="reg-validation-summary">
+                  <strong>A few participant details still need attention.</strong>
+                  <ul>
+                    {Object.entries(fieldErrors).map(([key, message]) => (
+                      <li key={key}>
+                        {key.startsWith('member_') ? `${ROLE_LABELS[key.split('_')[1] as TeamRole] || 'Participant'} — ` : ''}
+                        {message}
+                      </li>
+                    ))}
+                  </ul>
+                  {['teamName', 'collegeName', 'leaderPhone', 'leaderEmail'].some((k) => k in fieldErrors) && (
+                    <button type="button" onClick={() => setStep(2)} className="mt-2 text-xs font-bold underline">
+                      Return to Step 2 (Team details) to fix team info
+                    </button>
+                  )}
+                </div>
+              )}
               <div className="reg-actions">
                 <button type="button" className="reg-back" onClick={() => setStep(2)}>
                   Back to Team
@@ -889,11 +985,16 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
               <div className="reg-project-review"><p className="reg-eyebrow">Project idea</p><h3>{projectTitle}</h3><p>{details.description}</p><dl><div><dt>Category</dt><dd>{details.category}</dd></div><div><dt>Technology</dt><dd>{details.techStack}</dd></div></dl>
                 <button type="button" className="reg-edit-link" onClick={() => setStep(4)}>Edit project idea</button>
               </div>
-              <details className="reg-event-info mt-5"><summary>Team leader’s profile</summary><dl className="reg-review">{DETAIL_FIELDS.filter(field => PROFILE_FIELDS.some(key => key === field.key)).map(field => <div key={field.key}><dt>{field.label}</dt><dd>{details[field.key] || 'Not provided'}</dd></div>)}</dl></details>
+
               <h3 className="mt-5 font-semibold text-slate-900">Participants</h3>
               <ul className="reg-review-members">{members.map(member => <li key={member.slotRole}>
                 <strong>{member.fullName} · {member.memberRole}</strong>
                 <p>{member.participantId} · {member.collegeOverride} · {member.academicLevel === 'Others' ? member.otherAcademicLevel : member.academicLevel}</p>
+                {member.profile && (
+                  <p>
+                    {member.profile.contactPhone} (WhatsApp: {member.profile.whatsappPhone}) · {member.profile.email} · {member.profile.gender} · {member.profile.department} ({member.profile.yearSemester}) · {member.profile.city}, {member.profile.state} · T-shirt: {member.profile.tshirtSize}
+                  </p>
+                )}
                 <p>{member.wantsLunch ? `Meal requested · ${member.dietType === 'VEG' ? 'Vegetarian' : 'Non-vegetarian'}` : 'No meal requested'}</p>
               </li>)}</ul>
               <button type="button" className="reg-edit-link" onClick={() => setStep(3)}>Edit participants</button>

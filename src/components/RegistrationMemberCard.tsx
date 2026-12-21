@@ -1,3 +1,5 @@
+import { ParticipantProfileFields } from './ParticipantProfileFields';
+import { ACADEMIC_PROGRAMS } from '../lib/participantProfile';
 import { Check, Trash2, Utensils } from 'lucide-react';
 import { CollegePicker } from './CollegePicker';
 import {
@@ -138,13 +140,7 @@ export function RegistrationMemberCard({
             <option value="" disabled>
               Select academic program
             </option>
-            <option value="MCA">MCA</option>
-            <option value="MBA">MBA</option>
-            <option value="B.Tech / B.E.">B.Tech / B.E.</option>
-            <option value="BCA / B.Sc">BCA / B.Sc</option>
-            <option value="M.Sc">M.Sc</option>
-            <option value="11th / 12th">11th / 12th</option>
-            <option value={OTHER_ACADEMIC_LEVEL}>Others</option>
+            {ACADEMIC_PROGRAMS.map(program => <option key={program} value={program}>{program}</option>)}
           </select>
           {levelError && <p className="mt-1 text-xs text-red-600">{levelError}</p>}
         </div>
@@ -198,6 +194,13 @@ export function RegistrationMemberCard({
           )}
         </div>
       </div>
+
+      <ParticipantProfileFields
+        value={member.profile}
+        prefix={prefix}
+        errors={errors}
+        onChange={(profile) => onChange({ profile })}
+      />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
         <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-slate-700">

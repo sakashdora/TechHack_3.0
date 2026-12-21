@@ -34,6 +34,7 @@ import { GenBridgeDemo } from './home/GenBridgeDemo';
 import { HeritagePulseDemo } from './home/HeritagePulseDemo';
 import { KonarkWheel } from './home/KonarkWheel';
 import { HeroWheel } from './home/HeroWheel';
+import { HeroCountdown } from './home/HeroCountdown';
 import { Loader } from './home/Loader';
 import heroLingarajReal from '../assets/hero-lingaraj-real.jpg';
 import finaleWheelReal from '../assets/finale-wheel-real.jpg';
@@ -204,8 +205,8 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       icon: UsersRound,
       title: 'Register your team',
       text: free
-        ? '2–5 members — team leader and member 2 are required. Registration is free, and so is the optional lunch.'
-        : `2–5 members — team leader and member 2 are required. ₹${fee} per team, with an optional ₹${lunch} lunch add-on.`,
+        ? '3–5 members — team leader plus members 2 and 3 are required. Registration is free, and so is the optional lunch.'
+        : `3–5 members — team leader plus members 2 and 3 are required. ₹${fee} per team, with an optional ₹${lunch} lunch add-on.`,
       action: { label: 'Choose a track', href: '#tracks' },
     },
     free
@@ -227,7 +228,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
     {
       q: 'Who can take part?',
       a: primary?.rulesJson.eligibilitySummary ||
-        'Teams of 2 to 5 members. A valid college or institution ID card is mandatory at campus check-in.',
+        'Teams of 3 to 5 members. A valid college or institution ID card is mandatory at campus check-in.',
     },
     {
       q: 'How much does it cost?',
@@ -279,11 +280,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
 
           <div className="hero-copy">
             <div className="hero-kicker">
-              <p className="hero-kicker-meta">
-                <span>IT Hackathon</span>
-                <span className="dot" aria-hidden="true" />
-                <span>Srusti TechHack 3.0</span>
-              </p>
               <p className="hero-kicker-odia" lang="or" title="Virasat Hack">
                 <span className="hero-kicker-rule" aria-hidden="true" />
                 <span>ବିରାସତ</span>
@@ -302,15 +298,11 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                 ))}
               </span>
             </h1>
-            <p className="hero-sub">
-              A two-track hackathon for student teams. Build AI that keeps Odisha’s living knowledge and heritage
-              sites from disappearing, then demo it live to the jury.
-            </p>
+            <HeroCountdown />
             <ul className="hero-chips" aria-label="Hackathon at a glance">
               <li>{free ? 'Free registration' : `₹${fee} per team`}</li>
-              <li>Teams of 2–5</li>
+              <li>Teams of 3–5</li>
               <li>₹{totals.prize.toLocaleString('en-IN')} in prizes</li>
-              <li>5–7 min live demo</li>
             </ul>
             <div className="hero-ctas">
               <a href="#tracks" className="btn btn--primary">

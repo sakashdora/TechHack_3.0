@@ -68,7 +68,7 @@ const SHARED_CONSENT_NOTE =
   'Teams should use sample data for their repository. Real community recordings and site data should be used only with the consent of the people and authorities concerned.';
 
 const SHARED_ELIGIBILITY =
-  '2 to 5 team members (Team Leader + Member 2 required, up to 3 additional members). Valid College/Institution ID card mandatory at campus check-in.';
+  '3 to 5 team members (Team Leader + 2 members required, up to 2 additional members). Valid College/Institution ID card mandatory at campus check-in.';
 
 export const DEFAULT_EVENTS: CampusEvent[] = [
   {
@@ -96,7 +96,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     isOpen: true,
     rulesJson: {
       codePrefix: 'THGB',
-      teamSizeLabel: '2 to 5 Members (Member 1 = Team Leader)',
+      teamSizeLabel: '3 to 5 Members (Member 1 = Team Leader)',
       eligibilitySummary: SHARED_ELIGIBILITY,
       innovationFocus: 'A living, multilingual knowledge repository rather than a static digital archive.',
       problemBackground:
@@ -193,7 +193,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     isOpen: true,
     rulesJson: {
       codePrefix: 'THHP',
-      teamSizeLabel: '2 to 5 Members (Member 1 = Team Leader)',
+      teamSizeLabel: '3 to 5 Members (Member 1 = Team Leader)',
       eligibilitySummary: SHARED_ELIGIBILITY,
       innovationFocus: 'AI-driven heritage risk assessment and preservation planning.',
       problemBackground:

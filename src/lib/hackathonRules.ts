@@ -1,10 +1,11 @@
+import type { ParticipantProfile } from './participantProfile.js';
 import type { RegistrationDetails } from './registrationDetails.js';
 export type DietType = 'VEG' | 'NON_VEG' | 'NONE';
 
 export type TeamRole = 'LEAD' | 'M2' | 'M3' | 'M4' | 'M5';
 
 export const TEAM_ROLES: readonly TeamRole[] = ['LEAD', 'M2', 'M3', 'M4', 'M5'];
-export const REQUIRED_TEAM_ROLES: readonly TeamRole[] = ['LEAD', 'M2'];
+export const REQUIRED_TEAM_ROLES: readonly TeamRole[] = ['LEAD', 'M2', 'M3'];
 
 export const OTHER_ACADEMIC_LEVEL = 'Others';
 export const MAX_ACADEMIC_LEVEL_LENGTH = 80;
@@ -19,6 +20,7 @@ export type RegistrationStatus =
   | 'waitlisted';
 
 export interface MemberInput {
+  profile?: ParticipantProfile;
   slotRole: TeamRole;
   fullName: string;
   memberRole: string;
@@ -260,8 +262,8 @@ export function validateTeamSubmission(input: {
     errors.leaderEmail = 'Enter a valid Team Leader email address.';
   }
 
-  if (input.members.length < 2 || input.members.length > 5) {
-    errors.members = 'A team must have 2 to 5 members (Team Leader + at least 1 member).';
+  if (input.members.length < 3 || input.members.length > 5) {
+    errors.members = 'A team must have 3 to 5 members (Team Leader + at least 2 members).';
   }
   if (new Set(input.members.map((m) => m.slotRole)).size !== input.members.length) {
     errors.members = 'Duplicate team member slots are not allowed.';

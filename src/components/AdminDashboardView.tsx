@@ -1,3 +1,4 @@
+import { PROFILE_COLUMNS, type ParticipantProfile } from '../lib/participantProfile';
 import { DETAIL_FIELDS, type RegistrationDetails } from '../lib/registrationDetails';
 import {
   CheckCircle2,
@@ -144,6 +145,7 @@ interface AdminBundle {
     participantId: string;
     academicLevel: string;
     collegeOverride?: string;
+    profile?: ParticipantProfile;
     wantsLunch: boolean;
     dietType: string;
     attendance?: AttendanceMark | null;
@@ -765,7 +767,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
       b.members
         .map(
           (m) =>
-            `${m.slotRole}: ${m.fullName} (${[m.memberRole, m.participantId, m.collegeOverride, m.academicLevel].filter(Boolean).join(' / ')})`
+            `${m.slotRole}: ${m.fullName} (${[m.memberRole, m.participantId, m.collegeOverride, m.academicLevel].filter(Boolean).join(' / ')}) ${PROFILE_COLUMNS.map(([key,label]) => label + ': ' + (m.profile?.[key] || '')).join(' / ')}`
         )
         .join(' | '),
     ]);
@@ -1419,6 +1421,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                           )}
                           <span className="basis-full text-slate-500">
                             {[m.collegeOverride, m.academicLevel].filter(Boolean).join(' · ')}
+                            {m.profile && <dl className="mt-2 grid gap-1 text-xs">{PROFILE_COLUMNS.map(([key,label]) => <div key={key}><dt className="inline font-semibold">{label} </dt><dd className="inline">{m.profile?.[key] || 'Not provided'}</dd></div>)}</dl>}
                           </span>
                         </li>
                       ))}
@@ -1555,7 +1558,8 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       <li key={m.id}>
                         <span className="font-mono font-semibold text-slate-700">[{m.slotRole}]</span> {m.fullName} ·{' '}
                         <strong>{m.memberRole}</strong> · <span className="font-mono">{m.participantId}</span>
-                        <div className="text-slate-500">{[m.collegeOverride, m.academicLevel].filter(Boolean).join(' · ')}</div>
+                        <div className="text-slate-500">{[m.collegeOverride, m.academicLevel].filter(Boolean).join(' · ')}
+                            {m.profile && <dl className="mt-2 grid gap-1 text-xs">{PROFILE_COLUMNS.map(([key,label]) => <div key={key}><dt className="inline font-semibold">{label} </dt><dd className="inline">{m.profile?.[key] || 'Not provided'}</dd></div>)}</dl>}</div>
                       </li>
                     ))}
                   </ul>
@@ -1612,6 +1616,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                               )}
                               <div className="text-slate-500">
                                 {[m.collegeOverride, m.academicLevel].filter(Boolean).join(' · ')}
+                            {m.profile && <dl className="mt-2 grid gap-1 text-xs">{PROFILE_COLUMNS.map(([key,label]) => <div key={key}><dt className="inline font-semibold">{label} </dt><dd className="inline">{m.profile?.[key] || 'Not provided'}</dd></div>)}</dl>}
                               </div>
                             </li>
                           ))}
