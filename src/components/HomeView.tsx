@@ -17,7 +17,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ACADEMY_ADDRESS, ACADEMY_MAP_URL } from '../lib/academy';
+import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, HACKATHON_DATE_LABEL } from '../lib/academy';
 import { DEFAULT_EVENTS, EVENT_DATE_LABEL, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
 import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
 import { scrollToSection } from '../lib/smoothScroll';
@@ -31,7 +31,7 @@ import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-m
 import { commonsPage, commonsThumb, GENBRIDGE_PHOTO, HERITAGE_PHOTO, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
 import { GenBridgeDemo } from './home/GenBridgeDemo';
 import { HeritagePulseDemo } from './home/HeritagePulseDemo';
-import { HACKATHON_DATE_LABEL, HeroCountdown } from './home/HeroCountdown';
+import { HeroCountdown } from './home/HeroCountdown';
 import { KonarkWheel } from './home/KonarkWheel';
 import { Loader } from './home/Loader';
 import heroOdishaTemples from '../assets/hero-odisha-temples.webp';
@@ -300,6 +300,17 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               height={941}
               decoding="async"
             />
+          </div>
+          <div className="hero-wordmark-overlay" aria-hidden="true">
+            <div className="hero-masthead">
+              <div className="hero-partners hero-partners--spacer">
+                <div className="event-brands"><span className="hero-brand-spacer" /></div>
+                <p>Present</p>
+              </div>
+              <div className="hero-title">
+                <span className="hero-wordmark hero-wordmark--blend"><span>TechHack</span>{' '}<span>3.0</span></span>
+              </div>
+            </div>
           </div>
         </div>
 

@@ -127,22 +127,59 @@ html.is-intro { overflow: hidden; }
   min-height: 4rem;
   margin-inline: auto;
   padding: .35rem .5rem .35rem 1.05rem;
-  border: 1px solid rgb(18 14 61 / .1);
+  border: 1px solid rgb(18 14 61 / .12);
   border-radius: 999px;
-  background: rgb(255 251 244 / .8);
+  background: rgb(255 251 244 / .42);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / .88),
+    inset 0 1px 0 rgb(255 255 255 / .55),
     0 10px 28px -18px rgb(18 14 61 / .28);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   transition: background-color .3s var(--ease-out), border-color .3s var(--ease-out), box-shadow .3s var(--ease-out);
 }
 .site-nav[data-scrolled="true"] .site-nav-inner {
-  border-color: rgb(18 14 61 / .13);
-  background: rgb(255 250 241 / .94);
+  border-color: rgb(18 14 61 / .16);
+  background: rgb(255 250 241 / .68);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / .95),
+    inset 0 1px 0 rgb(255 255 255 / .75),
     0 16px 38px -20px rgb(18 14 61 / .36);
+}
+
+/* Home page: transparent dark-indigo frosted glass over the Virasat twilight hero */
+.site-nav[data-home="true"] .site-nav-inner {
+  border-color: rgb(248 239 220 / .18);
+  background: rgb(18 14 61 / .24);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .16),
+    0 12px 32px -18px rgb(0 0 0 / .65);
+}
+.site-nav[data-home="true"][data-scrolled="true"] .site-nav-inner {
+  border-color: rgb(248 239 220 / .22);
+  background: rgb(18 14 61 / .58);
+}
+.site-nav[data-home="true"] .nav-mark-logo {
+  filter: drop-shadow(0 0 10px rgb(255 250 241 / .45)) drop-shadow(0 2px 6px rgb(0 0 0 / .45));
+}
+.site-nav[data-home="true"] .site-nav-links a {
+  color: rgb(255 250 241 / .88);
+}
+.site-nav[data-home="true"] .site-nav-links a:hover {
+  color: var(--paper);
+  background: rgb(255 255 255 / .1);
+}
+.site-nav[data-home="true"] .site-nav-links a[aria-current="location"],
+.site-nav[data-home="true"] .site-nav-links a[aria-current="page"] {
+  color: var(--gold-2);
+  background: rgb(236 106 44 / .2);
+  box-shadow: inset 0 0 0 1px rgb(233 201 143 / .32);
+}
+.site-nav[data-home="true"] .nav-burger {
+  border-color: rgb(248 239 220 / .24);
+  background: rgb(255 255 255 / .1);
+  color: var(--paper);
+}
+.site-nav[data-home="true"] .nav-burger:hover {
+  background: rgb(255 255 255 / .18);
 }
 
 .nav-mark {

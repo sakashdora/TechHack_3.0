@@ -5,7 +5,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 30,
-      "includeFiles": "{supabase/schema.sql}"
+      "includeFiles": "{supabase/schema.sql,public/email/*}"
     }
   },
   "headers": [

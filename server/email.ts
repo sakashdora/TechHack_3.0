@@ -1,7 +1,9 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import nodemailer from 'nodemailer';
 import type { Attachment } from 'nodemailer/lib/mailer/index.js';
 import { renderBrandedQr } from './qrPass.js';
-import { ACADEMY_NAME, DEFAULT_VENUE, EVENT_BRAND, EVENT_THEME, ORGANIZER_LABEL } from '../src/lib/academy.js';
+import { ACADEMY_MAP_URL, ACADEMY_NAME, DEFAULT_VENUE, EVENT_BRAND } from '../src/lib/academy.js';
 import { confirmedSeat, isWaitlistSlot } from '../src/lib/checkIn.js';
 import { escapeHtml, type MemberInput, type TeamRole } from '../src/lib/hackathonRules.js';
 
@@ -112,7 +114,25 @@ export interface TeamConfirmationEmailParams {
 }
 
 const CHECK_IN_QR_CID = 'techhack-team-check-in';
+const QR_LOGO_FILENAME = 'techhack-logo.png';
+const EMAIL_HERO = { filename: 'odisha-temples.jpg', cid: 'techhack-email-hero', contentType: 'image/jpeg' };
+const EMAIL_WHEEL = { filename: 'konark-wheel.png', cid: 'techhack-email-wheel', contentType: 'image/png' };
 type CheckInQrContents = 'roster' | 'status';
+
+function readEmailImage(filename: string): Promise<Buffer> {
+  return readFile(resolve('public/email', filename)).catch(() => readFile(resolve('dist/email', filename)));
+}
+
+export async function loadRegistrationEmailBranding(): Promise<Attachment[]> {
+  try {
+    return await Promise.all([EMAIL_HERO, EMAIL_WHEEL].map(async (image) => ({
+      ...image,
+      content: await readEmailImage(image.filename),
+    })));
+  } catch {
+    return [];
+  }
+}
 
 const MEMBER_ROLES: Record<TeamRole, string> = {
   LEAD: 'Team leader',
@@ -122,32 +142,26 @@ const MEMBER_ROLES: Record<TeamRole, string> = {
   M5: 'Member 5',
 };
 
-const CHECK_IN_STEPS = [
-  'Bring each participant’s valid original college or institution photo ID to check-in.',
-  'Ensure your prototype repository includes source code, a README, and your 1–2 page design note.',
-  'Be ready for your 5–7 minute live demonstration at your scheduled evaluation slot.',
-];
-
-function eventDetails(params: TeamConfirmationEmailParams): [string, string][] {
-  const event = params.eventTitle.toLowerCase().includes(params.trackTitle.toLowerCase())
-    ? params.eventTitle
-    : `${params.eventTitle} · ${params.trackTitle}`;
+function eventDetails(params: TeamConfirmationEmailParams, compact = false): [string, string][] {
+  let event = params.eventTitle;
+  if (compact) event = event.split(/\s+[—–-]\s+/, 1)[0] || params.trackTitle;
+  else if (!event.toLowerCase().includes(params.trackTitle.toLowerCase())) event = `${event} · ${params.trackTitle}`;
   const details: [string, string][] = [
     ['Track', event],
     ['Schedule', params.eventDateLabel || 'Dates to be announced'],
     ['Venue', params.venueLabel || DEFAULT_VENUE],
   ];
-  if (params.projectTitle?.trim()) {
+  if (!compact && params.projectTitle?.trim()) {
     details.splice(1, 0, ['Project title', params.projectTitle.trim()]);
   }
   return details;
 }
 
-function rosterDetails(member: CheckInMember, compact = false): string[] {
+function rosterDetails(member: CheckInMember): string[] {
   return [
-    compact ? member.memberRole : `Role: ${member.memberRole}`,
-    compact ? member.participantId : `ID: ${member.participantId}`,
-    member.collegeOverride || (compact ? '—' : ''),
+    member.memberRole,
+    member.participantId,
+    member.collegeOverride || '—',
     member.academicLevel,
     member.wantsLunch ? (member.dietType === 'VEG' ? 'Veg lunch' : 'Non-veg lunch') : 'No lunch',
   ].filter(Boolean);
@@ -164,7 +178,7 @@ export async function createCheckInQr(params: TeamConfirmationEmailParams, appUr
   const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
   const roster = params.members.map(
     (member) =>
-      `${MEMBER_ROLES[member.slotRole]}: ${oneLine(member.fullName)} | ${rosterDetails(member, true).map(oneLine).join(' | ')}`
+      `${MEMBER_ROLES[member.slotRole]}: ${oneLine(member.fullName)} | ${rosterDetails(member).map(oneLine).join(' | ')}`
   );
   const payload = [
     `${EVENT_BRAND} | Team check-in`,
@@ -178,7 +192,8 @@ export async function createCheckInQr(params: TeamConfirmationEmailParams, appUr
 
   const contents: CheckInQrContents = Buffer.byteLength(payload) <= 750 ? 'roster' : 'status';
   const encoded = contents === 'roster' ? payload : statusUrl(params, appUrl);
-  const png = await renderBrandedQr(encoded, contents === 'roster' ? 'M' : 'H');
+  const logo = await readEmailImage(QR_LOGO_FILENAME).catch(() => undefined);
+  const png = await renderBrandedQr(encoded, contents === 'roster' ? 'M' : 'H', logo);
   return { contents, png, encoded };
 }
 
@@ -205,9 +220,9 @@ function registrationMessage(params: TeamConfirmationEmailParams, slot: string) 
       }
       return {
         title: slot ? 'Team Slot Confirmed' : 'Registration Verified',
-        status: 'Verified',
+        status: slot ? 'Registration confirmed' : 'Verified',
         message: slot
-          ? 'Your hackathon registration has been verified and your team slot is confirmed. Open your team check-in pass before arriving on campus.'
+          ? 'Your team is confirmed for Srusti TechHack 3.0. We look forward to seeing you on campus!'
           : 'Your registration is verified. Check Team Status for your assigned slot.',
         action: slot ? 'Open team pass' : 'Check team status',
         accent: '#166534',
@@ -249,47 +264,64 @@ function registrationMessage(params: TeamConfirmationEmailParams, slot: string) 
 
 function checkInInstructions(contents: CheckInQrContents): string {
   return contents === 'roster'
-    ? 'Show this QR at campus check-in. It contains your team roster and track details. Staff will verify the roster and college IDs.'
-    : 'Scan the QR and enter the team leader’s phone number to open the private roster. Show this email at campus check-in.';
+    ? 'Show this QR at check-in and bring your original college photo IDs.'
+    : 'Scan this QR to open the private roster in Track Status for check-in.';
 }
 
-function renderCheckInPass(params: TeamConfirmationEmailParams, slot: string, contents: CheckInQrContents) {
-  const members = (params.members || [])
-    .map(
-      (member) => `
-    <tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;line-height:1.5;">
-      <span style="font-size:12px;color:#475569;">${MEMBER_ROLES[member.slotRole]}</span><br>
-      <strong style="font-size:15px;color:#0f172a;">${escapeHtml(member.fullName)}</strong><br>
-      <span style="font-size:13px;color:#334155;overflow-wrap:anywhere;">${escapeHtml(rosterDetails(member).join(' · '))}</span>
-    </td></tr>`
-    )
-    .join('');
+const MAIL = {
+  canvas: '#f4eee4',
+  paper: '#fffaf1',
+  ink: '#120e3d',
+  hero: '#0d122d',
+  gold: '#ffe1a2',
+  muted: '#5a505e',
+  border: '#e8ddcd',
+  action: '#ac360c',
+};
+
+function renderEmailButton(href: string, label: string) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">
+    <tr><td align="center" bgcolor="${MAIL.action}" style="background-color:${MAIL.action};border-radius:8px;">
+      <a href="${escapeHtml(href)}" style="display:inline-block;padding:13px 18px;color:#ffffff;font-size:14px;line-height:1.4;font-weight:bold;text-decoration:none;">${escapeHtml(label)}</a>
+    </td></tr>
+  </table>`;
+}
+
+function renderCheckInPass(params: TeamConfirmationEmailParams, slot: string, contents: CheckInQrContents, trackUrl: string) {
+  return `
+    <tr><td class="mail-pad" style="padding:0 24px 22px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${MAIL.border};border-radius:12px;">
+        <tr><td align="center" bgcolor="#ffffff" style="padding:16px 12px 18px;">
+          <h2 style="margin:0 0 4px;font-size:18px;line-height:1.3;">Team check-in pass</h2>
+          <p style="margin:0 0 9px;font-size:14px;line-height:1.5;color:${MAIL.muted};"><strong style="color:${MAIL.ink};">${escapeHtml(params.teamCode)}</strong> · ${escapeHtml(slot)}</p>
+          <img src="cid:${CHECK_IN_QR_CID}" width="288" alt="Team check-in QR code" style="display:block;width:288px;max-width:100%;height:auto;margin:0 auto;color:${MAIL.ink};">
+          <p style="margin:8px 0 12px;font-size:13px;line-height:1.5;color:${MAIL.muted};">${checkInInstructions(contents)}</p>
+          ${renderEmailButton(trackUrl, 'Open pass & download QR')}
+        </td></tr>
+      </table>
+    </td></tr>`;
+}
+
+function renderEmailDetails(title: string, details: readonly (readonly [string, string])[], directionsUrl?: string) {
+  const rows = details.map(([label, value]) => `
+    <tr>
+      <th scope="row" align="left" valign="top" width="34%" style="padding:10px 12px;border-bottom:1px solid ${MAIL.border};font-size:13px;line-height:1.45;color:${MAIL.muted};font-weight:normal;">${label}</th>
+      <td valign="top" style="padding:10px 12px;border-bottom:1px solid ${MAIL.border};font-size:14px;line-height:1.45;color:${MAIL.ink};font-weight:bold;overflow-wrap:anywhere;">${escapeHtml(value)}</td>
+    </tr>`).join('');
 
   return `
-    <tr><td style="padding:0 20px 20px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #cbd5e1;">
-        <tr><td bgcolor="#0f172a" style="padding:20px;background-color:#0f172a;color:#ffffff;">
-          <h2 style="margin:0 0 8px;font-size:20px;line-height:1.3;color:#ffffff;">Team check-in pass</h2>
-          <p style="margin:0 0 6px;font-family:Consolas,'Courier New',monospace;font-size:22px;font-weight:bold;color:#f8fafc;overflow-wrap:anywhere;">${escapeHtml(params.teamCode)}</p>
-          <p style="margin:0 0 10px;font-size:14px;font-weight:bold;color:#cbd5e1;">${escapeHtml(slot)}</p>
-          ${eventDetails(params).map(([, value]) => `<p style="margin:0 0 4px;font-size:13px;line-height:1.45;color:#e2e8f0;overflow-wrap:anywhere;">${escapeHtml(value)}</p>`).join('')}
-        </td></tr>
-        <tr><td align="center" bgcolor="#ffffff" style="padding:16px;background-color:#ffffff;">
-          <img src="cid:${CHECK_IN_QR_CID}" width="320" alt="Team check-in QR code" style="display:block;width:320px;max-width:100%;height:auto;margin:0 auto;color:#0f172a;">
-          <p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:#475569;">${checkInInstructions(contents)}</p>
-        </td></tr>
-        <tr><td bgcolor="#f8fafc" style="padding:12px 14px;background-color:#f8fafc;border-top:1px solid #e2e8f0;">
-          <h3 style="margin:0;font-size:15px;color:#0f172a;">Registered team</h3>
-        </td></tr>
-        ${members}
-      </table>
+    <tr><td class="mail-pad" style="padding:0 24px 22px;">
+      <h2 style="margin:0 0 8px;font-size:17px;color:${MAIL.ink};">${title}</h2>
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.paper}" style="background-color:${MAIL.paper};border:1px solid ${MAIL.border};">${rows}</table>
+      ${directionsUrl ? `<p style="margin:9px 0 0;font-size:14px;"><a href="${escapeHtml(directionsUrl)}" style="color:${MAIL.action};font-weight:bold;">Get campus directions</a></p>` : ''}
     </td></tr>`;
 }
 
 export function buildTeamConfirmationEmail(
   params: TeamConfirmationEmailParams,
   appUrl: string,
-  qrContents?: CheckInQrContents
+  qrContents?: CheckInQrContents,
+  includeBranding = true
 ) {
   const slot = confirmedSeat(params);
   const checkIn = slot && params.members?.length ? qrContents : undefined;
@@ -297,27 +329,19 @@ export function buildTeamConfirmationEmail(
   const subject = `${EVENT_BRAND} — ${message.title} — ${params.teamCode}`;
   const trackUrl = statusUrl(params, appUrl);
   const replyToEmail = (process.env.SMTP_REPLY_TO || '').trim();
+  const directionsUrl = (!params.venueLabel || params.venueLabel === DEFAULT_VENUE) ? ACADEMY_MAP_URL : undefined;
   const mealSummary =
     params.lunchCount > 0 ? `${params.lunchCount} (${params.vegCount} veg · ${params.nonVegCount} non-veg)` : 'None selected';
-  const details = [
-    ...eventDetails(params),
-    ...(isFreeTeam(params)
-      ? [['Registration fee', 'Free']]
-      : [
-          ['Submitted fee', `₹${params.totalFee.toLocaleString('en-IN')}`],
-          ['UPI reference (UTR)', params.utrNumber || '—'],
-        ]),
-    ['Optional meals', mealSummary],
-  ];
-  const rows = (checkIn ? details.slice(3) : details)
-    .map(
-      ([label, value]) => `
-    <tr>
-      <th scope="row" align="left" valign="top" width="39%" style="padding:10px;border-bottom:1px solid #e2e8f0;font-size:13px;line-height:1.4;color:#475569;font-weight:normal;">${label}</th>
-      <td valign="top" style="padding:10px;border-bottom:1px solid #e2e8f0;font-size:14px;line-height:1.4;color:#0f172a;font-weight:bold;overflow-wrap:anywhere;">${escapeHtml(value)}</td>
-    </tr>`
-    )
-    .join('');
+  const free = isFreeTeam(params);
+  const logistics = eventDetails(params, Boolean(slot));
+  const greeting = `Hello, ${params.teamName}!`;
+  const registrationDetails: [string, string][] = free
+    ? [['Registration fee', 'Free']]
+    : [
+        ['Submitted fee', `₹${params.totalFee.toLocaleString('en-IN')}`],
+        ['UPI reference (UTR)', params.utrNumber || '—'],
+      ];
+  registrationDetails.push(['Optional meals', mealSummary]);
 
   const html = `<!doctype html>
 <html lang="en">
@@ -325,57 +349,56 @@ export function buildTeamConfirmationEmail(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${EVENT_BRAND}</title>
+  <style>
+    @media only screen and (max-width:480px) {
+      .mail-pad { padding-left:14px !important; padding-right:14px !important; }
+      .mail-tagline { font-size:18px !important; }
+    }
+  </style>
 </head>
-<body bgcolor="#f1f5f9" style="margin:0;padding:0;background-color:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;">
-    <tr><td align="center" style="padding:18px 8px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:620px;background-color:#ffffff;border:1px solid #e2e8f0;">
-        <tr><td bgcolor="#0f172a" style="padding:20px;background-color:#0f172a;color:#ffffff;">
-          <p style="margin:0;font-size:19px;line-height:1.3;font-weight:bold;color:#ffffff;">${EVENT_BRAND}</p>
-          <p style="margin:4px 0 0;font-size:13px;line-height:1.4;color:#cbd5e1;">${EVENT_THEME}</p>
-          <p style="margin:6px 0 0;font-size:12px;line-height:1.4;color:#94a3b8;">${ORGANIZER_LABEL}</p>
+<body bgcolor="${MAIL.canvas}" style="margin:0;padding:0;background-color:${MAIL.canvas};font-family:Arial,Helvetica,sans-serif;color:${MAIL.ink};">
+  <div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">${message.title}${checkIn ? ' · Your QR check-in pass is inside.' : ' · Check your registration details.'}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.canvas}" style="background-color:${MAIL.canvas};">
+    <tr><td align="center" style="padding:20px 8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:540px;background-color:#ffffff;border:1px solid ${MAIL.border};">
+        <tr><td align="center" bgcolor="${MAIL.hero}" style="background-color:${MAIL.hero};color:${MAIL.paper};">
+          ${includeBranding
+            ? `<img src="cid:${EMAIL_HERO.cid}" width="538" alt="Srusti Academy and eSSPL present TechHack 3.0 · ବିରାସତ. Puri Jagannath Temple and Konark Sun Temple at dusk." style="display:block;width:538px;max-width:100%;height:auto;color:${MAIL.paper};font-size:15px;line-height:1.4;">`
+            : `<p style="margin:0;padding:18px 16px 4px;font-size:13px;color:${MAIL.gold};">Srusti Academy &times; eSSPL</p><p style="margin:0;font-size:24px;font-weight:bold;">${EVENT_BRAND}</p><p lang="or" style="margin:4px 0;color:${MAIL.gold};font-size:18px;">ବିରାସତ</p>`}
         </td></tr>
-        <tr><td style="padding:24px 20px 20px;">
-          <p style="margin:0 0 6px;color:${message.accent};font-size:13px;font-weight:bold;line-height:1.4;">${message.status}</p>
-          <h1 style="margin:0 0 12px;font-size:26px;line-height:1.15;color:#0f172a;">${message.title}</h1>
-          <p style="margin:0 0 8px;font-size:15px;line-height:1.5;">Hello, team leader of <strong>${escapeHtml(params.teamName)}</strong>.</p>
-          <p style="margin:0;font-size:15px;line-height:1.5;color:#334155;">${message.message}</p>
+        <tr><td class="mail-tagline" align="center" bgcolor="${MAIL.hero}" style="padding:0 16px 15px;background-color:${MAIL.hero};color:${MAIL.paper};font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.35;font-weight:bold;">
+          Code the past. <em style="color:${MAIL.gold};white-space:nowrap;">Protect the future.</em>
+        </td></tr>
+        <tr><td class="mail-pad" style="padding:20px 24px 17px;">
+          <h1 style="margin:0 0 8px;font-size:26px;line-height:1.2;color:${MAIL.ink};overflow-wrap:anywhere;">${escapeHtml(greeting)}</h1>
+          ${!slot ? `<p style="margin:0 0 6px;color:${message.accent};font-size:14px;font-weight:bold;line-height:1.45;">${message.title}</p>` : ''}
+          <p style="margin:0;font-size:15px;line-height:1.55;color:${MAIL.muted};">${message.message}</p>
           ${message.reason ? `<p style="margin:14px 0 0;padding:10px 12px;background-color:#fef2f2;border-left:3px solid ${message.accent};font-size:14px;line-height:1.5;"><strong>Review note</strong><br>${escapeHtml(message.reason)}</p>` : ''}
         </td></tr>
+        ${renderEmailDetails('Event details', logistics, directionsUrl)}
         ${
           checkIn
-            ? renderCheckInPass(params, slot, checkIn)
-            : `<tr><td style="padding:0 20px 20px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafc" style="background-color:#f8fafc;border-left:4px solid #0f172a;">
+            ? renderCheckInPass(params, slot, checkIn, trackUrl)
+            : `<tr><td class="mail-pad" style="padding:0 24px 22px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.paper}" style="background-color:${MAIL.paper};border:1px solid ${MAIL.border};border-left:4px solid ${MAIL.action};">
             <tr><td style="padding:12px 14px;">
-              <p style="margin:0 0 4px;font-size:12px;color:#475569;">Team registration ID</p>
-              <p style="margin:0;font-family:Consolas,'Courier New',monospace;font-weight:bold;font-size:22px;line-height:1.2;color:#0f172a;overflow-wrap:anywhere;">${escapeHtml(params.teamCode)}</p>
-              ${slot ? `<p style="margin:8px 0 0;font-size:14px;font-weight:bold;color:#166534;">${escapeHtml(slot)}</p>` : ''}
+              <p style="margin:0 0 4px;font-size:12px;color:${MAIL.muted};">Team registration ID</p>
+              <p style="margin:0;font-family:Consolas,'Courier New',monospace;font-weight:bold;font-size:22px;line-height:1.2;color:${MAIL.ink};overflow-wrap:anywhere;">${escapeHtml(params.teamCode)}</p>
+              ${slot ? `<p style="margin:8px 0 0;font-size:14px;font-weight:bold;color:${message.accent};">${escapeHtml(slot)}</p>` : ''}
             </td></tr>
           </table>
         </td></tr>`
         }
-        <tr><td style="padding:0 20px 20px;">
-          <h2 style="margin:0 0 6px;font-size:16px;color:#0f172a;">${checkIn && !isFreeTeam(params) ? 'Payment details' : 'Registration details'}</h2>
-          <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafc" style="background-color:#f8fafc;">${rows}</table>
-        </td></tr>
-        <tr><td style="padding:0 20px 24px;">
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-            <tr><td bgcolor="#0f172a" style="background-color:#0f172a;border-radius:4px;">
-              <a href="${escapeHtml(trackUrl)}" style="display:inline-block;padding:12px 18px;color:#ffffff;font-size:14px;line-height:1.4;font-weight:bold;text-decoration:none;">${checkIn ? 'Open pass &amp; download QR' : message.action}</a>
-            </td></tr>
-          </table>
-          ${
-            slot
-              ? `<h2 style="margin:18px 0 6px;font-size:16px;color:#0f172a;">Hackathon check-in</h2>
-          <ul style="margin:0;padding-left:20px;color:#334155;font-size:14px;line-height:1.55;">${CHECK_IN_STEPS.map((item) => `<li>${item}</li>`).join('')}</ul>`
-              : ''
-          }
-        </td></tr>
-        <tr><td bgcolor="#f8fafc" style="padding:16px 20px;background-color:#f8fafc;border-top:1px solid #e2e8f0;font-size:13px;line-height:1.55;color:#475569;">
-          <h2 style="margin:0 0 4px;font-size:14px;color:#0f172a;">${EVENT_BRAND} Organizing Desk</h2>
-          <p style="margin:0;">${ACADEMY_NAME}</p>
-          ${replyToEmail ? `<p style="margin:4px 0 0;">Email <a href="mailto:${escapeHtml(replyToEmail)}" style="color:#0f172a;">${escapeHtml(replyToEmail)}</a></p>` : ''}
+        ${!checkIn ? `<tr><td class="mail-pad" style="padding:0 24px 22px;">${renderEmailButton(trackUrl, message.action)}</td></tr>` : ''}
+        ${!slot ? renderEmailDetails(free ? 'Registration details' : 'Payment and meal details', registrationDetails) : ''}
+        <tr><td class="mail-pad" bgcolor="${MAIL.paper}" style="padding:13px 24px;background-color:${MAIL.paper};border-top:1px solid ${MAIL.border};font-size:12px;line-height:1.5;color:${MAIL.muted};">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td valign="middle" style="font-size:12px;line-height:1.5;color:${MAIL.muted};">
+              <p style="margin:0;"><strong style="color:${MAIL.ink};">TechHack Organizing Desk</strong><br>${ACADEMY_NAME}</p>
+              ${replyToEmail ? `<p style="margin:4px 0 0;"><a href="mailto:${escapeHtml(replyToEmail)}" style="color:${MAIL.action};">${escapeHtml(replyToEmail)}</a></p>` : ''}
+            </td>
+            ${includeBranding ? `<td width="45" valign="middle" align="right"><img src="cid:${EMAIL_WHEEL.cid}" width="36" alt="" style="display:block;width:36px;height:auto;"></td>` : ''}
+          </tr></table>
         </td></tr>
       </table>
     </td></tr>
@@ -384,32 +407,24 @@ export function buildTeamConfirmationEmail(
 </html>`;
 
   const text = [
+    'Srusti Academy × eSSPL',
     EVENT_BRAND,
-    EVENT_THEME,
-    ORGANIZER_LABEL,
     '',
-    `${message.title} · ${message.status}`,
-    `Hello, team leader of ${params.teamName}.`,
+    greeting,
+    ...(!slot ? [message.title] : []),
     message.message,
     ...(message.reason ? [`Review note: ${message.reason}`] : []),
     '',
     `Team registration ID: ${params.teamCode}`,
     ...(slot ? [slot] : []),
-    ...details.map(([label, value]) => `${label}: ${value}`),
-    ...(checkIn
-      ? [
-          '',
-          'Team check-in pass',
-          checkInInstructions(checkIn),
-          'Registered team',
-          ...(params.members || []).map(
-            (member) => `${MEMBER_ROLES[member.slotRole]}: ${member.fullName} — ${rosterDetails(member).join(' · ')}`
-          ),
-        ]
-      : []),
+    '',
+    'Event details',
+    ...logistics.map(([label, value]) => `${label}: ${value}`),
+    ...(directionsUrl ? [`Get campus directions: ${directionsUrl}`] : []),
+    ...(checkIn ? ['', checkInInstructions(checkIn)] : []),
     '',
     `${checkIn ? 'Open pass and download QR' : message.action}: ${trackUrl}`,
-    ...(slot ? ['', 'Hackathon check-in', ...CHECK_IN_STEPS.map((item) => `- ${item}`)] : []),
+    ...(!slot ? ['', ...registrationDetails.map(([label, value]) => `${label}: ${value}`)] : []),
     '',
     `${EVENT_BRAND} Organizing Desk`,
     ACADEMY_NAME,
@@ -429,10 +444,13 @@ export async function sendTeamConfirmationEmail(params: TeamConfirmationEmailPar
   }
 
   const appUrl = resolveAppUrl();
-  const attachments: Attachment[] = [];
 
   try {
-    const checkIn = await createCheckInQr(params, appUrl);
+    const [checkIn, attachments] = await Promise.all([
+      createCheckInQr(params, appUrl),
+      loadRegistrationEmailBranding(),
+    ]);
+    const { subject, html, text } = buildTeamConfirmationEmail(params, appUrl, checkIn?.contents, attachments.length > 0);
     if (checkIn) {
       attachments.push({
         filename: 'techhack-team-check-in.png',
@@ -441,7 +459,6 @@ export async function sendTeamConfirmationEmail(params: TeamConfirmationEmailPar
         cid: CHECK_IN_QR_CID,
       });
     }
-    const { subject, html, text } = buildTeamConfirmationEmail(params, appUrl, checkIn?.contents);
     const transporter = createTransporter();
     const replyTo = (process.env.SMTP_REPLY_TO || '').trim() || undefined;
     const info = await transporter.sendMail({

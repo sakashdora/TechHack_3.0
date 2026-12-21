@@ -6,6 +6,7 @@ import {
   buildTeamConfirmationEmail,
   createCheckInQr,
   isSmtpConfigured,
+  loadRegistrationEmailBranding,
   resolveSmtpFrom,
   type TeamConfirmationEmailParams,
 } from './email.js';
@@ -27,6 +28,19 @@ const input = {
 };
 
 const appUrl = 'https://techhack.example.test';
+
+function hasCenterLogo(png: PNG): boolean {
+  const start = Math.floor(png.width * 0.4);
+  const end = Math.ceil(png.width * 0.6);
+  for (let y = start; y < end; y++) {
+    for (let x = start; x < end; x++) {
+      const pixel = (y * png.width + x) * 4;
+      if (png.data[pixel] > 190 && png.data[pixel + 2] < 100) return true;
+    }
+  }
+  return false;
+}
+
 const approved: TeamConfirmationEmailParams = {
   ...input,
   status: 'verified',
@@ -92,6 +106,7 @@ test('confirmed slot generates a scannable PNG with the full check-in roster', a
   assert.equal(qr.contents, 'roster');
   assert.equal(qr.png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   const png = PNG.sync.read(qr.png);
+  assert.ok(hasCenterLogo(png));
   assert.equal(jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data, qr.encoded);
 
   for (const detail of ['THGB-003', 'Batch A · Slot A1', 'Demo College', 'MCA', 'Veg lunch', 'Demo Teammate', 'Frontend', '24MCA002']) {
@@ -101,12 +116,52 @@ test('confirmed slot generates a scannable PNG with the full check-in roster', a
   assert.ok(!qr.encoded.includes(approved.utrNumber));
   const email = buildTeamConfirmationEmail(approved, appUrl, qr.contents);
   assert.ok(email.html.includes('cid:techhack-team-check-in'));
-  assert.ok(email.html.includes('Demo &lt;Leader&gt;'));
-  assert.ok(email.text.includes('Demo Teammate'));
+  assert.ok(email.html.includes('Hello, Virasat &amp; Builders!'));
+  assert.ok(email.html.includes('cid:techhack-email-hero'));
+  assert.ok(email.html.includes('cid:techhack-email-wheel'));
+  assert.ok(email.html.indexOf('Event details') < email.html.indexOf('cid:techhack-team-check-in'));
+  assert.equal(email.html.split(approved.venueLabel!).length - 1, 1);
+  assert.ok(email.text.includes('Open pass and download QR: https://techhack.example.test/track?code=THGB-003'));
+  assert.ok(!email.html.includes('24MCA002'));
+  assert.ok(!email.text.includes('Demo Teammate'));
+});
+
+test('email branding uses the layered hero and wheel with a text fallback', async () => {
+  const branding = await loadRegistrationEmailBranding();
+  assert.deepEqual(branding.map((image) => image.cid), [
+    'techhack-email-hero', 'techhack-email-wheel',
+  ]);
+  const email = buildTeamConfirmationEmail(approved, appUrl, 'roster');
+  for (const image of branding) {
+    assert.ok(Buffer.isBuffer(image.content));
+    if (image.cid === 'techhack-email-hero') {
+      assert.equal(image.contentType, 'image/jpeg');
+      assert.equal(image.content.subarray(0, 3).toString('hex'), 'ffd8ff');
+    } else {
+      assert.equal(image.contentType, 'image/png');
+      assert.ok(PNG.sync.read(image.content).width > 0);
+    }
+    assert.ok(email.html.includes(`src="cid:${image.cid}"`));
+  }
+  assert.ok(email.html.indexOf('cid:techhack-email-hero') < email.html.indexOf('Hello, Virasat &amp; Builders!'));
+  assert.ok(email.html.includes('Srusti Academy and eSSPL present TechHack 3.0 · ବିରାସତ'));
+  assert.ok(email.html.includes('Code the past.') && email.html.includes('Protect the future.'));
+  const fallback = buildTeamConfirmationEmail(approved, appUrl, 'roster', false);
+  assert.ok(fallback.html.includes('Srusti TechHack 3.0'));
+  assert.ok(fallback.html.includes('Srusti Academy &times; eSSPL'));
+  assert.ok(fallback.text.includes('Srusti Academy × eSSPL'));
+  assert.ok(!fallback.html.includes('cid:techhack-email-'));
+  assert.ok(fallback.html.includes('cid:techhack-team-check-in'));
 });
 
 test('waitlist, pending and unassigned registrations omit the check-in QR', async () => {
-  for (const change of [{ status: 'pending' as const }, { slotNumber: null }, { groupName: 'Waitlist', slotNumber: 'WL-1' }]) {
+  for (const change of [
+    { status: 'pending' as const },
+    { status: 'rejected' as const },
+    { status: 'reupload_required' as const },
+    { slotNumber: null },
+    { groupName: 'Waitlist', slotNumber: 'WL-1' },
+  ]) {
     const params = { ...approved, ...change };
     assert.equal(await createCheckInQr(params, appUrl), null);
     assert.ok(!buildTeamConfirmationEmail(params, appUrl, 'roster').html.includes('cid:techhack-team-check-in'));
@@ -116,7 +171,7 @@ test('waitlist, pending and unassigned registrations omit the check-in QR', asyn
   assert.ok(!waitlisted.text.includes('Team Slot Confirmed'));
 });
 
-test('an oversized roster keeps written details and falls back to status URL in QR', async () => {
+test('an oversized roster falls back to the private status URL in the QR', async () => {
   const params = {
     ...approved,
     members: (['LEAD', 'M2', 'M3', 'M4', 'M5'] as const).map((slotRole) => ({
@@ -132,9 +187,10 @@ test('an oversized roster keeps written details and falls back to status URL in 
   assert.equal(qr?.contents, 'status');
   assert.equal(qr?.encoded, `${appUrl}/track?code=THGB-003`);
   const png = PNG.sync.read(qr!.png);
+  assert.ok(hasCenterLogo(png));
   assert.equal(jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data, qr?.encoded);
   const email = buildTeamConfirmationEmail(params, appUrl, qr?.contents);
-  assert.ok(email.text.includes(params.members[0].collegeOverride!));
+  assert.ok(email.text.includes(`${appUrl}/track?code=THGB-003`));
   assert.ok(email.html.includes('private roster'));
 });
 

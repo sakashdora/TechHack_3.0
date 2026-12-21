@@ -1,8 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
+import { HACKATHON_DATE_LABEL, HACKATHON_START } from '../../lib/academy';
 
-/** Srusti TechHack 3.0 kickoff: 4 February 2027, 09:00 AM IST. */
-const HACKATHON_TARGET_MS = Date.parse('2027-02-04T09:00:00+05:30');
-export const HACKATHON_DATE_LABEL = '04 Feb 2027';
+const HACKATHON_TARGET_MS = Date.parse(HACKATHON_START);
 
 interface TimeParts {
   days: string;

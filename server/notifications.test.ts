@@ -2,13 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deliverConfirmation, registrationEmailParams, scheduleConfirmation } from './notifications.js';
 import type { RegistrationBundle } from './store.js';
+import { HACKATHON_SCHEDULE_LABEL } from '../src/lib/academy.js';
+import { EVENT_DATE_LABEL, GENBRIDGE_SLUG } from '../src/lib/defaultEvents.js';
 
 const bundle = {
   registration: { id: 'test-id', status: 'verified', leaderEmail: 'test@example.test', projectTitle: 'Heritage Archive' },
-  event: { title: 'GenBridge', trackTitle: 'Problem Statement 1', eventDateLabel: 'Dates to be announced' },
+  event: { title: 'GenBridge', trackTitle: 'Problem Statement 1', slug: GENBRIDGE_SLUG, eventDateLabel: EVENT_DATE_LABEL },
   members: [{ slotRole: 'LEAD', fullName: 'Demo Leader' }],
   proofs: [],
 } as unknown as RegistrationBundle;
+
+test('confirmation uses the shared kickoff date for default tracks and honors a configured schedule', () => {
+  assert.equal(registrationEmailParams(bundle).eventDateLabel, HACKATHON_SCHEDULE_LABEL);
+  const configured = { ...bundle, event: { ...bundle.event, eventDateLabel: '05 Feb 2027 at 10:30 AM IST' } };
+  assert.equal(registrationEmailParams(configured).eventDateLabel, configured.event.eventDateLabel);
+  const customTrack = { ...bundle, event: { ...bundle.event, slug: 'campus-demo' } };
+  assert.equal(registrationEmailParams(customTrack).eventDateLabel, EVENT_DATE_LABEL);
+});
 
 test('slow delivery does not block scheduling and is registered with the Vercel lifecycle', async () => {
   const key = Symbol.for('@vercel/request-context');
@@ -51,7 +61,7 @@ test('email success and failure are audited without recording raw SMTP errors', 
     async (params) => {
       assert.deepEqual(params, registrationEmailParams(bundle));
       assert.equal(params.members?.[0].fullName, 'Demo Leader');
-      assert.equal(params.eventDateLabel, bundle.event.eventDateLabel);
+      assert.equal(params.eventDateLabel, HACKATHON_SCHEDULE_LABEL);
       return { sent: true, mode: 'smtp' };
     },
     audit
