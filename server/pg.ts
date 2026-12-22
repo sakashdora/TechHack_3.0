@@ -63,7 +63,7 @@ create table if not exists events (
   upi_payee_name text default 'Srusti Academy of Management and Technology',
   event_date_label text not null default 'Dates to be announced',
   registration_deadline text not null default 'Open until slots fill',
-  venue_label text not null default 'MCA Department, SAMT Campus, Bhubaneswar',
+  venue_label text not null default 'Srusti Academy of Management and Technology Campus',
   rules_json jsonb not null default '{}'::jsonb,
   is_open boolean not null default true,
   created_at timestamptz not null default now(),

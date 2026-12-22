@@ -226,6 +226,10 @@ function readLocalStore(): LocalStoreData {
   for (const event of parsed.events) {
     const template = DEFAULT_EVENTS.find((d) => d.slug === event.slug);
     if (!template || !event.rulesJson) continue;
+    if (event.venueLabel === 'MCA Department, SAMT Campus, Bhubaneswar' || event.venueLabel === 'Srusti Academy of Management & Technology') {
+      event.venueLabel = template.venueLabel;
+      updated = true;
+    }
     if (event.rulesJson.teamSizeLabel?.includes('2 to 5')) {
       event.rulesJson.teamSizeLabel = template.rulesJson.teamSizeLabel;
       updated = true;

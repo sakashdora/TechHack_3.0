@@ -45,17 +45,22 @@ function readsAtEmailSize(qr: PNG, encoded: string): boolean {
 
 export async function renderBrandedQr(encoded: string, errorCorrectionLevel: 'H' | 'M', logo?: Buffer): Promise<Buffer> {
   if (logo) {
-    const original = await QRCode.toBuffer(encoded, { ...options, errorCorrectionLevel: 'H' });
     const mark = PNG.sync.read(logo);
-    for (const coverage of [0.17, 0.12]) {
-      const qr = PNG.sync.read(original);
-      const modules = qr.width / scale - 2 * margin;
-      // An odd tile width keeps both edges aligned to the centered symbol's module grid.
-      const tileModules = Math.max(5, Math.floor(modules * coverage) | 1);
-      addCenterLogo(qr, mark, tileModules * scale);
-      if (readsAtEmailSize(qr, encoded)) return PNG.sync.write(qr);
+    let fallback: Buffer | undefined;
+    // Try H first for maximum logo headroom; fall back to Q when fewer modules improve small-size legibility.
+    for (const level of ['H', 'Q'] as const) {
+      const original = await QRCode.toBuffer(encoded, { ...options, errorCorrectionLevel: level });
+      if (level === 'H') fallback = original;
+      for (const coverage of [0.17, 0.12]) {
+        const qr = PNG.sync.read(original);
+        const modules = qr.width / scale - 2 * margin;
+        // An odd tile width keeps both edges aligned to the centered symbol's module grid.
+        const tileModules = Math.max(5, Math.floor(modules * coverage) | 1);
+        addCenterLogo(qr, mark, tileModules * scale);
+        if (readsAtEmailSize(qr, encoded)) return PNG.sync.write(qr);
+      }
     }
-    if (errorCorrectionLevel === 'H') return original;
+    if (errorCorrectionLevel === 'H' && fallback) return fallback;
   }
   return QRCode.toBuffer(encoded, { ...options, errorCorrectionLevel });
 }

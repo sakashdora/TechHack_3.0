@@ -11,7 +11,7 @@ import konarkWheelPhoto from '../assets/finale-wheel-real.jpg';
 /**
  * Real photographs of Odisha's heritage from Wikimedia Commons (served with CORS, so WebGL can use them).
  * Every photo names a bundled painted fallback that is shown if Commons cannot be reached (e.g. offline demo).
- * Licences require attribution — the credits are rendered in the site footer.
+ * Licences require attribution (author and licence are recorded per photo below).
  */
 export interface OdishaPhoto {
   file: string;

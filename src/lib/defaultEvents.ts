@@ -92,7 +92,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     upiPayeeName: 'Srusti Academy of Management and Technology',
     eventDateLabel: EVENT_DATE_LABEL,
     registrationDeadline: 'Open until 30 team slots fill',
-    venueLabel: 'MCA Department, SAMT Campus, Bhubaneswar',
+    venueLabel: 'Srusti Academy of Management and Technology Campus',
     isOpen: true,
     rulesJson: {
       codePrefix: 'THGB',
@@ -189,7 +189,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     upiPayeeName: 'Srusti Academy of Management and Technology',
     eventDateLabel: EVENT_DATE_LABEL,
     registrationDeadline: 'Open until 30 team slots fill',
-    venueLabel: 'MCA Department, SAMT Campus, Bhubaneswar',
+    venueLabel: 'Srusti Academy of Management and Technology Campus',
     isOpen: true,
     rulesJson: {
       codePrefix: 'THHP',

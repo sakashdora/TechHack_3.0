@@ -24,7 +24,6 @@ import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { EventBrands, type AppRoute } from './Navbar';
 import { Embers } from './home/Embers';
-import { Marquee } from './ui/Marquee';
 import { ScrambleText } from './ui/ScrambleText';
 import { SplitText } from './ui/SplitText';
 import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-marquee-hero';
@@ -32,6 +31,7 @@ import { commonsPage, commonsThumb, GENBRIDGE_PHOTO, HERITAGE_PHOTO, photosIn, t
 import { GenBridgeDemo } from './home/GenBridgeDemo';
 import { HeritagePulseDemo } from './home/HeritagePulseDemo';
 import { HeroCountdown } from './home/HeroCountdown';
+import { InfoDesk } from './home/InfoDesk';
 import { KonarkWheel } from './home/KonarkWheel';
 import { Loader } from './home/Loader';
 import heroOdishaTemples from '../assets/hero-odisha-temples.webp';
@@ -60,7 +60,7 @@ function TrackExample({ slug }: { slug: string }) {
 }
 
 const MANIFESTO =
-  'In Odisha, knowledge still travels by word of mouth — from an elder’s voice, an artisan’s hands, the carved stone of Konark. Much of it was never written down. Some of it is already fading. Srusti TechHack 3.0 asks one question: what can your code do to keep it alive?';
+  'A local artisan or storyteller in Odisha holds skills you will never find in a textbook, while old stone temples take monsoon damage long before anyone logs it. You and your teammates have one day in Bhubaneswar to build software that records those voices and flags conservation work early.';
 
 const toMarquee = (list: OdishaPhoto[]): EdgeBlurMarqueeImage[] =>
   list.map((p) => ({ src: commonsThumb(p, 500), alt: p.alt, fallback: p.fallback }));
@@ -306,12 +306,9 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         <div className="hero-content">
           <div className="hero-copy">
             <p className="hero-tagline">Code the past. <em>Protect the future.</em></p>
-            <p className="hero-sub">
-              Build AI to preserve Odisha’s living knowledge and heritage sites, then demo it live to the jury.
-            </p>
             <ul className="hero-chips" aria-label="Hackathon at a glance">
-              <li>{free ? 'Free registration' : `₹${fee} per team`}</li>
-              <li>Teams of 3–5</li>
+              <li className={free ? 'hero-chip hero-chip--free' : 'hero-chip'}>{free ? 'Free registration' : `₹${fee} per team`}</li>
+              <li className="hero-chip">Teams of 3–5</li>
             </ul>
             <div className="hero-ctas">
               <a href="#tracks" className="btn btn--primary">
@@ -393,10 +390,16 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         <EventBrands />
       </section>
 
-      <div className="band">
-        <Marquee items={['Code the past', 'Protect the future', 'Virasat Hack', 'Build with AI']} />
-        <Marquee items={['GenBridge', 'HeritagePulse', 'Odisha', 'Srusti TechHack 3.0']} reverse variant="solid" speed={50} />
-      </div>
+      <InfoDesk
+        venueLabel={venueLabel}
+        totalSlots={totals.slots}
+        totalPrize={totals.prize}
+        trackCount={events.length}
+        free={free}
+        teamFee={fee}
+        lunchFee={lunch}
+        onNavigate={onNavigate}
+      />
 
       {/* ───────────────── TRACKS ───────────────── */}
       <section id="tracks" className="tracks" aria-labelledby="tracks-heading">

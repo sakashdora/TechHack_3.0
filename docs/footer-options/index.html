@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TechHack 3.0 footer: options A and B</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#120e3d;--sand:#f8efdc;--gold:#e9c98f;--gold-2:#f6dfae;--saffron:#ec6a2c;--ease:cubic-bezier(.16,1,.3,1);--pad:clamp(1.25rem,4.5vw,3.5rem);--display:"Newsreader",Georgia,serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#d9d6e0;color:var(--ink)}
+.label{padding:2.5rem var(--pad) .75rem;max-width:84rem;margin:0 auto;font-size:.95rem;line-height:1.5}
+.label b{display:block;font-size:1.15rem}
+footer{background:var(--ink);color:rgb(248 239 220/.8);overflow:hidden}
+.wrap{max-width:84rem;margin:0 auto;padding-inline:var(--pad)}
+a,button,summary{color:inherit;font:inherit;background:none;border:0;cursor:pointer;text-decoration:none}
+footer :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+h2,h3{font-weight:600}
+details summary{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary svg{transition:transform .2s var(--ease)}
+details[open] summary svg{transform:rotate(45deg)}
+summary:hover{color:var(--gold-2)}
+.credits{font-size:.85rem}
+.credits ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(18rem,100%),1fr));gap:.4rem 1.5rem;padding:.5rem 0 1rem;line-height:1.6}
+.wheel{display:block;fill:none;stroke:currentColor}
+
+/* ───── A: organised columns ───── */
+.a-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1.15fr) minmax(0,.75fr);gap:2.5rem 3rem;padding-block:3.25rem 2.5rem}
+.a-brand{display:grid;grid-template-columns:auto 1fr;gap:1.25rem;align-items:start}
+.a-brand .wheel{width:76px;height:76px;color:var(--saffron)}
+.a-brand strong{display:block;font:500 1.9rem/1.1 var(--display);color:var(--sand)}
+.a-brand span{display:block;margin-top:.5rem;color:var(--gold);line-height:1.5}
+.a-grid h2{font-size:.95rem;color:var(--sand);margin-bottom:.6rem}
+.a-grid p{line-height:1.7;font-size:.95rem;max-width:38ch}
+.a-staff a{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-bottom:1px solid rgb(248 239 220/.18);transition:color .2s,border-color .2s}
+.a-staff a:hover{color:var(--gold-2);border-color:var(--gold)}
+.a-base{border-top:1px solid rgb(248 239 220/.18)}
+.a-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.25rem 2rem;padding-block:.75rem 1rem;font-size:.85rem}
+.a-row>p{line-height:44px}
+.a-row details{flex:1;min-width:14rem}
+.a-top{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;font-weight:700;color:var(--gold-2)}
+.a-top svg{transition:transform .2s var(--ease)}
+.a-top:hover svg{transform:translateY(-3px)}
+
+/* ───── B: wheel horizon ───── */
+.b-hero{text-align:center;padding-top:4rem}
+.b-hero h2{font:400 clamp(2.4rem,6.2vw,5.25rem)/1.05 var(--display);letter-spacing:-.025em;color:var(--sand);text-wrap:balance}
+.b-hero h2 span{display:block;color:var(--gold)}
+.b-hero p{margin-top:1.1rem;font-size:1rem;line-height:1.6}
+.b-cta{display:inline-flex;align-items:center;min-height:52px;margin-top:1.75rem;padding:0 1.8rem;border-radius:999px;background:var(--saffron);color:var(--ink);font-weight:800;transition:background-color .2s}
+.b-cta:hover{background:var(--gold-2)}
+.b-horizon{position:relative;height:clamp(10rem,22vw,17rem);margin-top:2rem;overflow:hidden;border-bottom:2px solid var(--saffron)}
+.b-horizon .big{position:absolute;left:50%;top:0;width:clamp(20rem,44vw,34rem);aspect-ratio:1;translate:-50% 0;color:var(--saffron);opacity:.55}
+.b-horizon .big .wheel{width:100%;height:100%;transition:transform 1.2s var(--ease)}
+.b-top{position:absolute;left:50%;bottom:0;translate:-50% 0;display:grid;justify-items:center;gap:.15rem;width:11rem;padding:1.1rem 0 .8rem;border-radius:999px 999px 0 0;background:var(--sand);color:var(--ink);font-weight:800;font-size:.9rem}
+.b-horizon:has(.b-top:hover) .big .wheel,.b-horizon:has(.b-top:focus-visible) .big .wheel{transform:rotate(45deg)}
+.b-row{display:grid;grid-template-columns:1fr auto;gap:.5rem 2rem;align-items:center;padding-block:1.5rem .5rem;font-size:.9rem}
+.b-row p{line-height:1.7;max-width:70ch}
+.b-row p b{color:var(--sand)}
+.b-row nav{display:flex;flex-wrap:wrap;gap:.5rem}
+.b-row nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 1.1rem;border:1px solid rgb(233 201 143/.45);border-radius:999px;transition:border-color .2s,color .2s}
+.b-row nav a:hover{border-color:var(--gold);color:var(--gold-2)}
+.b-credits{padding-bottom:1rem}
+
+@media (max-width:899px){
+  .a-grid{grid-template-columns:1fr 1fr}
+  .a-brand{grid-column:1/-1}
+  .b-row{grid-template-columns:1fr}
+}
+@media (max-width:599px){
+  .a-grid{grid-template-columns:1fr}
+  .a-brand{gap:1rem}
+  .a-brand .wheel{width:56px;height:56px}
+  .a-brand strong{font-size:1.65rem}
+  .a-row{flex-direction:column;align-items:stretch}
+  .a-row details{flex:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="w" viewBox="-110 -110 220 220">
+    <circle r="104" stroke-width="6"/><circle r="92" stroke-width="2"/>
+    <circle r="98" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="0 12.828"/>
+    <g id="sp"><path d="M-7-20L-5.5-88H5.5L7-20Z" fill="currentColor" stroke="none"/><circle cy="-56" r="9" fill="var(--ink)" stroke-width="2.5"/><circle cy="-56" r="3.5" fill="currentColor" stroke="none"/></g>
+    <use href="#sp" transform="rotate(45)"/><use href="#sp" transform="rotate(90)"/><use href="#sp" transform="rotate(135)"/><use href="#sp" transform="rotate(180)"/><use href="#sp" transform="rotate(225)"/><use href="#sp" transform="rotate(270)"/><use href="#sp" transform="rotate(315)"/>
+    <path id="mn" d="M0-22V-88" stroke-width="3"/>
+    <use href="#mn" transform="rotate(22.5)"/><use href="#mn" transform="rotate(67.5)"/><use href="#mn" transform="rotate(112.5)"/><use href="#mn" transform="rotate(157.5)"/><use href="#mn" transform="rotate(202.5)"/><use href="#mn" transform="rotate(247.5)"/><use href="#mn" transform="rotate(292.5)"/><use href="#mn" transform="rotate(337.5)"/>
+    <circle r="22" fill="var(--ink)" stroke-width="6"/><circle r="12" stroke-width="2"/><circle r="4" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<p class="label"><b>Option A: organised columns</b>Calm and compact. Brand, organiser and staff links each get a clear place. Lowest risk.</p>
+<footer id="a">
+  <div class="wrap a-grid">
+    <div class="a-brand">
+      <svg class="wheel" aria-hidden="true"><use href="#w"/></svg>
+      <div><strong>Srusti TechHack 3.0</strong><span>Virasat Hack — Code the Past. Protect the Future.</span></div>
+    </div>
+    <div>
+      <h2>Organised by</h2>
+      <p>MCA Department, Srusti Academy of Management and Technology (Autonomous), Bhubaneswar.</p>
+    </div>
+    <nav class="a-staff" aria-label="Staff">
+      <h2>For event staff</h2>
+      <a href="#a">Volunteer check-in</a>
+      <a href="#a">Admin desk</a>
+    </nav>
+  </div>
+  <div class="a-base">
+    <div class="wrap a-row">
+      <p>© 2026 Srusti TechHack 3.0</p>
+      <details class="credits">
+        <summary>Photo credits (Wikimedia Commons)<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.6"/></svg></summary>
+        <ul class="list"></ul>
+      </details>
+      <button class="a-top" type="button">Back to top <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 14V2M3 7l5-5 5 5"/></svg></button>
+    </div>
+  </div>
+</footer>
+
+<p class="label"><b>Option B: wheel on the horizon</b>A closing moment. The theme becomes the headline and the Konark wheel rises behind the back-to-top button. Hover the button to turn it.</p>
+<footer id="b">
+  <div class="wrap b-hero">
+    <h2>Code the Past. <span>Protect the Future.</span></h2>
+    <p>Srusti TechHack 3.0 starts 4 February 2027 at 9:00 AM IST in Bhubaneswar.</p>
+    <a class="b-cta" href="#b">Register your team</a>
+  </div>
+  <div class="b-horizon">
+    <div class="big" aria-hidden="true"><svg class="wheel"><use href="#w"/></svg></div>
+    <button class="b-top" type="button"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 14V2M3 7l5-5 5 5"/></svg>Back to top</button>
+  </div>
+  <div class="wrap">
+    <div class="b-row">
+      <p><b>© 2026 Srusti TechHack 3.0.</b> Organised by the MCA Department, Srusti Academy of Management and Technology (Autonomous), Bhubaneswar.</p>
+      <nav aria-label="Staff"><a href="#b">Volunteer check-in</a><a href="#b">Admin desk</a></nav>
+    </div>
+    <details class="credits b-credits">
+      <summary>Photo credits (Wikimedia Commons)<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.6"/></svg></summary>
+      <ul class="list"></ul>
+    </details>
+  </div>
+</footer>
+<div style="height:3rem"></div>
+
+<script>
+// Sample rows only. The real footer lists every photo from odishaPhotos.ts.
+const rows = [['Konark Sun Temple chariot wheel','Subhrajyoti07','CC BY-SA 4.0'],['Lingaraj Temple spire','Steve Browne & John Verkleir','CC BY 2.0'],['Odissi dancer','Augustus Binu','CC BY-SA 3.0']];
+document.querySelectorAll('.list').forEach(ul => ul.innerHTML = rows.map(r => `<li>${r.join(' · ')}</li>`).join('') + '<li>Preview shows 3 sample credits.</li>');
+document.querySelectorAll('.a-top,.b-top').forEach(b => b.onclick = () => scrollTo({top:0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
+</script>
+</body>
+</html>

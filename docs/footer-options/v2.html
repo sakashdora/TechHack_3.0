@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TechHack 3.0 footer, round 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Odia:wdth,wght@75..125,100..800&family=Baloo+Bhaina+2:wght@400..800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Anek Latin",sans-serif;background:#fff;color:#17100d}
+a,button,summary{color:inherit;font:inherit;background:none;border:0;cursor:pointer}
+.label{max-width:80rem;margin:0 auto;padding:2.5rem var(--pad) 1rem;line-height:1.5}
+.label b{display:block;font-size:1.25rem}
+:root{--pad:clamp(1.25rem,4.5vw,3.5rem)}
+.above{height:4rem;background:#f8efdc}
+.wrap{max-width:80rem;margin:0 auto;padding-inline:var(--pad)}
+footer{font-size:1.0625rem;line-height:1.55}
+footer :focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 1.6rem;font-weight:700;text-decoration:none;border:2px solid currentColor;transition:background-color .18s,color .18s}
+.link{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.link:hover{text-decoration-thickness:3px}
+.util{display:flex;flex-wrap:wrap;align-items:center;gap:0 2rem;padding-block:.75rem;font-size:1rem}
+.util .end{margin-left:auto}
+details summary{min-height:44px;display:inline-flex;align-items:center;list-style:none;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+summary::-webkit-details-marker{display:none}
+.credits{columns:20rem;column-gap:2rem;padding:.75rem 0 1rem;font-size:.9375rem;list-style:none}
+.credits li{break-inside:avoid;margin-bottom:.4rem}
+.org{padding-bottom:1.75rem;font-size:.9375rem}
+
+/* ───── A: loom border ───── */
+#a{--red:#8a1c14;--white:#fbf7f0;background:var(--red);color:var(--white)}
+/* kumbha: the stepped temple-spire border woven on Odisha handlooms */
+.kumbha{height:64px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='64' shape-rendering='crispEdges'%3E%3Crect width='48' height='64' fill='%23140d0b'/%3E%3Cpath fill='%23fbf7f0' d='M0 4h48v4H0zM2 52V44H7V36H12V28H17V20H22V12H26V20H31V28H36V36H41V44H46V52z'/%3E%3Cpath fill='%238a1c14' d='M12 52V46H17V40H22V32H26V40H31V46H36V52z'/%3E%3Cpath fill='%23e8a317' d='M0 56h48v4H0z'/%3E%3C/svg%3E") repeat-x center top}
+.a-head{display:grid;grid-template-columns:1.2fr 1fr;gap:2rem 4rem;align-items:end;padding-block:4rem 3rem}
+.a-head h2{font-weight:700;font-stretch:80%;font-size:clamp(3.2rem,8.5vw,6rem);line-height:.92;letter-spacing:-.015em}
+.a-head p{font-size:1.25rem;max-width:36ch;margin-bottom:1.5rem}
+.actions{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center}
+#a .btn{background:var(--white);border-color:var(--white);color:var(--red)}
+#a .btn:hover{background:#e8a317;border-color:#e8a317;color:#140d0b}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:0 3rem;border-block:1px solid rgb(251 247 240/.4)}
+.facts>div{padding-block:1.75rem}
+.facts dt{font-size:1.625rem;font-weight:700;font-stretch:85%;line-height:1.15;margin-bottom:.35rem}
+
+/* ───── B: farewell signboard ───── */
+#b{--yellow:#f4b41a;--black:#1a1208;background:var(--yellow);color:var(--black);font-family:"Anek Latin",sans-serif}
+.b-head{padding-block:4rem 2.5rem}
+.b-head .odia{font-family:"Baloo Bhaina 2",sans-serif;font-weight:800;font-size:clamp(3.4rem,12.5vw,10.5rem);line-height:1.15}
+.b-head h2{font-family:"Baloo Bhaina 2",sans-serif;font-weight:600;font-size:clamp(1.6rem,3.4vw,2.6rem);line-height:1.2}
+.b-body{display:grid;grid-template-columns:1.4fr 1fr;gap:2.5rem 4rem;padding-block:0 3rem}
+.b-body::before{content:"";grid-column:1/-1;height:3px;background:var(--black)}
+.b-body h3{font-family:"Baloo Bhaina 2",sans-serif;font-size:1.5rem;line-height:1.2;margin-bottom:.75rem}
+.bring{list-style:none}
+.bring li{display:flex;justify-content:space-between;gap:0 1.5rem;flex-wrap:wrap;padding-block:.7rem;border-bottom:1px solid rgb(26 18 8/.35)}
+.bring b{font-weight:700}
+.b-body p{max-width:38ch;margin-bottom:1.25rem}
+#b .btn{background:var(--black);border-color:var(--black);color:var(--yellow);border-radius:6px}
+#b .btn:hover{background:#8a1c14;border-color:#8a1c14;color:#fff}
+.b-foot{background:var(--black);color:#fbf1d6}
+
+@media (max-width:800px){.a-head,.b-body{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.facts>div+div{border-top:1px solid rgb(251 247 240/.4)}.util .end{margin-left:0;width:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<p class="label"><b>Option A: loom border</b>A woven temple border (kumbha) closes the page like the end of a sari. Madder red, narrow heavy type, and the facts a team needs.</p>
+<div class="above"></div>
+<footer id="a">
+  <div class="kumbha" aria-hidden="true"></div>
+  <div class="wrap a-head">
+    <h2>4 February 2027, Bhubaneswar</h2>
+    <div>
+      <p>Build something that keeps Odisha’s knowledge and heritage alive. Registration is free.</p>
+      <div class="actions">
+        <a class="btn" href="/">Register your team</a>
+        <a class="link" href="/docs/srusti-techhack-3-problem-statements.pdf">Read the problem statements (PDF)</a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <dl class="facts">
+      <div><dt>₹30,000 in prizes</dt><dd>₹15,000 for each of the two problem statements, GenBridge and HeritagePulse.</dd></div>
+      <div><dt>Teams of 3 to 5</dt><dd>One team leader and at least two members, each with a college photo ID.</dd></div>
+      <div><dt>Report by 8:30 AM</dt><dd>Check in with your team QR pass at the SAMT registration desk, near Infocity.</dd></div>
+    </dl>
+    <div class="util">
+      <span>Event staff:</span><a class="link" href="/">Volunteer check-in</a><a class="link" href="/">Admin desk</a>
+      <button class="link end top" type="button">Back to top</button>
+    </div>
+    <details><summary>Photo credits</summary><ul class="credits"></ul></details>
+    <p class="org">© 2026 Srusti TechHack 3.0. Organised by the MCA Department, Srusti Academy of Management and Technology (Autonomous).</p>
+  </div>
+</footer>
+
+<p class="label"><b>Option B: see you there</b>The language is the decoration: a large Odia goodbye on turmeric yellow, then a checklist for event morning.</p>
+<div class="above"></div>
+<footer id="b">
+  <div class="wrap b-head">
+    <p class="odia" lang="or">ପୁଣି ଦେଖାହେବ</p>
+    <h2>See you on 4 February 2027.</h2>
+  </div>
+  <div class="wrap b-body">
+    <div>
+      <h3>Bring these on the day</h3>
+      <ul class="bring">
+        <li><b>College photo ID</b><span>Every member, checked at the door</span></li>
+        <li><b>Team QR pass</b><span>Download it from Track your status</span></li>
+        <li><b>Laptop and charger</b><span>With your tools already installed</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Not registered yet?</h3>
+      <p>Free for teams of 3 to 5. Each problem statement closes when its 30 team slots fill.</p>
+      <div class="actions">
+        <a class="btn" href="/">Register your team</a>
+        <a class="link" href="/">Track your status</a>
+      </div>
+    </div>
+  </div>
+  <div class="b-foot">
+    <div class="wrap">
+      <div class="util">
+        <span>Event staff:</span><a class="link" href="/">Volunteer check-in</a><a class="link" href="/">Admin desk</a>
+        <button class="link end top" type="button">Back to top</button>
+      </div>
+      <details><summary>Photo credits</summary><ul class="credits"></ul></details>
+      <p class="org">© 2026 Srusti TechHack 3.0. Organised by the MCA Department, Srusti Academy of Management and Technology (Autonomous).</p>
+    </div>
+  </div>
+</footer>
+
+<script type="module">
+  import { ODISHA_PHOTOS, commonsPage } from '/src/lib/odishaPhotos.ts';
+  document.querySelectorAll('.credits').forEach(ul => ODISHA_PHOTOS.forEach(p => {
+    const li = document.createElement('li'), a = document.createElement('a');
+    a.href = commonsPage(p); a.textContent = p.alt; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    li.append(a, ` · ${p.author} · ${p.license}`); ul.append(li);
+  }));
+  document.querySelectorAll('.top').forEach(b => b.onclick = () => scrollTo({top:0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
+</script>
+</body>
+</html>

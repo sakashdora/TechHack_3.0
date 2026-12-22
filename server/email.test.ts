@@ -11,6 +11,7 @@ import {
   type TeamConfirmationEmailParams,
 } from './email.js';
 import { EVENT_DATE_LABEL } from '../src/lib/defaultEvents.js';
+import { escapeHtml } from '../src/lib/hackathonRules.js';
 
 const input = {
   toEmail: 'leader@example.test',
@@ -46,7 +47,7 @@ const approved: TeamConfirmationEmailParams = {
   status: 'verified',
   groupName: 'Batch A',
   slotNumber: 'A1',
-  venueLabel: 'MCA Department, SAMT Campus, Bhubaneswar',
+  venueLabel: 'Srusti Academy of Management and Technology Campus',
   eventDateLabel: EVENT_DATE_LABEL,
   members: [
     {
@@ -120,7 +121,7 @@ test('confirmed slot generates a scannable PNG with the full check-in roster', a
   assert.ok(email.html.includes('cid:techhack-email-hero'));
   assert.ok(email.html.includes('cid:techhack-email-wheel'));
   assert.ok(email.html.indexOf('Event details') < email.html.indexOf('cid:techhack-team-check-in'));
-  assert.equal(email.html.split(approved.venueLabel!).length - 1, 1);
+  assert.equal(email.html.split(escapeHtml(approved.venueLabel!)).length - 1, 1);
   assert.ok(email.text.includes('Open pass and download QR: https://techhack.example.test/track?code=THGB-003'));
   assert.ok(!email.html.includes('24MCA002'));
   assert.ok(!email.text.includes('Demo Teammate'));
