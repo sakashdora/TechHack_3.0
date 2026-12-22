@@ -116,7 +116,6 @@ export function Loader() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
-  const pctRef = useRef<HTMLSpanElement>(null);
   const modeRef = useRef<AudioMode>('pending');
   const active = phase !== 'done';
 
@@ -215,7 +214,6 @@ export function Loader() {
     let beat = 0;
     let px = 0;
     let py = 0;
-    let lastPct = -1;
 
     let finished = false;
     let lastTickPerf = performance.now();
@@ -276,12 +274,6 @@ export function Loader() {
       dialog.style.setProperty('--prog', progress.toFixed(3));
       dialog.style.setProperty('--px', px.toFixed(3));
       dialog.style.setProperty('--py', py.toFixed(3));
-
-      const pct = Math.round(progress * 100);
-      if (pct !== lastPct && pctRef.current) {
-        lastPct = pct;
-        pctRef.current.textContent = String(pct).padStart(3, '0');
-      }
 
       fx?.frame(dt, { time: sync, beat, energy: energyAt(sync), px, py, pointer: target.moved });
 
@@ -389,7 +381,6 @@ export function Loader() {
           <b>TechHack // 3.0</b>
           <i key={step}>{STATUS[Math.min(step, STATUS.length - 1)]}</i>
         </span>
-        <span className="loader-hud-tr"><span ref={pctRef}>000</span><u>%</u></span>
         <span className="loader-hud-bl">Virasat Edition</span>
       </div>
 

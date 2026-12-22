@@ -135,8 +135,6 @@
 .loader-hud-tl { display: grid; gap: .3rem; }
 .loader-hud-tl b { color: var(--paper); font-weight: 700; }
 .loader-hud-tl i { font-style: normal; opacity: .75; animation: loader-status .5s var(--ease-out) both; }
-.loader-hud-tr { justify-self: end; font-variant-numeric: tabular-nums; color: var(--paper); }
-.loader-hud-tr u { margin-left: .15rem; opacity: .6; text-decoration: none; }
 .loader-hud-bl { align-self: end; opacity: .6; }
 
 /* ── Layout ── */
