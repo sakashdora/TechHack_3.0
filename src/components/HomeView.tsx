@@ -404,6 +404,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               <p>Present</p>
             </div>
             <h1 id="hero-heading" className="hero-title" aria-label="Srusti TechHack 3.0">
+              <span className="sr-only">Srusti </span>
               <span className="hero-wordmark">
                 <span className="hero-word-part"><span>TechHack</span></span>{' '}
                 <span className="hero-word-part"><span>3.0</span></span>

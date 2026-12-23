@@ -103,29 +103,71 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const siteOrigin = 'https://www.srustitechhack.in';
     const suffix = 'Srusti TechHack 3.0 | SAMT';
     const event = 'slug' in route ? events.find((e) => e.slug === route.slug) : undefined;
     const name = event ? event.title : '';
     const titles: Record<AppRoute['page'], string> = {
-      home: suffix,
+      home: 'Srusti TechHack 3.0 (SrustiTechHack) | Virasat Hack · SAMT Bhubaneswar',
       event: `${name || 'Problem Statement'} | ${suffix}`,
       register: `Team Registration${name ? ' — ' + name : ''} | ${suffix}`,
       track: `Track Registration | ${suffix}`,
       admin: `Admin Desk | ${suffix}`,
       volunteer: `Check-in Desk | ${suffix}`,
     };
-    document.title = titles[route.page];
-    let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    if (route.page === 'admin' || route.page === 'volunteer') {
-      if (!robots) {
-        robots = document.createElement('meta');
-        robots.name = 'robots';
-        document.head.appendChild(robots);
+    const descriptions: Record<AppRoute['page'], string> = {
+      home: 'Srusti TechHack 3.0 (SrustiTechHack) — Virasat Hack: Code the Past, Protect the Future. Free-registration IT hackathon at Srusti Academy of Management and Technology (SAMT), Bhubaneswar & ESSPL.',
+      event: event?.subtitle || 'Explore problem statement requirements, deliverables, prizes, and judging criteria for Srusti TechHack 3.0 at SAMT Bhubaneswar.',
+      register: `Register your team of 3–5 student members for ${name || 'Srusti TechHack 3.0'} at SAMT Bhubaneswar.`,
+      track: 'Check your Srusti TechHack 3.0 team verification status and download your campus check-in QR pass.',
+      admin: 'Organizer administration desk for Srusti TechHack 3.0.',
+      volunteer: 'Volunteer QR check-in desk for Srusti TechHack 3.0.',
+    };
+    const canonicalPaths: Record<AppRoute['page'], string> = {
+      home: '/',
+      event: 'slug' in route ? `/events/${route.slug}` : '/events/genbridge',
+      register: 'slug' in route ? `/register/${route.slug}` : '/register/genbridge',
+      track: '/track',
+      admin: '/admin',
+      volunteer: '/volunteer',
+    };
+
+    const pageTitle = titles[route.page];
+    const pageDescription = descriptions[route.page];
+    const canonicalUrl = `${siteOrigin}${canonicalPaths[route.page]}`;
+    document.title = pageTitle;
+
+    const setMeta = (selector: string, attr: 'name' | 'property', key: string, content: string) => {
+      let tag = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attr, key);
+        document.head.appendChild(tag);
       }
-      robots.content = 'noindex, nofollow';
-    } else if (robots) {
-      robots.remove();
+      tag.content = content;
+    };
+
+    setMeta('meta[name="description"]', 'name', 'description', pageDescription);
+    setMeta('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+    setMeta('meta[property="og:description"]', 'property', 'og:description', pageDescription);
+    setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
     }
+    canonical.href = canonicalUrl;
+
+    setMeta(
+      'meta[name="robots"]',
+      'name',
+      'robots',
+      route.page === 'admin' || route.page === 'volunteer'
+        ? 'noindex, nofollow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+    );
   }, [route, events]);
 
   const navigate = useCallback((next: AppRoute) => {

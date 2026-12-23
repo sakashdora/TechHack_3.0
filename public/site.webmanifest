@@ -1,0 +1,21 @@
+{
+  "name": "Srusti TechHack 3.0 — Virasat Hack",
+  "short_name": "TechHack 3.0",
+  "description": "Code the Past. Protect the Future. Annual IT Hackathon at Srusti Academy of Management and Technology (SAMT), Bhubaneswar.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#120e3d",
+  "theme_color": "#120e3d",
+  "icons": [
+    {
+      "src": "/techhack-favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "/email/techhack-logo.png",
+      "sizes": "360x203",
+      "type": "image/png"
+    }
+  ]
+}

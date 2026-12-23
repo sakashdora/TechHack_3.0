@@ -38,6 +38,12 @@ const STEP_TIMES = [0.9, 2.5, 3.0, 4.55, 5.05, 6.1, 7.15, 8.2] as const;
 
 function shouldPlay(): boolean {
   if (prefersReducedMotion()) return false;
+  if (typeof navigator !== 'undefined') {
+    if (navigator.webdriver) return false;
+    if (/bot|googlebot|crawler|spider|bingbot|duckduckbot|applebot|twitterbot|facebookexternalhit|linkedinbot|lighthouse|pagespeed/i.test(navigator.userAgent)) {
+      return false;
+    }
+  }
   try {
     return sessionStorage.getItem(SESSION_KEY) !== '1';
   } catch {
