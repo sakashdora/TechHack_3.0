@@ -1,7 +1,7 @@
 import { ArrowUpRight, CalendarPlus } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react';
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, DEFAULT_VENUE, EVENT_BRAND, HACKATHON_START } from '../../lib/academy';
-import { prefersReducedMotion, useCountUp, useInView } from '../../lib/motion';
+import { useCountUp, useInView } from '../../lib/motion';
 import { SplitText } from '../ui/SplitText';
 import '../../styles/info-desk.css';
 
@@ -13,53 +13,6 @@ interface InfoDeskProps {
   teamFee: number;
   lunchFee: number;
 }
-
-const SCHEDULE_ITEMS = [
-  {
-    time: '08:30 AM',
-    title: 'Reporting & QR check-in',
-    detail: 'Verify college photo ID cards and scan your Team QR pass at the SAMT registration desk.',
-  },
-  {
-    time: '09:00 AM',
-    title: 'Opening briefing & kickoff',
-    detail: 'Welcome address, track guidelines walkthrough, and team seating allocation.',
-  },
-  {
-    time: '09:30 AM',
-    title: 'Build sprint & mentor checks',
-    detail: 'Build your working prototype, clean source README, and 1–2 page design note.',
-  },
-  {
-    time: '03:30 PM',
-    title: 'Live jury evaluation',
-    detail: 'Demonstrate your solution end-to-end before the faculty and ESSPL industry jury.',
-  },
-  {
-    time: '05:30 PM',
-    title: 'Awards & closing',
-    detail: 'Announcement of track winners, cash prizes, trophies, and participation certificates.',
-  },
-] as const;
-
-const CHECKLIST_ITEMS = [
-  {
-    title: 'Mandatory photo ID & Team QR pass',
-    detail: 'Every member must carry a valid College/Institution photo ID and your downloaded QR pass from Track Status.',
-  },
-  {
-    title: 'Laptops, chargers & local setup',
-    detail: 'Bring fully charged laptops, power adapters, and any required datasets or local tools pre-installed.',
-  },
-  {
-    title: '3-part project hand-in',
-    detail: 'Prepare a runnable prototype, source repository with a clear README, and a 1–2 page design note.',
-  },
-  {
-    title: 'Original code & data consent',
-    detail: 'All submitted work must be original. Prefer sample data, or obtain consent before using real community records.',
-  },
-] as const;
 
 const START = new Date(HACKATHON_START);
 const TEAM_SIZES = [3, 4, 5] as const;
@@ -143,36 +96,8 @@ function downloadInvite(venue: string) {
 
 export function InfoDesk({ venueLabel, totalPrize, trackCount, free, teamFee, lunchFee }: InfoDeskProps) {
   const [teamSize, setTeamSize] = useState<number>(TEAM_SIZES[0]);
-  const [checked, setChecked] = useState<boolean[]>(() => CHECKLIST_ITEMS.map(() => false));
-  const readyCard = useRef<HTMLElement>(null);
 
   const venue = venueLabel || DEFAULT_VENUE;
-  const done = checked.filter(Boolean).length;
-  const ready = done === CHECKLIST_ITEMS.length;
-
-  const celebrate = () => {
-    const host = readyCard.current;
-    if (!host || prefersReducedMotion()) return;
-    for (let i = 0; i < 24; i++) {
-      const bit = document.createElement('i');
-      bit.className = 'idk-burst';
-      bit.style.background = ['var(--vermilion)', 'var(--ink)', '#f06a27'][i % 3];
-      host.append(bit);
-      bit.animate(
-        [
-          { transform: 'none', opacity: 1 },
-          { transform: `translate(${(Math.random() - 0.5) * 300}px, ${-60 - Math.random() * 180}px) rotate(${Math.random() * 540}deg)`, opacity: 0 },
-        ],
-        { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.8,.2,1)' }
-      ).onfinish = () => bit.remove();
-    }
-  };
-
-  const toggle = (index: number) => {
-    const next = checked.map((value, i) => (i === index ? !value : value));
-    setChecked(next);
-    if (next.every(Boolean)) celebrate();
-  };
 
   return (
     <section id="info-desk" className="info-desk" aria-labelledby="info-desk-heading">
@@ -248,45 +173,6 @@ export function InfoDesk({ venueLabel, totalPrize, trackCount, free, teamFee, lu
               <circle cx="210" cy="108" r="4" fill="#f06a27" />
               <text x="222" y="130">SAMT</text>
             </svg>
-          </article>
-
-          <article className="idk-card idk-day" data-reveal onPointerMove={glow}>
-            <h3>On the day</h3>
-            <ol>
-              {SCHEDULE_ITEMS.map((item) => (
-                <li key={item.time}>
-                  <i aria-hidden="true" />
-                  <time>{item.time}</time>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <p>{item.detail}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </article>
-
-          <article ref={readyCard} className={ready ? 'idk-card idk-ready idk-ready--done' : 'idk-card idk-ready'} data-reveal style={delay(110)} onPointerMove={glow}>
-            <div className="idk-ready-head">
-              <h3>Ready for the day?</h3>
-              <svg className="idk-meter" viewBox="0 0 40 40" aria-hidden="true">
-                <circle cx="20" cy="20" r="16" />
-                <circle cx="20" cy="20" r="16" pathLength={100} style={{ strokeDashoffset: 100 - (done / CHECKLIST_ITEMS.length) * 100 }} />
-              </svg>
-            </div>
-            {CHECKLIST_ITEMS.map((item, i) => (
-              <label key={item.title}>
-                <input type="checkbox" checked={checked[i]} onChange={() => toggle(i)} />
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>{item.detail}</small>
-                </span>
-              </label>
-            ))}
-            <p className="idk-status" aria-live="polite">
-              {ready ? 'Your team is ready' : `${done} of ${CHECKLIST_ITEMS.length} done`}
-            </p>
-            <a className="idk-btn idk-btn--main" href="#tracks">Register your team</a>
           </article>
         </div>
       </div>
