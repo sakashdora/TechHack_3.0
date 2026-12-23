@@ -1,8 +1,6 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Download, IdCard, MapPin, Users } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, CheckCircle2, Clock3, IdCard, MapPin, Users } from 'lucide-react';
 import { useState } from 'react';
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, DEFAULT_VENUE, HACKATHON_SCHEDULE_LABEL } from '../../lib/academy';
-import type { AppRoute } from '../Navbar';
-import { ScrambleText } from '../ui/ScrambleText';
 import { SplitText } from '../ui/SplitText';
 import { KonarkWheel } from './KonarkWheel';
 
@@ -14,7 +12,6 @@ interface InfoDeskProps {
   free: boolean;
   teamFee: number;
   lunchFee: number;
-  onNavigate: (next: AppRoute) => void;
 }
 
 type DeskTab = 'overview' | 'schedule' | 'checklist';
@@ -74,7 +71,6 @@ export function InfoDesk({
   free,
   teamFee,
   lunchFee,
-  onNavigate,
 }: InfoDeskProps) {
   const [tab, setTab] = useState<DeskTab>('overview');
   const displayVenue = venueLabel || DEFAULT_VENUE;
@@ -82,36 +78,17 @@ export function InfoDesk({
   return (
     <section id="info-desk" className="info-desk" aria-labelledby="info-desk-heading">
       <div className="info-desk-inner">
-        <div className="info-desk-intro" data-reveal>
-          <p className="eyebrow eyebrow--ink">
-            <ScrambleText text="Information desk" />
-          </p>
+        <header className="info-desk-header" data-reveal>
           <h2 id="info-desk-heading" className="display">
-            <SplitText text={'Everything you need\nbefore kickoff.'} accent={['kickoff.']} />
+            <SplitText text="Information Desk" accent={['Desk']} />
           </h2>
-          <p className="info-desk-copy">
-            Key reporting details, schedule, and team requirements — all in one place before you pick a track.
-          </p>
-
-          <div className="info-desk-actions">
-            <a
-              href="/docs/srusti-techhack-3-problem-statements.pdf"
-              className="btn info-desk-btn-primary"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Download size={16} aria-hidden="true" /> Problem brief (PDF)
-            </a>
-            <button type="button" className="btn info-desk-btn-secondary" onClick={() => onNavigate({ page: 'track' })}>
-              Track status <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+        </header>
 
         <div className="info-desk-board" data-reveal>
           <KonarkWheel className="info-desk-wheel" />
 
-          <div className="info-desk-tabs" role="tablist" aria-label="Hackathon information tabs">
+          <div className="info-desk-tabs-wrap">
+            <div className="info-desk-tabs" role="tablist" aria-label="Hackathon information tabs">
             {(
               [
                 ['overview', 'Overview'],
@@ -132,6 +109,7 @@ export function InfoDesk({
                 {label}
               </button>
             ))}
+            </div>
           </div>
 
           {tab === 'overview' && (

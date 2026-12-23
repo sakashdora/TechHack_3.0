@@ -280,13 +280,21 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
             decoding="async"
           />
           <img className="hero-scroll-wheel" src={konarkSunWheel} width={960} height={960} alt="" decoding="async" />
+          <div className="hero-sky-ticker" aria-hidden="true">
+            <span>VIRASAT · ODISHA · CODE THE PAST · PROTECT THE FUTURE · VIRASAT · ODISHA · CODE THE PAST · PROTECT THE FUTURE ·&nbsp;</span>
+            <span>VIRASAT · ODISHA · CODE THE PAST · PROTECT THE FUTURE · VIRASAT · ODISHA · CODE THE PAST · PROTECT THE FUTURE ·&nbsp;</span>
+          </div>
+          <Embers className="hero-embers" density={20} color="255, 186, 108" />
           <div className="hero-masthead">
             <div className="hero-partners">
               <EventBrands />
               <p>Present</p>
             </div>
             <h1 id="hero-heading" className="hero-title" aria-label="Srusti TechHack 3.0">
-              <span className="hero-wordmark"><span>TechHack</span>{' '}<span>3.0</span></span>
+              <span className="hero-wordmark">
+                <span className="hero-word-part"><span>TechHack</span></span>{' '}
+                <span className="hero-word-part"><span>3.0</span></span>
+              </span>
             </h1>
             <p className="hero-odia" lang="or">ବିରାସତ</p>
           </div>
@@ -384,12 +392,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         />
       </section>
 
-      {/* ───────────────── PRESENTED BY ───────────────── */}
-      <section className="presented" aria-label="Organisers">
-        <p>Presented by</p>
-        <EventBrands />
-      </section>
-
       <InfoDesk
         venueLabel={venueLabel}
         totalSlots={totals.slots}
@@ -398,7 +400,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         free={free}
         teamFee={fee}
         lunchFee={lunch}
-        onNavigate={onNavigate}
       />
 
       {/* ───────────────── TRACKS ───────────────── */}

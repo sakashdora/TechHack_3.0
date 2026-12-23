@@ -1,10 +1,11 @@
 import { X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import essplBrand from '../../assets/esspl-brand.png';
+import konarkSunWheel from '../../assets/konark-sun-wheel.webp';
 import loaderPoster from '../../assets/loader-temples-poster.webp';
 import loaderVideo from '../../assets/loader-temples.mp4';
 import loaderTheme from '../../assets/loader-theme.mp3';
-import srustiBrand from '../../assets/srusti-brand.png';
+import srustiShield from '../../assets/srusti-shield.png';
 import techhackLogo from '../../assets/techhack-logo.webp';
 import { prefersReducedMotion } from '../../lib/motion';
 import '../../styles/loader.css';
@@ -14,8 +15,6 @@ const SESSION_KEY = 'th3-intro-seen';
 const EXIT_DURATION = 950;
 
 // loader-theme.mp3 is a steady 115 BPM pulse: analysed beat period 0.522s, first beat 0.885s.
-// Every cue below sits on that grid (beat index k -> T0 + k * P) so text, logos and light
-// all land on the music instead of on guessed timestamps.
 const BEAT = 0.522;
 const FIRST_BEAT = 0.885;
 const at = (k: number) => FIRST_BEAT + k * BEAT;
@@ -23,30 +22,18 @@ const BEAT_COUNT = 20;
 const INTRO_END = at(18);
 
 // Beat -> cue
-// b0  SRUSTI card wipes in            b10 light sweeps across the logo
-// b4  ESSPL joins                     b12 theme: Virasat
-// b6  PRESENTS                        b14 tagline
-// b7  light line charges (anticipation)  b18 shutter opens onto the site
-// b8  TECHHACK 3.0 reveal (strongest accent in the track)
+// b0  SRUSTI shield slides in from left    b10 gold sheen sweeps across TechHack 3.0
+// b4  ESSPL slides in from right           b12 theme: Virasat (ବିରାସତ)
+// b6  PRESENTS                             b14 tagline
+// b7  gold filament charges                b18 shutter opens onto the site
+// b8  Konark wheel + TECHHACK 3.0 reveal
 const STEP_TIMES = [at(0), at(4), at(6), at(7), at(8), at(10), at(12), at(14)];
-
-const STATUS = [
-  'Initialising',
-  'Srusti Academy',
-  'ESSPL',
-  'Presents',
-  'Charging',
-  'TechHack 3.0',
-  'IT Hackathon',
-  'Theme · Virasat',
-  'Entering',
-];
 
 const ENERGY: ReadonlyArray<readonly [number, number]> = [
   [0, 0.12],
-  [at(0), 0.2],
-  [at(4), 0.35],
-  [at(6), 0.5],
+  [at(0), 0.22],
+  [at(4), 0.36],
+  [at(6), 0.52],
   [at(8), 1],
   [at(10), 0.8],
   [at(14), 0.5],
@@ -174,7 +161,6 @@ export function Loader() {
       audio.muted = false;
       audio.volume = 0;
       audio.play().catch((error: unknown) => {
-        // Only a policy block (no user gesture yet) switches to the clock; the next tap starts the music in sync.
         if ((error as DOMException)?.name === 'NotAllowedError' && modeRef.current === 'pending') {
           modeRef.current = 'clock';
           clockStart = performance.now();
@@ -183,7 +169,6 @@ export function Loader() {
     };
     tryAudio();
 
-    // If audio never reports "playing", run on the clock after a short grace period.
     const pendingTimer = window.setTimeout(() => {
       if (modeRef.current === 'pending') {
         modeRef.current = 'clock';
@@ -198,7 +183,6 @@ export function Loader() {
     const onResize = () => fx?.resize();
     window.addEventListener('resize', onResize);
 
-    // Pointer parallax / cursor light
     const target = { x: 0, y: 0, moved: false };
     const onMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return;
@@ -230,7 +214,6 @@ export function Loader() {
       const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
 
-      // Don't rely only on the 'playing' event: if the track is audibly running, lock to it.
       if (audio && modeRef.current !== 'audio' && !audio.paused && audio.readyState >= 3 && audio.currentTime > 0.05) onPlaying();
 
       let sync = 0;
@@ -241,13 +224,11 @@ export function Loader() {
           lastCTPerf = now;
         }
         sync = lastCT + Math.min(0.05, (now - lastCTPerf) / 1000);
-        // Audio stalled (buffering / paused by the browser): carry on from the clock so the intro never freezes.
         if (now - lastCTPerf > 700) {
           modeRef.current = 'clock';
           clockStart = now - lastSync * 1000;
           sync = lastSync;
         }
-        // Gentle fade-in so the track opens softly rather than abruptly
         audio.volume = Math.min(0.9, ((now - audioStartedAt) / 1400) * 0.9);
       } else if (mode === 'clock') {
         sync = clockSec();
@@ -282,8 +263,6 @@ export function Loader() {
     };
     frame = requestAnimationFrame((t) => tick(t, true));
 
-    // Fallbacks: if animation frames are throttled (background tab, busy pane) keep the timeline moving,
-    // and never let the intro outlive its own length.
     const watchdog = window.setInterval(() => {
       const now = performance.now();
       if (now - lastTickPerf > 400) tick(now, false);
@@ -368,6 +347,8 @@ export function Loader() {
             playsInline
             loop
             preload="auto"
+            onLoadedMetadata={(event) => { event.currentTarget.playbackRate = 0.8; }}
+            onPlay={(event) => { event.currentTarget.playbackRate = 0.8; }}
             onError={(event) => { event.currentTarget.hidden = true; }}
           />
         )}
@@ -376,31 +357,38 @@ export function Loader() {
       </div>
       <audio ref={audioRef} src={loaderTheme} preload="auto" hidden />
 
-      <div className="loader-hud" aria-hidden="true">
-        <span className="loader-hud-tl">
-          <b>TechHack // 3.0</b>
-          <i key={step}>{STATUS[Math.min(step, STATUS.length - 1)]}</i>
-        </span>
-        <span className="loader-hud-bl">Virasat Edition</span>
+      {/* Authentic Virasat editorial corner framing */}
+      <div className="loader-corners" aria-hidden="true">
+        <div className="loader-corner loader-corner--tl">
+          <span className="loader-corner-kicker">Srusti TechHack</span>
+          <span className="loader-corner-sub">Bhubaneswar · Odisha</span>
+        </div>
+        <div className="loader-corner loader-corner--tr">
+          <span className="loader-corner-kicker">Edition III · 2026</span>
+          <span className="loader-corner-sub">IT Hackathon</span>
+        </div>
+        <div className="loader-corner loader-corner--bl">
+          <span className="loader-corner-odia" lang="or">ବିରାସତ</span>
+          <span className="loader-corner-sub">Living Heritage &amp; AI</span>
+        </div>
       </div>
 
       <div className="loader-layout">
         <div className="loader-stage">
-          {/* b0 SRUSTI -> b4 ESSPL -> b6 PRESENTS, then lifts away on b8 */}
+          {/* b0 SRUSTI shield -> b4 ESSPL -> b6 PRESENTS, then lifts away on b8 */}
           <div className="loader-partners">
-            <div className="loader-plate">
-              <span className="loader-glint" aria-hidden="true" />
+            <div className="loader-brands">
               <img
                 className="loader-brand-srusti"
-                src={srustiBrand}
-                width={408}
-                height={87}
-                alt="Srusti Academy of Management and Technology (Autonomous)"
+                src={srustiShield}
+                width={281}
+                height={294}
+                alt="Srusti College Logo"
               />
               <span className="loader-esspl-slot">
                 <span className="loader-esspl-inner">
                   <span className="loader-brand-x" aria-hidden="true">
-                    <X size={16} strokeWidth={2.4} />
+                    <X size={16} strokeWidth={2.2} />
                   </span>
                   <img className="loader-brand-esspl" src={essplBrand} width={185} height={49} alt="ESSPL" />
                 </span>
@@ -413,9 +401,12 @@ export function Loader() {
             </p>
           </div>
 
-          {/* b7 light line charges -> b8 TECHHACK 3.0 opens from it -> b10 sweep -> b12 theme -> b14 tagline */}
+          {/* b7 light line charges -> b8 Konark Wheel + TECHHACK 3.0 -> b10 sweep -> b12 theme -> b14 tagline */}
           <div className="loader-hero">
             <div className="loader-lockup">
+              <div className="loader-wheel-bg" aria-hidden="true">
+                <img className="loader-wheel" src={konarkSunWheel} width={960} height={960} alt="" />
+              </div>
               <span className="loader-flare" aria-hidden="true" />
               <span className="loader-beam" aria-hidden="true" />
               <img className="loader-logo-glow" src={techhackLogo} width={1200} height={676} alt="" aria-hidden="true" />
