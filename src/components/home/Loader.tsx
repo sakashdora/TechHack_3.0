@@ -12,33 +12,29 @@ import '../../styles/loader.css';
 import { createLoaderFx } from './loaderFx';
 
 const SESSION_KEY = 'th3-intro-seen';
-const EXIT_DURATION = 950;
+const EXIT_DURATION = 900;
+const INTRO_END = 10.2;
 
-// loader-theme.mp3 is a steady 115 BPM pulse: analysed beat period 0.522s, first beat 0.885s.
-const BEAT = 0.522;
-const FIRST_BEAT = 0.885;
-const at = (k: number) => FIRST_BEAT + k * BEAT;
-const BEAT_COUNT = 20;
-const INTRO_END = at(18);
+// Real 20Hz RMS energy envelope extracted from loader-theme.mp3 (0.00s – 10.45s, 50ms bins)
+const ENV = [
+  0.02, 0.08, 0.24, 0.32, 0.34, 0.4, 0.2, 0.24, 0.31, 0.34, 0.44, 0.34, 0.26, 0.22, 0.22, 0.22, 0.27, 0.7, 0.91, 0.79,
+  1.0, 0.8, 0.96, 0.49, 0.48, 0.78, 0.88, 0.74, 0.76, 0.73, 0.75, 0.54, 0.58, 0.69, 0.6, 0.64, 0.63, 0.69, 0.65, 0.81,
+  0.75, 0.74, 0.59, 0.49, 0.49, 0.58, 0.71, 0.64, 0.55, 0.83, 0.91, 0.69, 0.48, 0.53, 0.63, 0.45, 0.53, 0.64, 0.47, 0.7,
+  0.94, 0.78, 0.57, 0.41, 0.56, 0.32, 0.27, 0.7, 0.54, 0.57, 0.76, 0.84, 0.59, 0.36, 0.3, 0.63, 0.45, 0.49, 0.56, 0.57,
+  0.69, 0.84, 0.76, 0.66, 0.39, 0.48, 0.49, 0.51, 0.6, 0.46, 0.57, 0.83, 0.81, 0.65, 0.57, 0.54, 0.59, 0.49, 0.53, 0.62,
+  0.45, 0.93, 0.9, 0.93, 0.68, 0.51, 0.54, 0.3, 0.41, 0.71, 0.66, 0.66, 0.78, 0.81, 0.48, 0.39, 0.47, 0.6, 0.47, 0.61,
+  0.66, 0.43, 0.9, 0.87, 0.83, 0.43, 0.41, 0.45, 0.49, 0.55, 0.58, 0.46, 0.66, 0.86, 0.88, 0.55, 0.22, 0.56, 0.55, 0.41,
+  0.53, 0.59, 0.45, 0.91, 0.82, 0.71, 0.53, 0.37, 0.33, 0.25, 0.41, 0.67, 0.53, 0.67, 0.82, 0.79, 0.51, 0.35, 0.65, 0.56,
+  0.42, 0.66, 0.69, 0.62, 0.86, 0.87, 0.76, 0.52, 0.39, 0.64, 0.51, 0.59, 0.61, 0.43, 0.72, 0.88, 0.75, 0.61, 0.49, 0.63,
+  0.4, 0.31, 0.62, 0.56, 0.64, 0.99, 0.88, 0.82, 0.51, 0.68, 0.58, 0.4, 0.72, 0.76, 0.63, 0.76, 0.87, 0.66, 0.47, 0.35,
+  0.62, 0.56, 0.52, 0.67, 0.6, 0.7, 0.75, 0.71, 0.64, 0.5,
+] as const;
 
-// Beat -> cue
-// b0  SRUSTI shield slides in from left    b10 gold sheen sweeps across TechHack 3.0
-// b4  ESSPL slides in from right           b12 theme: Virasat (ବିରାସତ)
-// b6  PRESENTS                             b14 tagline
-// b7  gold filament charges                b18 shutter opens onto the site
-// b8  Konark wheel + TECHHACK 3.0 reveal
-const STEP_TIMES = [at(0), at(4), at(6), at(7), at(8), at(10), at(12), at(14)];
-
-const ENERGY: ReadonlyArray<readonly [number, number]> = [
-  [0, 0.12],
-  [at(0), 0.22],
-  [at(4), 0.36],
-  [at(6), 0.52],
-  [at(8), 1],
-  [at(10), 0.8],
-  [at(14), 0.5],
-  [INTRO_END, 0.6],
-];
+// Real acoustic drop timestamps from loader-theme.mp3:
+// 0.90s Srusti shield slides in from left -> 2.50s ESSPL slides in from right ->
+// 3.00s PRESENTS -> 4.55s beam charges -> 5.05s Konark Wheel + TECHHACK 3.0 ->
+// 6.10s gold sheen -> 7.15s Virasat (ବିରାସତ) -> 8.20s tagline
+const STEP_TIMES = [0.9, 2.5, 3.0, 4.55, 5.05, 6.1, 7.15, 8.2] as const;
 
 function shouldPlay(): boolean {
   if (prefersReducedMotion()) return false;
@@ -49,34 +45,13 @@ function shouldPlay(): boolean {
   }
 }
 
-function beatStrength(k: number): number {
-  if (k === 8 || k === 16) return 1;
-  if (k % 4 === 0) return 0.8;
-  if (k % 2 === 0) return 0.42;
-  return 0.22;
-}
-
-function beatEnvelope(sec: number): number {
-  let env = 0;
-  for (let k = 0; k < BEAT_COUNT; k++) {
-    const dt = sec - at(k);
-    if (dt < 0) break;
-    if (dt > 0.6) continue;
-    const v = beatStrength(k) * Math.exp(-dt * 6.5);
-    if (v > env) env = v;
-  }
-  return env;
-}
-
-function energyAt(sec: number): number {
-  for (let i = 1; i < ENERGY.length; i++) {
-    const [t1, v1] = ENERGY[i];
-    if (sec <= t1) {
-      const [t0, v0] = ENERGY[i - 1];
-      return v0 + ((v1 - v0) * (sec - t0)) / (t1 - t0);
-    }
-  }
-  return ENERGY[ENERGY.length - 1][1];
+function sampleEnvelope(sec: number): number {
+  const f = Math.max(0, Math.min(ENV.length - 1.001, sec * 20));
+  const i = Math.floor(f);
+  const frac = f - i;
+  const raw = ENV[i] + (ENV[i + 1] - ENV[i]) * frac;
+  // Emphasize kick/drop peaks above the track floor for crisp visual pulse
+  return Math.max(0, Math.min(1, (raw - 0.28) / 0.68));
 }
 
 function stepAt(sec: number): number {
@@ -104,6 +79,7 @@ export function Loader() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const modeRef = useRef<AudioMode>('pending');
+  const stoppedRef = useRef(false);
   const active = phase !== 'done';
 
   useLayoutEffect(() => {
@@ -115,10 +91,14 @@ export function Loader() {
     dialog.showModal();
     document.documentElement.classList.add('is-intro');
     return () => {
+      stoppedRef.current = true;
       dialog.close();
       document.documentElement.classList.remove('is-intro');
       video?.pause();
-      audio?.pause();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
     };
   }, [active]);
 
@@ -134,9 +114,9 @@ export function Loader() {
     const canvas = fxRef.current;
     if (!dialog) return;
 
+    stoppedRef.current = false;
     modeRef.current = 'pending';
     let clockStart = performance.now();
-    let audioStartedAt = 0;
     let lastCT = -1;
     let lastCTPerf = 0;
 
@@ -148,24 +128,35 @@ export function Loader() {
     const clockSec = () => (performance.now() - clockStart) / 1000;
 
     const onPlaying = () => {
-      if (!audio) return;
+      if (!audio || stoppedRef.current) {
+        audio?.pause();
+        return;
+      }
       if (modeRef.current === 'clock') audio.currentTime = Math.min(INTRO_END, clockSec());
       modeRef.current = 'audio';
-      audioStartedAt = performance.now();
     };
     audio?.addEventListener('playing', onPlaying);
 
     const tryAudio = () => {
-      if (!audio || !audio.paused) return;
+      if (!audio || stoppedRef.current || !audio.paused) return;
       if (modeRef.current === 'clock') audio.currentTime = Math.min(INTRO_END, clockSec());
       audio.muted = false;
-      audio.volume = 0;
-      audio.play().catch((error: unknown) => {
-        if ((error as DOMException)?.name === 'NotAllowedError' && modeRef.current === 'pending') {
-          modeRef.current = 'clock';
-          clockStart = performance.now();
+      audio.volume = 0.92;
+      audio.play().then(
+        () => {
+          // Guard against a pending play() promise resolving after Skip/Leaving already started.
+          if (stoppedRef.current) {
+            audio.pause();
+            audio.currentTime = 0;
+          }
+        },
+        (error: unknown) => {
+          if ((error as DOMException)?.name === 'NotAllowedError' && modeRef.current === 'pending') {
+            modeRef.current = 'clock';
+            clockStart = performance.now();
+          }
         }
-      });
+      );
     };
     tryAudio();
 
@@ -174,7 +165,7 @@ export function Loader() {
         modeRef.current = 'clock';
         clockStart = performance.now();
       }
-    }, 1400);
+    }, 600);
 
     const gestures = ['pointerdown', 'pointerup', 'keydown', 'touchstart', 'touchend', 'click'] as const;
     gestures.forEach((name) => window.addEventListener(name, tryAudio, { passive: true, capture: true }));
@@ -204,17 +195,21 @@ export function Loader() {
     let lastSync = 0;
 
     const finish = () => {
+      if (finished) return;
       finished = true;
+      stoppedRef.current = true;
       setPhase((current) => (current === 'open' ? 'leaving' : current));
     };
 
     const tick = (now: number, fromRaf: boolean) => {
-      if (finished) return;
+      if (finished || stoppedRef.current) return;
       lastTickPerf = now;
       const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
 
-      if (audio && modeRef.current !== 'audio' && !audio.paused && audio.readyState >= 3 && audio.currentTime > 0.05) onPlaying();
+      if (audio && modeRef.current !== 'audio' && !audio.paused && audio.readyState >= 3 && audio.currentTime > 0.04) {
+        onPlaying();
+      }
 
       let sync = 0;
       const mode = modeRef.current;
@@ -229,7 +224,6 @@ export function Loader() {
           clockStart = now - lastSync * 1000;
           sync = lastSync;
         }
-        audio.volume = Math.min(0.9, ((now - audioStartedAt) / 1400) * 0.9);
       } else if (mode === 'clock') {
         sync = clockSec();
       }
@@ -245,8 +239,11 @@ export function Loader() {
         setStep(nextStep);
       }
 
-      const env = beatEnvelope(sync);
-      beat = env > beat ? beat + (env - beat) * 0.85 : env;
+      // Smooth asymmetric follower on the real waveform envelope (fast attack, smooth release)
+      const env = sampleEnvelope(sync);
+      const rate = env > beat ? 0.65 : 0.22;
+      beat += (env - beat) * rate;
+
       px += (target.x - px) * Math.min(1, dt * 5);
       py += (target.y - py) * Math.min(1, dt * 5);
       const progress = Math.min(1, sync / INTRO_END);
@@ -256,7 +253,7 @@ export function Loader() {
       dialog.style.setProperty('--px', px.toFixed(3));
       dialog.style.setProperty('--py', py.toFixed(3));
 
-      fx?.frame(dt, { time: sync, beat, energy: energyAt(sync), px, py, pointer: target.moved });
+      fx?.frame(dt, { time: sync, beat, energy: 0.25 + env * 0.75, px, py, pointer: target.moved });
 
       if (sync >= INTRO_END) finish();
       else if (fromRaf) frame = requestAnimationFrame((t) => tick(t, true));
@@ -267,7 +264,7 @@ export function Loader() {
       const now = performance.now();
       if (now - lastTickPerf > 400) tick(now, false);
     }, 250);
-    const failsafe = window.setTimeout(finish, (INTRO_END + 4) * 1000);
+    const failsafe = window.setTimeout(finish, (INTRO_END + 3) * 1000);
 
     return () => {
       finished = true;
@@ -284,6 +281,7 @@ export function Loader() {
 
   useEffect(() => {
     if (phase !== 'leaving') return;
+    stoppedRef.current = true;
     try {
       sessionStorage.setItem(SESSION_KEY, '1');
     } catch {
@@ -294,27 +292,48 @@ export function Loader() {
     const start = performance.now();
     const volume = audio?.volume ?? 0;
     let frame = 0;
-    if (audio && !audio.paused) {
-      const fade = (now: number) => {
-        const t = Math.min(1, (now - start) / EXIT_DURATION);
-        audio.volume = volume * (1 - t) * (1 - t);
-        if (t < 1) frame = requestAnimationFrame(fade);
-      };
-      frame = requestAnimationFrame(fade);
+
+    if (audio) {
+      if (audio.paused) {
+        audio.pause();
+        audio.currentTime = 0;
+      } else {
+        const fade = (now: number) => {
+          const t = Math.min(1, (now - start) / EXIT_DURATION);
+          audio.volume = volume * (1 - t) * (1 - t);
+          if (t < 1 && !audio.paused) frame = requestAnimationFrame(fade);
+          else {
+            audio.pause();
+            audio.currentTime = 0;
+          }
+        };
+        frame = requestAnimationFrame(fade);
+      }
     }
 
     const timer = window.setTimeout(() => {
-      audio?.pause();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
       setPhase('done');
     }, EXIT_DURATION);
+
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
     };
   }, [phase]);
 
   function skipIntro() {
-    if (phase === 'open') setPhase('leaving');
+    if (phase === 'open') {
+      stoppedRef.current = true;
+      setPhase('leaving');
+    }
   }
 
   if (!active) return null;
@@ -357,25 +376,18 @@ export function Loader() {
       </div>
       <audio ref={audioRef} src={loaderTheme} preload="auto" hidden />
 
-      {/* Authentic Virasat editorial corner framing */}
+      {/* Top-left corner branding: just Srusti TechHack 3.0 */}
       <div className="loader-corners" aria-hidden="true">
         <div className="loader-corner loader-corner--tl">
-          <span className="loader-corner-kicker">Srusti TechHack</span>
-          <span className="loader-corner-sub">Bhubaneswar · Odisha</span>
-        </div>
-        <div className="loader-corner loader-corner--tr">
-          <span className="loader-corner-kicker">Edition III · 2026</span>
-          <span className="loader-corner-sub">IT Hackathon</span>
-        </div>
-        <div className="loader-corner loader-corner--bl">
-          <span className="loader-corner-odia" lang="or">ବିରାସତ</span>
-          <span className="loader-corner-sub">Living Heritage &amp; AI</span>
+          <span className="loader-corner-kicker">
+            Srusti TechHack <em>3.0</em>
+          </span>
         </div>
       </div>
 
       <div className="loader-layout">
         <div className="loader-stage">
-          {/* b0 SRUSTI shield -> b4 ESSPL -> b6 PRESENTS, then lifts away on b8 */}
+          {/* 0.90s SRUSTI shield (left) -> 2.50s ESSPL (right) -> 3.00s PRESENTS */}
           <div className="loader-partners">
             <div className="loader-brands">
               <img
@@ -401,7 +413,7 @@ export function Loader() {
             </p>
           </div>
 
-          {/* b7 light line charges -> b8 Konark Wheel + TECHHACK 3.0 -> b10 sweep -> b12 theme -> b14 tagline */}
+          {/* 4.55s charge -> 5.05s Konark Wheel + TECHHACK 3.0 -> 6.10s sweep -> 7.15s theme -> 8.20s tagline */}
           <div className="loader-hero">
             <div className="loader-lockup">
               <div className="loader-wheel-bg" aria-hidden="true">

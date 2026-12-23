@@ -105,13 +105,13 @@
 .loader-bar-top { top: 0; }
 .loader-bar-bottom { bottom: 0; }
 
-/* ── Editorial Virasat Corner Framing (Top/Bottom Left & Right) ── */
+/* ── Top-Left Virasat Corner Label (3.0 highlighted) ── */
 .loader-corners {
   position: absolute;
   inset: max(var(--edge), env(safe-area-inset-top)) var(--edge) max(var(--edge), env(safe-area-inset-bottom));
   z-index: 4;
   display: grid;
-  grid-template: auto 1fr auto / 1fr 1fr;
+  grid-template: auto 1fr / 1fr;
   pointer-events: none;
   animation: loader-corners-in .9s var(--ease-out) .25s both;
 }
@@ -129,37 +129,18 @@
   border-left: 1px solid rgb(var(--gold-soft) / .42);
 }
 
-.loader-corner--tr {
-  grid-area: 1 / 2;
-  justify-items: end;
-  text-align: right;
-  padding-right: .75rem;
-  border-right: 1px solid rgb(var(--gold-soft) / .42);
-}
-
-.loader-corner--bl {
-  grid-area: 3 / 1;
-  align-self: end;
-  justify-items: start;
-  padding-left: .75rem;
-  border-left: 1px solid rgb(var(--gold-soft) / .35);
-}
-
 .loader-corner-kicker {
-  color: rgb(var(--gold-soft) / .94);
+  color: rgb(248 239 220 / .92);
   font-family: var(--font-sans);
-  font-size: clamp(.68rem, 1.3vw, .78rem);
+  font-size: clamp(.68rem, 1.3vw, .8rem);
   font-weight: 700;
   letter-spacing: .2em;
   text-transform: uppercase;
 }
-
-.loader-corner-odia {
-  color: rgb(var(--gold-soft) / .92);
-  font-family: var(--font-odia);
-  font-size: clamp(.95rem, 1.8vw, 1.2rem);
-  font-weight: 700;
-  line-height: 1.1;
+.loader-corner-kicker em {
+  color: rgb(var(--gold-soft));
+  font-style: normal;
+  font-weight: 800;
 }
 
 .loader-corner-sub {
@@ -555,13 +536,12 @@
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .loader.s-5 .loader-partners { transform: translateY(calc(-50% + 4.2rem)) scale(.74); }
-  .loader-corner--bl { display: none; }
   .loader-hero { padding-top: clamp(5rem, 15svh, 7rem); }
   .loader-presents { letter-spacing: .28em; }
 }
 
 @media (max-height: 520px) {
-  .loader-corner-sub, .loader-corner--bl { display: none; }
+  .loader-corner-sub { display: none; }
   .loader-lockup { width: min(60vw, 20rem, max(10rem, calc((100svh - 13rem) * 1.775))); }
   .loader-hero { padding-top: 3rem; }
   .loader-theme { margin-top: .3rem; font-size: 1.2rem; }
