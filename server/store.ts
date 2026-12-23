@@ -1904,7 +1904,7 @@ export async function createExtensibleEvent(input: {
     upiVpa: input.upiVpa?.trim() || '',
     upiPayeeName: 'Srusti Academy of Management and Technology',
     eventDateLabel: String(input.eventDateLabel ?? '').trim() || EVENT_DATE_LABEL,
-    registrationDeadline: `Open until ${input.maxTeams || 30} teams fill`,
+    registrationDeadline: 'Open until slots fill',
     venueLabel: String(input.venueLabel ?? '').trim() || DEFAULT_VENUE,
     isOpen: true,
     rulesJson: {
@@ -1925,7 +1925,7 @@ export async function createExtensibleEvent(input: {
         {
           stageNumber: '01',
           name: 'Main Track Evaluation',
-          formatAndTeams: `Up to ${input.maxTeams || 30} Registered Teams`,
+          formatAndTeams: 'Registered teams',
           advancement: 'Conducted under Srusti TechHack 3.0 guidelines.',
         },
       ],

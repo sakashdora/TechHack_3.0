@@ -128,7 +128,7 @@
 
 .ps-facts {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-block: 1px solid rgb(248 239 220 / .2);
 }
 .ps-facts > div { padding: .85rem clamp(.65rem, 1.5vw, 1.2rem); }
@@ -300,7 +300,6 @@
   .ps-facts > div:nth-child(n) { border-top: 0; border-left: 0; }
   .ps-facts > div:nth-child(even) { border-left: 1px solid rgb(248 239 220 / .12); }
   .ps-facts > div:nth-child(n + 3) { border-top: 1px solid rgb(248 239 220 / .12); }
-  .ps-facts > div:last-child { grid-column: 1 / -1; border-left: 0; }
   .ps-actions .ps-btn, .ps-final-actions .ps-btn { flex: 1 1 11rem; }
   .ps-req-grid, .ps-del-grid { grid-template-columns: 1fr; }
 }

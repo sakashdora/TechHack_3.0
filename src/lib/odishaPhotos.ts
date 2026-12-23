@@ -2,7 +2,6 @@ import konark from '../assets/konark.webp';
 import lingaraj from '../assets/lingaraj.webp';
 import whitetemple from '../assets/whitetemple.webp';
 import shrine from '../assets/shrine.webp';
-import team from '../assets/team.webp';
 import peacock from '../assets/peacock.webp';
 import river from '../assets/river.webp';
 import raghurajpurPhoto from '../assets/genbridge-raghurajpur-photo.webp';
@@ -31,10 +30,6 @@ export const ODISHA_PHOTOS: OdishaPhoto[] = [
   { file: 'Jagannath Temple, Puri 04.jpg', path: '7/7b/Jagannath_Temple%2C_Puri_04.jpg', alt: 'The Jagannath Temple complex, Puri', author: 'Bernard Gagnon', license: 'CC BY-SA 3.0', fallback: whitetemple, group: 'temples' },
   { file: 'Udayagiri Caves - Rani Gumpha 01.jpg', path: '0/09/Udayagiri_Caves_-_Rani_Gumpha_01.jpg', alt: 'Rani Gumpha at the Udayagiri caves', author: 'Bernard Gagnon', license: 'CC BY-SA 3.0', fallback: shrine, group: 'temples' },
   { file: 'Shanti Stupa, Dhauli 01.jpg', path: '1/1f/Shanti_Stupa%2C_Dhauli_01.jpg', alt: 'The Shanti Stupa at Dhauli', author: 'Bernard Gagnon', license: 'CC BY-SA 3.0', fallback: whitetemple, group: 'temples' },
-  { file: 'Odissi Performance DS.jpg', path: 'e/e7/Odissi_Performance_DS.jpg', alt: 'An Odissi dancer mid-performance', author: 'Augustus Binu', license: 'CC BY-SA 3.0', fallback: team, group: 'living' },
-  { file: 'Gotipua performance.jpg', path: 'e/ee/Gotipua_performance.jpg', alt: 'A Gotipua dancer holding an oil lamp', author: 'Tapas Kumar Halder', license: 'CC BY-SA 4.0', fallback: team, group: 'living' },
-  { file: 'Mayurbhanj Chhau.jpg', path: 'd/d3/Mayurbhanj_Chhau.jpg', alt: 'A Mayurbhanj Chhau dance performance', author: 'Ramesh Lalwani', license: 'CC BY 2.0', fallback: team, group: 'living' },
-  { file: 'Dancing Figures.JPG', path: 'f/f0/Dancing_Figures.JPG', alt: 'Dancer and musician reliefs carved at Konark', author: 'Kinkiniroy2012', license: 'CC BY-SA 3.0', fallback: konark, group: 'living' },
   { file: 'Raghurajpur Artist.JPG', path: '9/9e/Raghurajpur_Artist.JPG', alt: 'A Raghurajpur artist painting a Pattachitra', author: 'Sumit Surai', license: 'CC BY-SA 4.0', fallback: peacock, group: 'living' },
   { file: 'Patta Chitra 02.jpg', path: '6/6e/Patta_Chitra_02.jpg', alt: 'A Pattachitra painting of Ganesha and Shiva', author: 'Shakti', license: 'CC BY-SA 3.0', fallback: peacock, group: 'living' },
   { file: 'SandSculptureBySudarsanPattnaik.jpg', path: 'f/f4/SandSculptureBySudarsanPattnaik.jpg', alt: 'A sand sculpture by Sudarsan Pattnaik on Puri beach', author: 'Government of Odisha', license: 'CC BY 4.0', fallback: river, group: 'festivals' },

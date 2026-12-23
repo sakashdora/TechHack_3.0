@@ -201,7 +201,6 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
           <dl className="ps-facts">
             <div><dt>Team size</dt><dd>3–5 members</dd></div>
             <div><dt>Registration</dt><dd>{free ? 'Free' : `₹${event.baseFee} / team`}</dd></div>
-            <div><dt>Team slots</dt><dd>{event.maxTeams}</dd></div>
             <div className="ps-prize-fact"><dt>Prize pool</dt><dd>₹{event.prizePoolTotal.toLocaleString('en-IN')}</dd></div>
             <div><dt>Live demo</dt><dd>5–7 min</dd></div>
           </dl>
@@ -346,7 +345,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
                   <span className="ps-dot">{stage.stageNumber}</span>
                   <div>
                     <h3>{stage.name}</h3>
-                    <p className="ps-time-meta">{stage.formatAndTeams}</p>
+                    <p className="ps-time-meta">{stage.formatAndTeams.replace(/^up to \d+ (registered )?teams( for )?/i, '')}</p>
                     <p>{stage.advancement}</p>
                   </div>
                 </li>
@@ -382,7 +381,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
             <div>
               <p className="ps-final-k">Ready to build {name}?</p>
               <p className="ps-final-s">
-                {free ? 'Registration is free.' : `₹${event.baseFee} per team.`} Teams of 3–5 · {event.maxTeams} slots on this track.
+                {free ? 'Registration is free.' : `₹${event.baseFee} per team.`} Teams of 3–5.
               </p>
             </div>
             <div className="ps-final-actions">
