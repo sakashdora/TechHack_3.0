@@ -6,7 +6,6 @@ import { commonsThumb, photoByFile } from '../../lib/odishaPhotos';
 const SLIDES = [
   { photo: photoByFile('Stone wheel'), title: 'Konark Sun Temple', text: 'Its carved stone chariot wheels double as sundials — 13th-century engineering in stone.' },
   { photo: photoByFile('Lingaraj'), title: 'Kalinga architecture', text: 'Curved rekha deula towers that still define the skyline of Bhubaneswar.' },
-  { photo: photoByFile('Gotipua'), title: 'Gotipua', text: 'A centuries-old dance tradition, and one of the roots of Odissi.' },
   { photo: photoByFile('Raghurajpur'), title: 'Pattachitra', text: 'Raghurajpur painters keep a cloth-painting tradition alive, one brushstroke at a time.' },
   { photo: photoByFile('Rath Yatra Puri'), title: 'Rath Yatra', text: 'Giant chariots roll down Puri’s Grand Road in one of the world’s great festivals.' },
   { photo: photoByFile('SandSculpture'), title: 'Sand art at Puri', text: 'Heritage reimagined on the beach — art that the next tide takes away.' },

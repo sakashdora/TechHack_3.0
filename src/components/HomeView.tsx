@@ -34,6 +34,31 @@ import { HeroCountdown } from './home/HeroCountdown';
 import { InfoDesk } from './home/InfoDesk';
 import { KonarkWheel } from './home/KonarkWheel';
 import { Loader } from './home/Loader';
+import { ImageScatter, type ScatterSet } from './ui/ImageScatter';
+import scatter01 from '../assets/scatter/01-jagannath-temple-puri.webp';
+import scatter02 from '../assets/scatter/02-jagannath-temple-night-moon.webp';
+import scatter03 from '../assets/scatter/03-neelachakra-sunrise.webp';
+import scatter04 from '../assets/scatter/04-carved-stone-elephant.webp';
+import scatter05 from '../assets/scatter/05-jatayu-sculpture.webp';
+import scatter06 from '../assets/scatter/06-jagannath-temple-flag.webp';
+import scatter07 from '../assets/scatter/07-dhauli-shanti-stupa.webp';
+import scatter08 from '../assets/scatter/08-submerged-lake-temple.webp';
+import scatter09 from '../assets/scatter/09-chilika-birds-sunset.webp';
+import scatter10 from '../assets/scatter/10-chilika-flock-sunset.webp';
+import scatter11 from '../assets/scatter/11-odisha-coast-sunrise.webp';
+import scatter12 from '../assets/scatter/12-konark-sun-wheel.webp';
+import scatter13 from '../assets/scatter/13-konark-temple-dusk.webp';
+import scatter14 from '../assets/scatter/14-rajarani-temple-lawns.webp';
+import scatter15 from '../assets/scatter/15-kalinga-lotus-lake.webp';
+import scatter16 from '../assets/scatter/16-mukteswara-torana-sunset.webp';
+import scatter17 from '../assets/scatter/17-lingaraj-temple-daylight.webp';
+import scatter18 from '../assets/scatter/18-chilika-jetty-mist.webp';
+import scatter19 from '../assets/scatter/19-chilika-boats-sunrise.webp';
+import scatter20 from '../assets/scatter/20-chilika-fishing-nets-dawn.webp';
+import scatter21 from '../assets/scatter/21-chilika-seagulls-flight.webp';
+import scatter22 from '../assets/scatter/22-chilika-horizon-boat.webp';
+import scatter23 from '../assets/scatter/23-lingaraj-temple-night.webp';
+import scatter24 from '../assets/scatter/24-jagannath-shrine-night.webp';
 import heroOdishaTemples from '../assets/hero-odisha-temples.webp';
 import heroOdishaTemplesSmall from '../assets/hero-odisha-temples-840.webp';
 import konarkSunWheel from '../assets/konark-sun-wheel.webp';
@@ -62,11 +87,104 @@ function TrackExample({ slug }: { slug: string }) {
 const MANIFESTO =
   'A local artisan or storyteller in Odisha holds skills you will never find in a textbook, while old stone temples take monsoon damage long before anyone logs it. You and your teammates have one day in Bhubaneswar to build software that records those voices and flags conservation work early.';
 
+const MANIFESTO_SCATTER: ScatterSet[] = [
+  {
+    images: [
+      { src: scatter01, alt: 'Jagannath Temple, Puri' },
+      { src: scatter16, alt: 'Mukteswara Torana at sunset' },
+      { src: scatter03, alt: 'Neelachakra sunrise over Puri' },
+      { src: scatter13, alt: 'Konark Sun Temple at twilight' },
+    ],
+  },
+  {
+    images: [
+      { src: scatter17, alt: 'Lingaraj Temple in morning light' },
+      { src: scatter04, alt: 'Carved stone elephant sculpture' },
+      { src: scatter14, alt: 'Rajarani Temple garden grounds' },
+      { src: scatter12, alt: 'Carved Konark Sun Wheel' },
+    ],
+  },
+  {
+    images: [
+      { src: scatter23, alt: 'Illuminated Lingaraj Temple at night' },
+      { src: scatter05, alt: 'Jatayu stone sculpture detail' },
+      { src: scatter07, alt: 'Dhauli Shanti Stupa, Odisha' },
+      { src: scatter24, alt: 'Sacred shrine towers at night' },
+    ],
+  },
+  {
+    images: [
+      { src: scatter02, alt: 'Jagannath Temple under the moon' },
+      { src: scatter06, alt: 'Sacred flag atop Jagannath Temple' },
+      { src: scatter15, alt: 'Lotus-filled lake in Odisha' },
+      { src: scatter08, alt: 'Submerged temple in Odisha lake' },
+    ],
+  },
+  {
+    images: [
+      { src: scatter19, alt: 'Wooden boats along Chilika sunrise' },
+      { src: scatter09, alt: 'Birds over Chilika Lake at sunset' },
+      { src: scatter20, alt: 'Traditional fishing nets at dawn' },
+      { src: scatter18, alt: 'Misty lakeside jetty in Odisha' },
+    ],
+  },
+  {
+    images: [
+      { src: scatter21, alt: 'Migratory gulls over Chilika water' },
+      { src: scatter10, alt: 'Flock flying across Chilika dusk sky' },
+      { src: scatter22, alt: 'Boat crossing golden Chilika horizon' },
+      { src: scatter11, alt: 'Odisha coastline at sunrise' },
+    ],
+  },
+];
+
 const toMarquee = (list: OdishaPhoto[]): EdgeBlurMarqueeImage[] =>
   list.map((p) => ({ src: commonsThumb(p, 500), alt: p.alt, fallback: p.fallback }));
+
+const interleave = (primary: EdgeBlurMarqueeImage[], secondary: EdgeBlurMarqueeImage[]): EdgeBlurMarqueeImage[] => {
+  const out: EdgeBlurMarqueeImage[] = [];
+  const max = Math.max(primary.length, secondary.length);
+  for (let i = 0; i < max; i++) {
+    if (i < primary.length) out.push(primary[i]);
+    if (i < secondary.length) out.push(secondary[i]);
+  }
+  return out;
+};
+
 // Render the WebGL marquee at ~0.75 device pixels per CSS pixel: its edges are blurred anyway.
 const GL_SCALE = typeof window !== 'undefined' ? 0.66 / Math.min(window.devicePixelRatio || 1, 1.5) : 0.66;
-const MARQUEE_ROWS = [toMarquee(photosIn('temples')), toMarquee(photosIn('living')), toMarquee(photosIn('festivals'))];
+const MARQUEE_ROWS: EdgeBlurMarqueeImage[][] = [
+  interleave(toMarquee(photosIn('temples')), [
+    { src: scatter01, alt: 'Jagannath Temple, Puri' },
+    { src: scatter16, alt: 'Mukteswara Torana at sunset' },
+    { src: scatter13, alt: 'Konark Sun Temple at twilight' },
+    { src: scatter17, alt: 'Lingaraj Temple in morning light' },
+    { src: scatter14, alt: 'Rajarani Temple garden grounds' },
+    { src: scatter04, alt: 'Carved stone elephant sculpture' },
+  ]),
+  interleave(toMarquee(photosIn('living')), [
+    { src: scatter12, alt: 'Carved Konark Sun Wheel' },
+    { src: scatter02, alt: 'Jagannath Temple under the moon' },
+    { src: scatter23, alt: 'Illuminated Lingaraj Temple at night' },
+    { src: scatter05, alt: 'Jatayu stone sculpture detail' },
+    { src: scatter07, alt: 'Dhauli Shanti Stupa, Odisha' },
+    { src: scatter24, alt: 'Sacred shrine towers at night' },
+    { src: scatter03, alt: 'Neelachakra sunrise over Puri' },
+    { src: scatter06, alt: 'Sacred flag atop Jagannath Temple' },
+    { src: scatter08, alt: 'Submerged temple in Odisha lake' },
+    { src: scatter15, alt: 'Lotus-filled lake in Odisha' },
+  ]),
+  interleave(toMarquee(photosIn('festivals')), [
+    { src: scatter19, alt: 'Wooden boats along Chilika sunrise' },
+    { src: scatter09, alt: 'Birds over Chilika Lake at sunset' },
+    { src: scatter21, alt: 'Migratory gulls over Chilika water' },
+    { src: scatter18, alt: 'Misty lakeside jetty in Odisha' },
+    { src: scatter20, alt: 'Traditional fishing nets at dawn' },
+    { src: scatter10, alt: 'Flock flying across Chilika dusk sky' },
+    { src: scatter22, alt: 'Boat crossing golden Chilika horizon' },
+    { src: scatter11, alt: 'Odisha coastline at sunrise' },
+  ]),
+];
 
 const vars = (obj: Record<string, string | number>) => obj as CSSProperties;
 
@@ -184,7 +302,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
   const totals = useMemo(
     () => ({
       prize: events.reduce((sum, e) => sum + (e.prizePoolTotal || 0), 0),
-      slots: events.reduce((sum, e) => sum + (e.maxTeams || 0), 0),
     }),
     [events]
   );
@@ -250,10 +367,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       q: 'Can we use real community recordings or site data?',
       a: primary?.rulesJson.dataConsentNote ||
         'Use sample data in your repository. Real recordings and site data need the consent of the people and authorities concerned.',
-    },
-    {
-      q: 'How many teams can join?',
-      a: events.map((e) => `${e.trackTitle}: up to ${e.maxTeams} teams`).join(' · ') + '. Registration closes for a track once its slots fill.',
     },
   ];
 
@@ -349,10 +462,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               </dd>
             </div>
             <div>
-              <dt><Users size={16} aria-hidden="true" /> Team slots</dt>
-              <dd>{totals.slots} teams · 2 tracks</dd>
-            </div>
-            <div>
               <dt><Trophy size={16} aria-hidden="true" /> Prize pool</dt>
               <dd>₹{totals.prize.toLocaleString('en-IN')}</dd>
             </div>
@@ -372,7 +481,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
           speed={30}
           wobble={0}
           renderScale={GL_SCALE}
-          maxFps={40}
+          maxFps={60}
           cardWidth={330}
           cardHeight={240}
           phoneCardWidth={170}
@@ -394,7 +503,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
 
       <InfoDesk
         venueLabel={venueLabel}
-        totalSlots={totals.slots}
         totalPrize={totals.prize}
         trackCount={events.length}
         free={free}
@@ -457,7 +565,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
 
                   <dl className="track-meta">
                     <div><dt>Registration</dt><dd>{isFreeRegistration(event) ? 'Free' : `₹${event.baseFee.toLocaleString('en-IN')}/team`}</dd></div>
-                    <div><dt>Team slots</dt><dd>{event.maxTeams}</dd></div>
                     <div><dt>Prize pool</dt><dd>₹{event.prizePoolTotal.toLocaleString('en-IN')}</dd></div>
                   </dl>
 
@@ -529,7 +636,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         <div className="stats" data-reveal data-stagger>
           <Counter value={totals.prize} prefix="₹" label="Total prize pool" />
           <Counter value={events.length} label={events.length === 1 ? 'Problem statement' : 'Problem statements'} />
-          <Counter value={totals.slots} label="Team slots" />
           <Counter value={7} suffix=" min" label="Max live demo" />
         </div>
 
@@ -585,10 +691,10 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         )}
       </section>
 
-      {/* ───────────────── MANIFESTO (sticky, scroll-lit) ───────────────── */}
+      {/* ───────────────── MANIFESTO (sticky, scroll-lit + image scatter) ───────────────── */}
       <section id="story" className="manifesto" data-scroll="pin" aria-labelledby="story-heading">
         <div className="manifesto-stage">
-          <KonarkWheel className="manifesto-wheel" />
+          <ImageScatter data={MANIFESTO_SCATTER} className="manifesto-scatter" />
           <div className="manifesto-inner">
             <h2 id="story-heading" className="eyebrow"><ScrambleText text="The theme · Virasat Hack" /></h2>
             <p className="manifesto-text" style={vars({ '--n': manifestoWords.length })}>

@@ -719,9 +719,9 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   </select>
                 </div>
 
-              <dl className="reg-event-facts"><div><dt>Date</dt><dd>{event.eventDateLabel}</dd></div><div><dt>Venue</dt><dd>{event.venueLabel}</dd></div><div><dt>Team size</dt><dd>3–5 participants, including the leader</dd></div><div><dt>Registration closes</dt><dd>{event.registrationDeadline}</dd></div></dl>
+              <dl className="reg-event-facts"><div><dt>Date</dt><dd>{event.eventDateLabel}</dd></div><div><dt>Venue</dt><dd>{event.venueLabel}</dd></div><div><dt>Team size</dt><dd>3–5 participants, including the leader</dd></div><div><dt>Registration closes</dt><dd>{event.registrationDeadline.replace(/\d+ (team slots|slots|teams) fill/i, 'slots fill')}</dd></div></dl>
               <p className="reg-event-note">{event.rulesJson.eligibilitySummary}</p>
-              <details className="reg-event-info"><summary>Event schedule &amp; prizes</summary><ol>{event.rulesJson.stages.map(stage => <li key={stage.stageNumber}><strong>{stage.name}</strong><p>{stage.formatAndTeams} · {stage.advancement}</p></li>)}</ol><ul>{event.prizeBreakdown.map(prize => <li key={prize.position}>{prize.position} · ₹{prize.cashPrize.toLocaleString('en-IN')} · {prize.award}</li>)}</ul></details>
+              <details className="reg-event-info"><summary>Event schedule &amp; prizes</summary><ol>{event.rulesJson.stages.map(stage => <li key={stage.stageNumber}><strong>{stage.name}</strong><p>{stage.formatAndTeams.replace(/^up to \d+ (registered )?teams( for )?/i, '')} · {stage.advancement}</p></li>)}</ol><ul>{event.prizeBreakdown.map(prize => <li key={prize.position}>{prize.position} · ₹{prize.cashPrize.toLocaleString('en-IN')} · {prize.award}</li>)}</ul></details>
               <div className="reg-actions"><span>Your progress is saved on this device.</span><button type="button" className="reg-next" onClick={() => setStep(2)}>Continue to Team <ArrowRight size={16} aria-hidden="true" /></button></div>
             </section>
           )}

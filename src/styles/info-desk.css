@@ -1,0 +1,155 @@
+/* Information desk: animated card grid */
+.info-desk {
+  position: relative;
+  z-index: 2;
+  padding: clamp(3.5rem, 7vw, 5.75rem) var(--pad-x);
+  background: var(--sand);
+  color: var(--ink);
+  border-top: 1px solid rgb(23 19 77 / .07);
+  border-bottom: 1px solid rgb(23 19 77 / .09);
+}
+.info-desk-inner { display: grid; gap: clamp(1.75rem, 3.5vw, 2.75rem); max-width: 70rem; margin: 0 auto; }
+.info-desk-header { text-align: center; }
+.info-desk-header .display { font-size: clamp(2.25rem, 4.5vw, 3.5rem); }
+
+.idk-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; }
+.idk-card {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.4rem, 2.6vw, 1.9rem);
+  border: 1px solid rgb(23 19 77 / .1);
+  border-radius: 28px;
+  background: var(--paper);
+}
+.idk-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(320px circle at var(--x, 50%) var(--y, 50%), rgb(240 106 39 / .13), transparent 70%);
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+.idk-card:hover::before { opacity: 1; }
+.idk-card > * { position: relative; }
+.idk-card h3 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 500; line-height: 1.15; }
+.idk-card--dark { background: var(--ink); color: var(--sand); }
+.idk-date { grid-column: span 5; text-align: center; }
+.idk-prize { grid-column: span 7; display: flex; flex-direction: column; }
+.idk-team { grid-column: span 5; }
+.idk-venue { grid-column: span 7; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 1.4rem; }
+.idk-day { grid-column: span 6; }
+.idk-ready { grid-column: span 6; }
+.idk-muted { color: #5a5263; font-size: .94rem; line-height: 1.55; }
+
+.idk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  margin-top: 1rem;
+  min-height: 44px;
+  padding: .6rem 1.25rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: .88rem;
+  font-weight: 700;
+  transition: translate .2s var(--ease-out), background-color .2s;
+}
+.idk-btn:hover { translate: 0 -3px; }
+.idk-btn--main { width: 100%; border-color: var(--vermilion); background: var(--vermilion); color: #fff; }
+
+/* Date: the ring sweeps once a minute */
+.idk-ring { position: relative; width: 13rem; height: 13rem; margin: 1.1rem auto; }
+.idk-ring svg { width: 100%; height: 100%; rotate: -90deg; fill: none; stroke-width: 5; }
+.idk-ring-track { stroke: rgb(255 255 255 / .12); }
+.idk-ring-sweep { stroke: #f06a27; stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset 1s linear; }
+.idk-ring p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.idk-ring b { font-family: var(--font-display); font-size: 4.6rem; font-weight: 500; line-height: 1; color: #ffb48a; }
+.idk-clock { font-variant-numeric: tabular-nums; opacity: .8; }
+
+/* Prize */
+.idk-amount { margin-top: 1.4rem; font-family: var(--font-display); font-size: clamp(3.6rem, 8vw, 6.8rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--vermilion); }
+.idk-trophy { position: absolute !important; top: 1.6rem; right: 1.6rem; width: 9rem; fill: none; stroke: #f06a27; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.idk-spark { fill: #f06a27; stroke: none; transform-box: fill-box; transform-origin: center; }
+.idk-chips { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: auto; padding-top: 1.75rem; }
+.idk-chips li { padding: .5rem 1rem; border: 1.5px solid rgb(23 19 77 / .12); border-radius: 999px; font-size: .86rem; font-weight: 700; }
+
+/* Team */
+.idk-sizes { display: flex; gap: .5rem; margin: 1rem 0 1.4rem; }
+.idk-sizes button { width: 48px; height: 44px; border: 1.5px solid rgb(23 19 77 / .14); border-radius: 12px; font-weight: 700; transition: background-color .25s, color .25s; }
+.idk-sizes button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--sand); }
+.idk-people { display: flex; justify-content: space-between; gap: .4rem; margin-bottom: 1rem; }
+.idk-person { width: 3.5rem; max-width: 18%; fill: var(--ink); transition: fill .3s; }
+.idk-person:first-child { fill: #f06a27; }
+.idk-person--off { fill: #e8dcc4; }
+
+/* Venue: route draws to a pulsing pin */
+.idk-venue h3 { margin-bottom: .6rem; font-size: 1.55rem; overflow-wrap: anywhere; }
+.idk-map { width: 100%; border-radius: 18px; background: var(--sand); }
+.idk-map text { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.idk-road { fill: none; stroke: #fff; stroke-width: 12; }
+.idk-route { fill: none; stroke: var(--vermilion); stroke-width: 4; stroke-linecap: round; }
+.idk-pulse { fill: none; stroke: #f06a27; stroke-width: 2; transform-box: fill-box; transform-origin: center; opacity: 0; }
+
+/* Schedule */
+.idk-day ol { margin-top: 1.25rem; }
+.idk-day li { position: relative; display: grid; grid-template-columns: 16px 5.2rem 1fr; gap: .85rem; padding-bottom: 1.25rem; }
+.idk-day li:last-child { padding-bottom: 0; }
+.idk-day li:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 1.2rem; bottom: -.3rem; width: 2px; background: #f06a27; transform-origin: top; }
+.idk-day i { width: 16px; height: 16px; margin-top: .25rem; border-radius: 50%; background: #f06a27; }
+.idk-day time { color: var(--vermilion); font-size: .86rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.idk-day strong, .idk-ready strong { display: block; font-size: .94rem; font-weight: 700; }
+.idk-day p, .idk-ready small { display: block; margin-top: .15rem; color: #5a5263; font-size: .84rem; line-height: 1.5; }
+
+/* Checklist */
+.idk-ready-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.idk-meter { width: 3.5rem; height: 3.5rem; flex: none; rotate: -90deg; fill: none; stroke-width: 6; }
+.idk-meter circle:first-child { stroke: #e8dcc4; }
+.idk-meter circle:last-child { stroke: var(--vermilion); stroke-dasharray: 100; transition: stroke-dashoffset .5s var(--ease-out); }
+.idk-ready label { display: flex; align-items: flex-start; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid rgb(23 19 77 / .09); cursor: pointer; }
+.idk-ready input { flex: none; width: 20px; height: 20px; margin-top: .15rem; accent-color: var(--vermilion); }
+.idk-status { margin-top: .85rem; font-size: .88rem; font-weight: 700; }
+.idk-ready--done { border-color: var(--vermilion); }
+.idk-burst { position: absolute !important; left: 50%; bottom: 3rem; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; }
+
+/* Entrance uses the page's [data-reveal]; hover lift uses `translate` so the two do not fight. */
+.home .idk-card[data-reveal] {
+  transition:
+    opacity .8s var(--ease-out) var(--d, 0ms),
+    transform 1s var(--ease-out) var(--d, 0ms),
+    translate .35s var(--ease-out),
+    box-shadow .35s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .idk-card:hover { translate: 0 -5px; box-shadow: 0 24px 40px -22px rgb(18 14 61 / .35); }
+  .idk-trophy path:not(.idk-spark) { stroke-dasharray: 100; }
+  .home[data-motion="on"] .idk-card:not([data-shown]) .idk-trophy path:not(.idk-spark) { stroke-dashoffset: 100; }
+  .idk-card[data-shown] .idk-trophy path:not(.idk-spark) { animation: idk-trace 1.6s .3s var(--ease-out) backwards; }
+  .idk-spark { animation: idk-twinkle 2.2s ease-in-out infinite; }
+  .idk-spark--late { animation-delay: .8s; }
+  .idk-card[data-shown] .idk-person:not(.idk-person--off) { animation: idk-pop .5s var(--ease-out) calc(var(--i) * 90ms) both; }
+  .idk-route { stroke-dasharray: 100; animation: idk-route 4s var(--ease-out) infinite; }
+  .idk-pulse { animation: idk-pulse 2s ease-out infinite; }
+  .idk-pulse--late { animation-delay: 1s; }
+  .idk-card[data-shown].idk-day li::after { animation: idk-fill .6s var(--ease-out) backwards; }
+  .idk-day li:nth-child(1)::after { animation-delay: .3s !important; }
+  .idk-day li:nth-child(2)::after { animation-delay: .7s !important; }
+  .idk-day li:nth-child(3)::after { animation-delay: 1.1s !important; }
+  .idk-day li:nth-child(4)::after { animation-delay: 1.5s !important; }
+}
+@keyframes idk-trace { from { stroke-dashoffset: 100; } }
+@keyframes idk-twinkle { 0%, 100% { transform: scale(.3); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes idk-pop { from { opacity: 0; transform: translateY(20px) scale(.4); } }
+@keyframes idk-route { from { stroke-dashoffset: 100; } 55%, 100% { stroke-dashoffset: 0; } }
+@keyframes idk-pulse { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(1.8); } }
+@keyframes idk-fill { from { transform: scaleY(0); } }
+
+@media (max-width: 900px) {
+  .idk-grid > .idk-card { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .idk-venue { grid-template-columns: 1fr; }
+  .idk-trophy { top: 1.1rem; right: 1.1rem; width: 5rem; }
+  .idk-amount { margin-top: 3.5rem; }
+}

@@ -91,7 +91,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     upiVpa: '',
     upiPayeeName: 'Srusti Academy of Management and Technology',
     eventDateLabel: EVENT_DATE_LABEL,
-    registrationDeadline: 'Open until 30 team slots fill',
+    registrationDeadline: 'Open until slots fill',
     venueLabel: 'Srusti Academy of Management and Technology Campus',
     isOpen: true,
     rulesJson: {
@@ -138,7 +138,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
         {
           stageNumber: '01',
           name: 'Team Registration & Verification',
-          formatAndTeams: 'Up to 30 teams for Problem Statement 1',
+          formatAndTeams: 'Problem Statement 1',
           advancement: 'Register your team for free and receive your Team Check-in QR once the organisers verify it.',
         },
         {
@@ -188,7 +188,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     upiVpa: '',
     upiPayeeName: 'Srusti Academy of Management and Technology',
     eventDateLabel: EVENT_DATE_LABEL,
-    registrationDeadline: 'Open until 30 team slots fill',
+    registrationDeadline: 'Open until slots fill',
     venueLabel: 'Srusti Academy of Management and Technology Campus',
     isOpen: true,
     rulesJson: {
@@ -235,7 +235,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
         {
           stageNumber: '01',
           name: 'Team Registration & Verification',
-          formatAndTeams: 'Up to 30 teams for Problem Statement 2',
+          formatAndTeams: 'Problem Statement 2',
           advancement: 'Register your team for free and receive your Team Check-in QR once the organisers verify it.',
         },
         {
