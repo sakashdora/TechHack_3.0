@@ -41,6 +41,35 @@ function isModifiedClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
 }
 
+export function routeToPath(route: AppRoute): string {
+  switch (route.page) {
+    case 'event':
+      return `/events/${route.slug}`;
+    case 'register':
+      return `/register/${route.slug}`;
+    case 'track':
+      return route.prefillCode ? `/track?code=${encodeURIComponent(route.prefillCode)}` : '/track';
+    case 'admin':
+      return '/admin';
+    case 'volunteer':
+      return '/volunteer';
+    default:
+      return route.page === 'home' && route.hash ? `/#${route.hash}` : '/';
+  }
+}
+
+/** Returns native href + SPA click handler so internal navigation stays crawlable for search engines without changing UI. */
+export function spaLinkProps(next: AppRoute, onNavigate: (route: AppRoute) => void) {
+  return {
+    href: routeToPath(next),
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+      if (isModifiedClick(event)) return;
+      event.preventDefault();
+      onNavigate(next);
+    },
+  };
+}
+
 export function EventBrands() {
   return (
     <div className="event-brands">

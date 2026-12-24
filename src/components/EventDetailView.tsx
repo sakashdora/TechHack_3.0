@@ -33,7 +33,7 @@ import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/def
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { useRevealOnScroll } from '../lib/motion';
 import { commonsPage, GENBRIDGE_PHOTO, HERITAGE_PHOTO } from '../lib/odishaPhotos';
-import type { AppRoute } from './Navbar';
+import { spaLinkProps, type AppRoute } from './Navbar';
 import { ProblemIllustration } from './ProblemIllustration';
 import '../styles/detail.css';
 
@@ -119,9 +119,9 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
       <section className="ps-hero" aria-labelledby="ps-title">
         <div className="ps-hero-inner">
           <div className="ps-toolbar">
-            <button type="button" onClick={() => onNavigate({ page: 'home', hash: 'tracks' })} className="ps-back">
+            <a {...spaLinkProps({ page: 'home', hash: 'tracks' }, onNavigate)} className="ps-back">
               <ArrowLeft size={16} aria-hidden="true" /> All tracks
-            </button>
+            </a>
             {allEvents.length > 1 && (
               <p className="ps-track-instruction" id="ps-track-instruction">Choose one of {allEvents.length} tracks per team</p>
             )}
@@ -169,9 +169,15 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
               <p className="ps-lede">{event.subtitle || rulesJson.challengeSummary}</p>
 
               <div className="ps-actions">
-                <button type="button" className="ps-btn ps-btn--primary" disabled={!canRegister} onClick={register}>
-                  {registerText} <ArrowRight size={17} aria-hidden="true" />
-                </button>
+                {canRegister ? (
+                  <a {...spaLinkProps({ page: 'register', slug: event.slug }, onNavigate)} className="ps-btn ps-btn--primary">
+                    {registerText} <ArrowRight size={17} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <button type="button" className="ps-btn ps-btn--primary" disabled onClick={register}>
+                    {registerText} <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                )}
                 <a className="ps-btn ps-btn--ghost" href={PDF_URL} target="_blank" rel="noopener" download>
                   <Download size={16} aria-hidden="true" /> Problem statement PDF
                 </a>

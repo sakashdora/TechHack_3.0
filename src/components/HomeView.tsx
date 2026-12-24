@@ -22,7 +22,7 @@ import { DEFAULT_EVENTS, EVENT_DATE_LABEL, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, t
 import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
 import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
-import { EventBrands, type AppRoute } from './Navbar';
+import { EventBrands, spaLinkProps, type AppRoute } from './Navbar';
 import { Embers } from './home/Embers';
 import { ScrambleText } from './ui/ScrambleText';
 import { SplitText } from './ui/SplitText';
@@ -570,17 +570,18 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                   </dl>
 
                   <div className="track-actions">
-                    <button type="button" className="track-brief" onClick={() => onNavigate({ page: 'event', slug: event.slug })}>
+                    <a {...spaLinkProps({ page: 'event', slug: event.slug }, onNavigate)} className="track-brief">
                       Read full brief <ArrowRight size={17} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="track-register"
-                      disabled={!canRegister}
-                      onClick={() => onNavigate({ page: 'register', slug: event.slug })}
-                    >
-                      {registerLabel(event, loading)} {canRegister && <ArrowUpRight size={17} aria-hidden="true" />}
-                    </button>
+                    </a>
+                    {canRegister ? (
+                      <a {...spaLinkProps({ page: 'register', slug: event.slug }, onNavigate)} className="track-register">
+                        {registerLabel(event, loading)} <ArrowUpRight size={17} aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <button type="button" className="track-register" disabled>
+                        {registerLabel(event, loading)}
+                      </button>
+                    )}
                   </div>
 
                   {art && <TrackExample slug={event.slug} />}
@@ -616,9 +617,9 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
                       {action.label} <ArrowRight size={15} aria-hidden="true" />
                     </a>
                   ) : (
-                    <button type="button" className="journey-link" onClick={() => onNavigate(action.route)}>
+                    <a {...spaLinkProps(action.route, onNavigate)} className="journey-link">
                       {action.label} <ArrowRight size={15} aria-hidden="true" />
-                    </button>
+                    </a>
                   ))}
               </li>
             ))}
@@ -718,9 +719,9 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               <h3>Already registered?</h3>
               <p>{free ? 'Check your verification status or download your team’s check-in QR pass.' : 'Check verification, re-upload payment proof, or download your team’s check-in QR pass.'}</p>
               <div className="status-actions">
-                <button type="button" className="btn btn--dark" onClick={() => onNavigate({ page: 'track' })}>
+                <a {...spaLinkProps({ page: 'track' }, onNavigate)} className="btn btn--dark">
                   Track status <ArrowRight size={16} aria-hidden="true" />
-                </button>
+                </a>
                 <button type="button" className="btn btn--line-dark" onClick={() => onNavigate({ page: 'volunteer' })}>
                   Volunteer check-in
                 </button>
@@ -753,15 +754,23 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
           <div className="finale-actions">
             {events.map((event) => {
               const canRegister = event.isOpen && !event.registrationFull && !loading;
-              return (
+              return canRegister ? (
+                <a
+                  key={event.id}
+                  {...spaLinkProps({ page: 'register', slug: event.slug }, onNavigate)}
+                  className="btn btn--primary"
+                >
+                  {`Register for ${splitTitle(event.title)[0]}`}
+                  <ArrowRight size={17} aria-hidden="true" />
+                </a>
+              ) : (
                 <button
                   key={event.id}
                   type="button"
                   className="btn btn--primary"
-                  disabled={!canRegister}
-                  onClick={() => onNavigate({ page: 'register', slug: event.slug })}
+                  disabled
                 >
-                  {canRegister ? `Register for ${splitTitle(event.title)[0]}` : `${splitTitle(event.title)[0]} · ${registerLabel(event, loading)}`}
+                  {`${splitTitle(event.title)[0]} · ${registerLabel(event, loading)}`}
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               );

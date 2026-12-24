@@ -1,7 +1,7 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeView } from './components/HomeView';
-import { Navbar, type AppRoute } from './components/Navbar';
+import { Navbar, routeToPath, type AppRoute } from './components/Navbar';
 import { SiteFooter } from './components/SiteFooter';
 import './styles/ui.css';
 import { DEFAULT_EVENTS, type CampusEvent } from './lib/defaultEvents';
@@ -40,23 +40,6 @@ function parseLocationRoute(): AppRoute {
     return { page: 'volunteer' };
   }
   return { page: 'home', hash: window.location.hash.slice(1) || undefined };
-}
-
-function routeToPath(route: AppRoute): string {
-  switch (route.page) {
-    case 'event':
-      return `/events/${route.slug}`;
-    case 'register':
-      return `/register/${route.slug}`;
-    case 'track':
-      return route.prefillCode ? `/track?code=${encodeURIComponent(route.prefillCode)}` : '/track';
-    case 'admin':
-      return '/admin';
-    case 'volunteer':
-      return '/volunteer';
-    default:
-      return route.page === 'home' && route.hash ? `/#${route.hash}` : '/';
-  }
 }
 
 function PageLoading() {
@@ -151,6 +134,8 @@ export default function App() {
     setMeta('meta[property="og:title"]', 'property', 'og:title', pageTitle);
     setMeta('meta[property="og:description"]', 'property', 'og:description', pageDescription);
     setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', pageDescription);
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
@@ -168,6 +153,39 @@ export default function App() {
         ? 'noindex, nofollow'
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
     );
+
+    // Emit route-specific BreadcrumbList JSON-LD on public sub-routes; remove on home/staff views.
+    const existingLd = document.head.querySelector<HTMLScriptElement>('script[data-route-schema="1"]');
+    if (route.page === 'event' || route.page === 'register' || route.page === 'track') {
+      const crumbs: Array<{ name: string; item: string }> = [{ name: 'Srusti TechHack 3.0', item: `${siteOrigin}/` }];
+      if (route.page === 'event' || route.page === 'register') {
+        const slug = route.slug;
+        const trackLabel = name || slug;
+        crumbs.push({ name: trackLabel, item: `${siteOrigin}/events/${slug}` });
+        if (route.page === 'register') {
+          crumbs.push({ name: 'Team Registration', item: `${siteOrigin}/register/${slug}` });
+        }
+      } else {
+        crumbs.push({ name: 'Track Status', item: `${siteOrigin}/track` });
+      }
+      const schema = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((c, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: c.name,
+          item: c.item,
+        })),
+      };
+      const script = existingLd ?? document.createElement('script');
+      script.type = 'application/ld+json';
+      script.dataset.routeSchema = '1';
+      script.textContent = JSON.stringify(schema);
+      if (!existingLd) document.head.appendChild(script);
+    } else if (existingLd) {
+      existingLd.remove();
+    }
   }, [route, events]);
 
   const navigate = useCallback((next: AppRoute) => {

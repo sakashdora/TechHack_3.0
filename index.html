@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,6 +14,11 @@
       content="SrustiTechHack, Srusti TechHack, Srusti TechHack 3.0, Virasat Hack, SAMT Hackathon, Srusti Academy of Management and Technology, Bhubaneswar Hackathon, Odisha Hackathon, GenBridge, HeritagePulse, ESSPL"
     />
     <meta name="author" content="Srusti Academy of Management and Technology (Autonomous)" />
+    <meta name="application-name" content="Srusti TechHack 3.0" />
+    <meta name="apple-mobile-web-app-title" content="TechHack 3.0" />
+    <meta name="geo.region" content="IN-OR" />
+    <meta name="geo.placename" content="Bhubaneswar, Odisha" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="https://www.srustitechhack.in/" />
 
@@ -32,12 +37,14 @@
       content="Code the Past. Protect the Future. Join Srusti TechHack 3.0 at Srusti Academy of Management and Technology (SAMT), Bhubaneswar with ESSPL — ₹30,000 prize pool, free team registration."
     />
     <meta property="og:image" content="https://www.srustitechhack.in/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Jagannath Temple and Konark Sun Temple — Srusti TechHack 3.0 Virasat Hack" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://www.srustitechhack.in/" />
     <meta name="twitter:title" content="Srusti TechHack 3.0 (SrustiTechHack) — Virasat Hack" />
     <meta
       name="twitter:description"
@@ -66,18 +73,30 @@
             "alternateName": [
               "SrustiTechHack",
               "Srusti TechHack",
+              "SrustiTechHack 3.0",
               "TechHack 3.0",
               "Virasat Hack",
-              "SAMT TechHack"
+              "SAMT TechHack",
+              "SAMT Hackathon"
             ],
-            "inLanguage": "en-IN"
+            "inLanguage": "en-IN",
+            "publisher": {
+              "@id": "https://www.srustitechhack.in/#organizer"
+            }
           },
           {
             "@type": "CollegeOrUniversity",
             "@id": "https://www.srustitechhack.in/#organizer",
             "name": "Srusti Academy of Management and Technology (Autonomous)",
-            "alternateName": "SAMT Bhubaneswar",
+            "alternateName": ["SAMT", "SAMT Bhubaneswar", "Srusti Academy"],
             "url": "https://www.srustitechhack.in/",
+            "hasMap": "https://www.google.com/maps?cid=15407327156645779599",
+            "sameAs": [
+              "https://www.facebook.com/srustiacademyofmanagementandtechnology",
+              "https://www.instagram.com/srustiacademy/",
+              "https://www.youtube.com/watch?v=PuW-ZpoarRY",
+              "https://www.linkedin.com/company/srusti-academy-of-management-and-technology/"
+            ],
             "address": {
               "@type": "PostalAddress",
               "streetAddress": "38/1, Chandaka Industrial Estate, Near Infocity",
@@ -88,10 +107,15 @@
             }
           },
           {
+            "@type": "Organization",
+            "@id": "https://www.srustitechhack.in/#partner",
+            "name": "ESSPL"
+          },
+          {
             "@type": "Event",
             "@id": "https://www.srustitechhack.in/#event",
             "name": "Srusti TechHack 3.0 — Virasat Hack",
-            "alternateName": "SrustiTechHack 3.0",
+            "alternateName": ["SrustiTechHack", "SrustiTechHack 3.0", "TechHack 3.0"],
             "description": "Code the Past. Protect the Future. A student IT hackathon hosted by MCA Department, Srusti Academy of Management and Technology (SAMT), Bhubaneswar in partnership with ESSPL, featuring GenBridge and HeritagePulse problem statements.",
             "startDate": "2027-02-04T09:00:00+05:30",
             "endDate": "2027-02-04T18:00:00+05:30",
@@ -103,6 +127,7 @@
             "location": {
               "@type": "Place",
               "name": "Srusti Academy of Management and Technology Campus",
+              "hasMap": "https://www.google.com/maps?cid=15407327156645779599",
               "address": {
                 "@type": "PostalAddress",
                 "streetAddress": "38/1, Chandaka Industrial Estate, Near Infocity",
@@ -115,14 +140,94 @@
             "organizer": {
               "@id": "https://www.srustitechhack.in/#organizer"
             },
-            "offers": {
-              "@type": "Offer",
-              "url": "https://www.srustitechhack.in/register/genbridge",
-              "price": "0",
-              "priceCurrency": "INR",
-              "availability": "https://schema.org/InStock",
-              "validFrom": "2026-12-01T00:00:00+05:30"
-            }
+            "sponsor": {
+              "@id": "https://www.srustitechhack.in/#partner"
+            },
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "GenBridge Track Team Registration",
+                "url": "https://www.srustitechhack.in/register/genbridge",
+                "price": "0",
+                "priceCurrency": "INR",
+                "availability": "https://schema.org/InStock",
+                "validFrom": "2026-12-01T00:00:00+05:30"
+              },
+              {
+                "@type": "Offer",
+                "name": "HeritagePulse Track Team Registration",
+                "url": "https://www.srustitechhack.in/register/heritagepulse",
+                "price": "0",
+                "priceCurrency": "INR",
+                "availability": "https://schema.org/InStock",
+                "validFrom": "2026-12-01T00:00:00+05:30"
+              }
+            ]
+          },
+          {
+            "@type": "ItemList",
+            "@id": "https://www.srustitechhack.in/#tracks",
+            "name": "Srusti TechHack 3.0 Problem Statements",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "GenBridge — Knowledge That Must Not Disappear",
+                "url": "https://www.srustitechhack.in/events/genbridge"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "HeritagePulse — Conservation Intelligence",
+                "url": "https://www.srustitechhack.in/events/heritagepulse"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://www.srustitechhack.in/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Who can take part?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "3 to 5 team members (Team Leader + 2 members required, up to 2 additional members). Valid College/Institution ID card mandatory at campus check-in."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How much does it cost?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Nothing — registration is completely free, and the optional lunch is free too. There is no payment step."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I know my registration is confirmed?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The organising desk reviews every registration and confirms your slot. Check progress any time on the Track Status page with your Team Registration ID or the team leader’s mobile number."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What do we need on the day?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Your team check-in QR pass (downloadable from Track Status after verification) and a valid college photo ID card for every member."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can we use real community recordings or site data?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Teams should use sample data for their repository. Real community recordings and site data should be used only with the consent of the people and authorities concerned."
+                }
+              }
+            ]
           }
         ]
       }
@@ -133,10 +238,13 @@
     <noscript>
       <main style="max-width:48rem;margin:3rem auto;padding:1.5rem;font-family:system-ui,sans-serif">
         <h1>Srusti TechHack 3.0 (SrustiTechHack) — Virasat Hack</h1>
-        <p>Code the Past. Protect the Future. Hosted by the MCA Department at Srusti Academy of Management and Technology (SAMT), Bhubaneswar in collaboration with ESSPL.</p>
+        <p>Code the Past. Protect the Future. Hosted by the MCA Department at Srusti Academy of Management and Technology (SAMT), 38/1 Chandaka Industrial Estate, Near Infocity, Bhubaneswar, Odisha 751024 in collaboration with ESSPL.</p>
+        <h2>Hackathon Overview</h2>
+        <p>Free team registration for teams of 3 to 5 student members with a total ₹30,000 prize pool across two Odisha heritage technology tracks on 04 Feb 2027.</p>
+        <h2>Problem Statements</h2>
         <ul>
-          <li><a href="/events/genbridge">Track 1: GenBridge — Knowledge That Must Not Disappear</a></li>
-          <li><a href="/events/heritagepulse">Track 2: HeritagePulse — Conservation Intelligence</a></li>
+          <li><a href="/events/genbridge">Track 1: GenBridge — Knowledge That Must Not Disappear</a> (<a href="/register/genbridge">Register for GenBridge</a>)</li>
+          <li><a href="/events/heritagepulse">Track 2: HeritagePulse — Conservation Intelligence</a> (<a href="/register/heritagepulse">Register for HeritagePulse</a>)</li>
           <li><a href="/track">Track Team Registration Status</a></li>
           <li><a href="/docs/srusti-techhack-3-problem-statements.pdf">Problem Statements (PDF)</a></li>
         </ul>

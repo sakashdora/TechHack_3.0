@@ -6,7 +6,7 @@ import type { CampusEvent } from '../lib/defaultEvents';
 import { FacebookIcon, InstagramIcon, LinkedInIcon, YouTubeIcon } from './footer/BrandIcons';
 import { KumbhaEdge } from './footer/KumbhaEdge';
 import { mountRiver } from './footer/river';
-import type { AppRoute } from './Navbar';
+import { spaLinkProps, type AppRoute } from './Navbar';
 import '../styles/footer.css';
 
 interface SiteFooterProps {
@@ -81,9 +81,9 @@ export function SiteFooter({ events, isHome, onNavigate }: SiteFooterProps) {
             {sections.map(([id, label]) => (
               <li key={id}><a href={`/#${id}`} onClick={goToSection(id)}>{label}</a></li>
             ))}
-            <li><button type="button" onClick={() => onNavigate({ page: 'track' })}>Track your status</button></li>
+            <li><a {...spaLinkProps({ page: 'track' }, onNavigate)}>Track your status</a></li>
             {events.map((e) => (
-              <li key={e.id}><button type="button" onClick={() => onNavigate({ page: 'event', slug: e.slug })}>{shortName(e.title)}</button></li>
+              <li key={e.id}><a {...spaLinkProps({ page: 'event', slug: e.slug }, onNavigate)}>{shortName(e.title)}</a></li>
             ))}
           </ul>
         </nav>
