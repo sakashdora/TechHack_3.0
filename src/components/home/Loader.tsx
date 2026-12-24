@@ -283,7 +283,9 @@ export function Loader() {
     const start = () => {
       if (started || closed || exitAt >= 0) return;
       started = true;
+      lastNow = performance.now(); // a slow frame while loading must not eat into the opening
       if (document.hidden) return;
+      audio.unlock();
       audio.follow(() => time + (performance.now() - lastNow) / 1000);
       animations.forEach((animation) => animation.play());
     };
@@ -442,7 +444,7 @@ export function Loader() {
       audio.unlock();
     };
     audio.unlock();
-    const gestures = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+    const gestures = ['touchstart', 'pointerdown', 'mousedown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
     gestures.forEach((name) => window.addEventListener(name, unlock, { passive: true, capture: true }));
 
     // A background tab holds the intro until somebody is there to see it.
