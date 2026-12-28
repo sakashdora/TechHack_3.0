@@ -21,12 +21,13 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, hasRegistrationCapacityLimit, type CampusEvent } from '../lib/defaultEvents';
+import { splitWeight, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, hasRegistrationCapacityLimit, type CampusEvent } from '../lib/defaultEvents';
 import { KEY_DATES } from '../lib/eventInfo';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { GENBRIDGE_PHOTO, HERITAGE_PHOTO } from '../lib/odishaPhotos';
 import { spaLinkProps, type AppRoute } from './Navbar';
 import { ProblemIllustration } from './ProblemIllustration';
+import { SealedBrief } from './SealedBrief';
 import '../styles/detail.css';
 
 interface EventDetailViewProps {
@@ -37,10 +38,8 @@ interface EventDetailViewProps {
 
 const PDF_URL = '/docs/srusti-techhack-3-problem-statements.pdf';
 
-const TRACK_SUMMARIES: Record<string, string> = {
-  [GENBRIDGE_SLUG]: 'Save stories and craft knowledge in a searchable archive.',
-  [HERITAGEPULSE_SLUG]: 'Compare site photos and rank heritage preservation risks.',
-};
+/** Set in vite.config.ts: false until the statements are released, so the illustration is not in the public code. */
+declare const __STATEMENT_DEMOS__: boolean;
 
 const SECTIONS = [
   { id: 'overview', label: 'The problem' },
@@ -50,6 +49,10 @@ const SECTIONS = [
   { id: 'timeline', label: 'Key dates' },
   { id: 'rules', label: 'Rules' },
 ] as const;
+/** Before release there is a sealed statement in place of the problem, and nothing to list under "What to build". */
+const LOCKED_SECTIONS = SECTIONS.filter((s) => s.id !== 'requirements').map((s) =>
+  s.id === 'overview' ? { ...s, label: 'Full statement' } : s.id === 'deliverables' ? { ...s, label: 'What to prepare' } : s
+);
 
 const REQUIREMENT_ICONS: Record<string, LucideIcon[]> = {
   [GENBRIDGE_SLUG]: [Mic, Languages, Tags, Search, Link2, ShieldCheck, Smartphone, MapIcon],
@@ -69,12 +72,6 @@ function splitRequirement(text: string): [string, string] {
   if (i < 0 || i > 60) return ['', text];
   const body = text.slice(i + 1).trim();
   return [text.slice(0, i).trim(), body.charAt(0).toUpperCase() + body.slice(1)];
-}
-
-/** "Innovation (20%)" → ["Innovation", 20]. Criteria without a weight are listed as plain text. */
-function splitWeight(text: string): [string, number | null] {
-  const match = text.match(/^(.*?)\s*\((\d+)%\)$/);
-  return match ? [match[1], Number(match[2])] : [text, null];
 }
 
 /** One prize pool for the whole event, drawn to scale so nobody reads it as a separate pool per track. */
@@ -102,6 +99,8 @@ function PrizePool({ event, shared }: { event: CampusEvent; shared: boolean }) {
 
 export function EventDetailView({ event, allEvents, onNavigate }: EventDetailViewProps) {
   const { rulesJson } = event;
+  const locked = Boolean(event.statementLocked);
+  const sections = locked ? LOCKED_SECTIONS : SECTIONS;
   const [name, tagline] = splitTitle(event.title);
   const isHackathonTrack = hasRegistrationCapacityLimit(event.slug);
   const art = event.slug === GENBRIDGE_SLUG ? GENBRIDGE_PHOTO : HERITAGE_PHOTO;
@@ -123,7 +122,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
 
   // Highlight the section in view in the sticky sub-navigation.
   useEffect(() => {
-    const nodes = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[];
+    const nodes = sections.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[];
     if (!('IntersectionObserver' in window) || nodes.length === 0) return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -136,7 +135,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
     );
     nodes.forEach((n) => observer.observe(n));
     return () => observer.disconnect();
-  }, [event.slug]);
+  }, [event.slug, sections]);
 
   const registerButton = canRegister ? (
     <a {...spaLinkProps({ page: 'register', slug: event.slug }, onNavigate)} className="ps-btn ps-btn--primary">{registerText}</a>
@@ -151,7 +150,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
           <a {...spaLinkProps({ page: 'home', hash: 'tracks' }, onNavigate)} className="ps-back">
             <ArrowLeft size={16} aria-hidden="true" /> Home
           </a>
-          {allEvents.length > 1 && <p id="ps-choose">Your team picks one of these {allEvents.length} problem statements.</p>}
+          {allEvents.length > 1 && <p id="ps-choose">Your team picks one of these {allEvents.length} {locked ? 'challenges' : 'problem statements'}.</p>}
         </div>
 
         {allEvents.length > 1 && (
@@ -165,7 +164,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
               >
                 <span className="ps-tab-track">{item.trackTitle}</span>
                 <strong>{splitTitle(item.title)[0]}</strong>
-                <span className="ps-tab-summary">{TRACK_SUMMARIES[item.slug] || item.subtitle}</span>
+                <span className="ps-tab-summary">{item.subtitle}</span>
               </a>
             ))}
           </nav>
@@ -179,9 +178,11 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
               <p className="ps-lede">{rulesJson.challengeSummary}</p>
               <div className="ps-actions">
                 {registerButton}
-                <a className="ps-btn ps-btn--ghost" href={PDF_URL} target="_blank" rel="noopener noreferrer">
-                  <Download size={17} aria-hidden="true" /> Problem statements (PDF)
-                </a>
+                {!locked && (
+                  <a className="ps-btn ps-btn--ghost" href={PDF_URL} target="_blank" rel="noopener noreferrer">
+                    <Download size={17} aria-hidden="true" /> Problem statements (PDF)
+                  </a>
+                )}
               </div>
             </div>
             <figure className="ps-photo">
@@ -203,7 +204,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
       <div className="ps-layout">
         <aside className="ps-aside">
           <nav ref={subnav} className="ps-subnav" aria-label="On this page" data-lenis-prevent>
-            {SECTIONS.map((s) => (
+            {sections.map((s) => (
               <a key={s.id} href={`#${s.id}`} aria-current={active === s.id ? 'location' : undefined} onClick={() => setActive(s.id)}>
                 {s.label}
               </a>
@@ -212,6 +213,14 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
         </aside>
 
         <div className="ps-body">
+          {locked ? (
+          <section id="overview" className="ps-section" aria-labelledby="ps-overview">
+            <h2 id="ps-overview">Sealed until 29 January</h2>
+            <p className="ps-sub">You can choose {name} and register now. What to build is announced to every team on the same day.</p>
+            <SealedBrief />
+          </section>
+          ) : (
+          <>
           <section id="overview" className="ps-section" aria-labelledby="ps-overview">
             <h2 id="ps-overview">The problem</h2>
             <p className="ps-prose">{rulesJson.problemBackground}</p>
@@ -224,7 +233,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
           <section id="requirements" className="ps-section" aria-labelledby="ps-req">
             <h2 id="ps-req">What to build</h2>
             <p className="ps-sub">{rulesJson.innovationFocus}</p>
-            {isHackathonTrack && <ProblemIllustration slug={event.slug} />}
+            {__STATEMENT_DEMOS__ && isHackathonTrack && <ProblemIllustration slug={event.slug} />}
             <h3 className="ps-list-title">Your prototype should cover</h3>
             <ul className="ps-specs">
               {rulesJson.functionalRequirements.map((req, i) => {
@@ -240,9 +249,11 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
               })}
             </ul>
           </section>
+          </>
+          )}
 
           <section id="deliverables" className="ps-section" aria-labelledby="ps-del">
-            <h2 id="ps-del">What to submit</h2>
+            <h2 id="ps-del">{locked ? 'What to prepare' : 'What to submit'}</h2>
             <ul className="ps-submit">
               {rulesJson.deliverables.map((d) => (
                 <li key={d.title}>
@@ -293,7 +304,7 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
             <p className="ps-prose">{rulesJson.eligibilitySummary}</p>
             <ul className="ps-rules">
               {rulesJson.specialRules.map((rule) => <li key={rule}>{rule}</li>)}
-              {!rulesJson.specialRules.includes(rulesJson.dataConsentNote) && <li>{rulesJson.dataConsentNote}</li>}
+              {rulesJson.dataConsentNote && !rulesJson.specialRules.includes(rulesJson.dataConsentNote) && <li>{rulesJson.dataConsentNote}</li>}
             </ul>
           </section>
 

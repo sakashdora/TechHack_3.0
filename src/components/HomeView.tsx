@@ -1,8 +1,9 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, ClipboardCheck, CodeXml, Download, FileSearch, IdCard, MapPin, Presentation, QrCode, ShieldCheck, Trophy, Upload, UsersRound } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarDays, ClipboardCheck, Download, FileSearch, IdCard, MapPin, Presentation, QrCode, ShieldCheck, Trophy, Upload, UsersRound } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, HACKATHON_DATE_LABEL } from '../lib/academy';
 import { EVENT_DATE_LABEL, EVENT_PRIZE_POOL, type CampusEvent } from '../lib/defaultEvents';
-import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
+import { STATEMENT_RELEASE_LABEL } from '../lib/statementRelease';
+import { useRevealOnScroll, useScrollProgress } from '../lib/motion';
 import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { EventBrands, spaLinkProps, type AppRoute } from './Navbar';
@@ -13,6 +14,7 @@ import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-m
 import { commonsThumb, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
 import { HeroCountdown } from './home/HeroCountdown';
 import { InfoDesk } from './home/InfoDesk';
+import { PrizeShowcase } from './home/PrizeShowcase';
 import { TrackChooser } from './home/TrackChooser';
 import { KonarkWheel } from './home/KonarkWheel';
 import { Loader } from './home/Loader';
@@ -171,36 +173,14 @@ function registerLabel(event: CampusEvent, loading: boolean) {
   return 'Register team';
 }
 
-function Counter({ value, prefix = '', suffix = '', label }: { value: number; prefix?: string; suffix?: string; label: string }) {
-  const [ref, inView] = useInView<HTMLDivElement>({ threshold: 0.6 });
-  const current = useCountUp(value, inView);
-  return (
-    <div className="stat" ref={ref}>
-      <p className="stat-value" aria-hidden="true">
-        {prefix}
-        {current.toLocaleString('en-IN')}
-        {suffix}
-      </p>
-      <p className="sr-only">{`${prefix}${value.toLocaleString('en-IN')}${suffix}`}</p>
-      <p className="stat-label">{label}</p>
-    </div>
-  );
-}
-
 export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
   const rootRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const primary = events[0];
-  const [judgingSlug, setJudgingSlug] = useState(primary?.slug);
-  const judging = events.find((e) => e.slug === judgingSlug) || primary;
   const [showDock, setShowDock] = useState(false);
 
   useRevealOnScroll(rootRef);
   useScrollProgress(rootRef, events.length);
-
-  useEffect(() => {
-    if (!events.some((e) => e.slug === judgingSlug)) setJudgingSlug(events[0]?.slug);
-  }, [events, judgingSlug]);
 
   // Honour deep links such as /#tracks once the page has rendered.
   useEffect(() => {
@@ -269,8 +249,12 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
     : HACKATHON_DATE_LABEL;
   const venueLabel = primary?.venueLabel || ACADEMY_ADDRESS;
 
+  const locked = events.some((e) => e.statementLocked);
+
   const journey = [
-    { icon: FileSearch, title: 'Pick a problem', text: 'Read both problem statements and choose the one your team wants to solve.' },
+    locked
+      ? { icon: FileSearch, title: 'Pick a challenge', text: 'Choose GenBridge or HeritagePulse. The full problem statements open at the pre-event workshop on 29 January.' }
+      : { icon: FileSearch, title: 'Pick a problem', text: 'Read both problem statements and choose the one your team wants to solve.' },
     {
       icon: UsersRound,
       title: 'Register your team',
@@ -291,7 +275,10 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       action: { label: 'Open track status', route: { page: 'track' } as AppRoute },
     },
     { icon: QrCode, title: 'Check in with your QR pass', text: 'Download your team pass once verified and bring a valid college photo ID to campus.' },
-    { icon: Presentation, title: 'Build & demo', text: 'Ship a working prototype, a README, a 1–2 page design note, and a 7–10 minute live demo.' },
+    { icon: Presentation, title: 'Build & demo', text: locked
+        ? 'Build a prototype, then give a 7–10 minute live demonstration that follows one example from start to finish.'
+        : 'Ship a working prototype, a README, a 1–2 page design note, and a 7–10 minute live demo.',
+    },
   ];
 
   const faqs = [
@@ -316,7 +303,10 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       q: 'What do we need on the day?',
       a: 'Your team check-in QR pass (downloadable from Track Status after verification) and a valid college photo ID card for every member.',
     },
-    {
+    locked ? {
+      q: 'When do we get the full problem statement?',
+      a: `It is released at the pre-event workshop on ${STATEMENT_RELEASE_LABEL}. You can choose your challenge and register before then.`,
+    } : {
       q: 'Can we use real community recordings or site data?',
       a: primary?.rulesJson.dataConsentNote ||
         'Use sample data in your repository. Real recordings and site data need the consent of the people and authorities concerned.',
@@ -389,14 +379,18 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
               <a href="#tracks" className="btn btn--primary">
                 Register your team <ArrowRight size={18} aria-hidden="true" />
               </a>
-              <a
-                href="/docs/srusti-techhack-3-problem-statements.pdf"
-                className="btn btn--glass-dark"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Download size={17} aria-hidden="true" /> Problem statements (PDF)
-              </a>
+              {locked ? (
+                <a href="/#prizes" className="btn btn--glass-dark">See the prizes</a>
+              ) : (
+                <a
+                  href="/docs/srusti-techhack-3-problem-statements.pdf"
+                  className="btn btn--glass-dark"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Download size={17} aria-hidden="true" /> Problem statements (PDF)
+                </a>
+              )}
             </div>
           </div>
 
@@ -430,7 +424,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
           headlineAs="h2"
           headline="The heritage you’re building for."
           subheadline="Temples, dance, craft and festivals: the living heritage your prototype has to protect. Grab a row and drag it."
-          buttonText="Pick a problem statement"
+          buttonText={locked ? 'Pick a challenge' : 'Pick a problem statement'}
           buttonHref="#tracks"
           speed={30}
           wobble={0}
@@ -457,71 +451,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
 
       <TrackChooser events={events} loading={loading} onNavigate={onNavigate} />
 
-      {/* ───────────────── PRIZES & JUDGING ───────────────── */}
-      <section id="prizes" className="prizes" aria-labelledby="prizes-heading">
-        <Embers className="prizes-embers" density={16} />
-        <header className="section-head section-head--light" data-reveal>
-          <p className="eyebrow"><ScrambleText text="Rewards & judging" /></p>
-          <h2 id="prizes-heading" className="display"><SplitText text="Built to be judged live." accent={['live.']} /></h2>
-        </header>
-
-        <div className="stats" data-reveal data-stagger>
-          <Counter value={EVENT_PRIZE_POOL} prefix="₹" label="Total prize pool" />
-          <Counter value={events.length} label={events.length === 1 ? 'Problem statement' : 'Problem statements'} />
-          <Counter value={10} suffix=" min" label="Max live demo" />
-        </div>
-
-        {judging && (
-          <div className="judging" data-reveal>
-            <p className="judging-note">One ₹{EVENT_PRIZE_POOL.toLocaleString('en-IN')} pool for the whole event. Teams from both problem statements compete for the same prizes and are scored the same way.</p>
-            <div className="judging-grid">
-              <div className="podium" aria-label="Event prizes">
-                {judging.prizeBreakdown.map((tier, i) => (
-                  <div key={tier.position} className={`podium-step podium-step--${i + 1}`} style={vars({ '--i': i })}>
-                    <Trophy aria-hidden="true" />
-                    <p className="podium-amount">₹{tier.cashPrize.toLocaleString('en-IN')}</p>
-                    <p className="podium-pos">{tier.position}</p>
-                    {tier.award && <p className="podium-award">{tier.award}</p>}
-                  </div>
-                ))}
-              </div>
-
-              <div className="criteria">
-                <h3>What the jury looks for</h3>
-                <ol>
-                  {judging.rulesJson.evaluationCriteria.map((c, i) => (
-                    <li key={c} style={vars({ '--i': i })}><span>{String(i + 1).padStart(2, '0')}</span>{c}</li>
-                  ))}
-                </ol>
-                <h3>What you hand in</h3>
-                {events.length > 1 && (
-                  <div className="seg" role="tablist" aria-label="Choose a track">
-                    {events.map((e) => (
-                      <button
-                        key={e.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={e.slug === judging.slug}
-                        onClick={() => setJudgingSlug(e.slug)}
-                      >
-                        {splitTitle(e.title)[0]}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <ul className="deliverables" key={judging.slug}>
-                  {judging.rulesJson.deliverables.map((d) => (
-                    <li key={d.title}>
-                      <CodeXml size={16} aria-hidden="true" />
-                      <div><strong>{d.title}</strong><span>{d.detail}</span></div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
+      <PrizeShowcase events={events} />
 
       {/* ───────────────── JOURNEY (horizontal pinned on desktop) ───────────────── */}
       <section id="journey" className="journey" data-scroll="pin" aria-labelledby="journey-heading">

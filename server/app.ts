@@ -1,6 +1,7 @@
 import { validateParticipantProfiles } from '../src/lib/participantProfile.js';
 import { validateRegistrationDetails } from '../src/lib/registrationDetails.js';
 import 'dotenv/config';
+import path from 'node:path';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { filterAdminRegistrations, type AdminFilters } from '../src/lib/adminFilters.js';
@@ -10,6 +11,8 @@ import { isCheckInSetupError, mountCheckInRoutes, signInVolunteer } from './chec
 import { createCheckInQr, isSmtpConfigured, resolveAppUrl, sendTeamConfirmationEmail } from './email.js';
 import { ClientInputError, RegistrationFullError, clientErrorMessage } from './errors.js';
 import { registrationEmailParams, scheduleConfirmation } from './notifications.js';
+import { publicEvent } from './problemStatements.js';
+import { statementsReleased } from '../src/lib/statementRelease.js';
 import {
   createExtensibleEvent,
   createRegistrationWithProof,
@@ -122,7 +125,7 @@ export function createApiApp(): Express {
     try {
       const events = await listPublicEvents();
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ events });
+      res.json({ events: events.map((event) => publicEvent(event)) });
     } catch {
       res.status(500).json({ error: 'Failed to load tracks' });
     }
@@ -133,10 +136,16 @@ export function createApiApp(): Express {
       const event = await getEventBySlug(req.params.slug);
       if (!event) return res.status(404).json({ error: 'Track not found.' });
       res.setHeader('Cache-Control', 'no-store');
-      return res.json({ event });
+      return res.json({ event: publicEvent(event) });
     } catch {
       return res.status(500).json({ error: 'Failed to load track' });
     }
+  });
+
+  // The PDF is kept out of the public folder so it cannot be opened before the statements are released.
+  app.get('/docs/srusti-techhack-3-problem-statements.pdf', (_req, res) => {
+    if (!statementsReleased()) return res.redirect(302, '/#tracks');
+    return res.sendFile(path.resolve('server/files/srusti-techhack-3-problem-statements.pdf'), { cacheControl: false });
   });
 
   app.get('/api/public/qr/:fileName', async (req, res) => {
@@ -187,7 +196,7 @@ export function createApiApp(): Express {
 
       return res.status(201).json({
         registration: bundle.registration,
-        event: bundle.event,
+        event: publicEvent(bundle.event),
         members: bundle.members,
         emailDispatched: false,
         emailDelivery: 'background',

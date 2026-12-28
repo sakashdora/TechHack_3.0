@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { DEFAULT_EVENTS } from '../src/lib/defaultEvents.js';
+import { FULL_EVENTS } from './problemStatements.js';
 
 const { Pool, types } = pg;
 
@@ -201,7 +201,7 @@ async function migrate(): Promise<void> {
     await client.query('select pg_advisory_lock(727001)');
     try {
       await client.query(SCHEMA_SQL);
-      for (const evt of DEFAULT_EVENTS) {
+      for (const evt of FULL_EVENTS) {
         await client.query(
           `insert into events (slug,title,subtitle,track_title,event_type,max_teams,base_fee,lunch_fee,prize_pool_total,
              prize_breakdown,qr_image_url,upi_vpa,upi_payee_name,event_date_label,registration_deadline,venue_label,rules_json,is_open)

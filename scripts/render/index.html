@@ -1,0 +1,17 @@
+<!doctype html><canvas id=c></canvas><script type=module>
+const q=new URLSearchParams(location.search), scene=q.get('scene'), W=+q.get('w'), H=+q.get('h'), N=+q.get('spp');
+const V=q.get('view').split(',').map(Number); const log=m=>fetch('/log',{method:'POST',body:String(m)});
+try{
+const src=(await Promise.all(['common',scene==='chips'?'podium':scene,'main'].map(f=>fetch(f+'.glsl').then(r=>r.text())).map((t,i)=>i===1&&scene==='chips'?t.then(x=>'#define CHIPS\n'+x):t))).join('\n');
+const gl=new OffscreenCanvas(W,H).getContext('webgl2',{powerPreference:'high-performance'}); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_float_blend');
+const di=gl.getExtension('WEBGL_debug_renderer_info'); await log(gl.getParameter(di?di.UNMASKED_RENDERER_WEBGL:gl.RENDERER));
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+const p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0,1);}')); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,src)); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw gl.getProgramInfoLog(p);
+gl.useProgram(p); const tx=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tx); gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,W,H); gl.bindFramebuffer(gl.FRAMEBUFFER,gl.createFramebuffer()); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);
+gl.viewport(0,0,W,H); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.enable(gl.SCISSOR_TEST);
+const u=n=>gl.getUniformLocation(p,n); gl.uniform2f(u('uRes'),W,H); gl.uniform4f(u('uView'),...V); const us=u('uSeed'); const t0=performance.now(), limit=+(q.get('secs')||50)*1000; const S=200, one=new Float32Array(4); let n=0;
+for(;n<N&&performance.now()-t0<limit;n++){ gl.uniform1ui(us,n+1); for(let y=0;y<H;y+=S)for(let x=0;x<W;x+=S){gl.scissor(x,y,S,S);gl.drawArrays(gl.TRIANGLES,0,3);gl.flush();} gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,one); }
+const a=new Float32Array(W*H*4); gl.readPixels(0,0,W,H,gl.RGBA,gl.FLOAT,a); for(let i=0;i<a.length;i++)a[i]/=n;
+await fetch('/out?name='+scene,{method:'POST',body:a.buffer}); await log(`done ${n} spp in ${((performance.now()-t0)/1000).toFixed(1)}s err ${gl.getError()}`);
+}catch(e){await log('ERR '+e)} fetch('/quit',{method:'POST'});
+</script>

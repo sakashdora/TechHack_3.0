@@ -699,7 +699,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
             <section className="reg-stage rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
               <p className="reg-eyebrow">01 · Event information</p>
               <h2 ref={stepHeading} tabIndex={-1}>Before you begin</h2>
-              <p className="reg-intro">Choose your problem statement, then register your team for Srusti TechHack 3.0.</p>
+              <p className="reg-intro">{event.statementLocked ? 'Choose your challenge, then register your team. The full problem statement is released on 29 January 2027.' : 'Choose your problem statement, then register your team for Srusti TechHack 3.0.'}</p>
                               <div className="sm:col-span-2">
                   <label htmlFor="reg-event" className="block text-xs font-medium text-slate-700">
                     Problem Statement Track
@@ -728,7 +728,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
           {step === 4 && (
             <section className="reg-stage rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
               <p className="reg-eyebrow">04 · Project idea</p><h2 ref={stepHeading} tabIndex={-1}>What will your team build?</h2>
-              <p className="reg-intro">Describe the problem you want to solve and how you plan to approach it. A clear starting idea is enough.</p>
+              <p className="reg-intro">{event.statementLocked ? 'The full problem statement is released on 29 January 2027, so a first idea based on the challenge is enough for now.' : 'Describe the problem you want to solve and how you plan to approach it. A clear starting idea is enough.'}</p>
                               <div>
                   <label htmlFor="reg-project-title" className="block text-xs font-medium text-slate-700">
                     Project / idea title *

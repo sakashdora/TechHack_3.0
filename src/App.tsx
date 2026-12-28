@@ -100,7 +100,7 @@ export default function App() {
     };
     const descriptions: Record<AppRoute['page'], string> = {
       home: 'Srusti TechHack 3.0 (SrustiTechHack) — Virasat Hack: Code the Past, Protect the Future. Free-registration IT hackathon at Srusti Academy of Management and Technology (SAMT), Bhubaneswar & ESSPL.',
-      event: event?.subtitle || 'Explore problem statement requirements, deliverables, prizes, and judging criteria for Srusti TechHack 3.0 at SAMT Bhubaneswar.',
+      event: event?.subtitle || 'The two heritage challenges, prizes and judging criteria for Srusti TechHack 3.0 at SAMT Bhubaneswar.',
       register: `Register your team of 3–5 student members for ${name || 'Srusti TechHack 3.0'} at SAMT Bhubaneswar.`,
       track: 'Check your Srusti TechHack 3.0 team verification status and download your campus check-in QR pass.',
       admin: 'Organizer administration desk for Srusti TechHack 3.0.',

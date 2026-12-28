@@ -1,10 +1,11 @@
 import { Download } from 'lucide-react';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
-import { DEFAULT_EVENTS, EVENT_PRIZE_POOL, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../../lib/defaultEvents';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { EVENT_PRIZE_POOL, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../../lib/defaultEvents';
 import { isFreeRegistration } from '../../lib/hackathonRules';
 import { GENBRIDGE_PHOTO, HERITAGE_PHOTO } from '../../lib/odishaPhotos';
 import { spaLinkProps, type AppRoute } from '../Navbar';
 import { SplitText } from '../ui/SplitText';
+import { SealedBrief } from '../SealedBrief';
 import { GenBridgeDemo } from './GenBridgeDemo';
 import { HeritagePulseDemo } from './HeritagePulseDemo';
 import '../../styles/tracks.css';
@@ -12,15 +13,17 @@ import '../../styles/tracks.css';
 const TRACKS = {
   [GENBRIDGE_SLUG]: {
     image: GENBRIDGE_PHOTO,
-    Demo: GenBridgeDemo,
-    summary: 'Capture stories and craft knowledge in voice, photos and video. Build a searchable archive that communities can use in their own language.',
   },
   [HERITAGEPULSE_SLUG]: {
     image: HERITAGE_PHOTO,
-    Demo: HeritagePulseDemo,
-    summary: 'Compare site photos and use weather and visitor data to spot damage and decide which heritage sites need attention first.',
   },
 };
+
+/** Set in vite.config.ts: false until the statements are released, so the demos are not in the public code. */
+declare const __STATEMENT_DEMOS__: boolean;
+const DEMOS: Record<string, () => ReactNode> = __STATEMENT_DEMOS__
+  ? { [GENBRIDGE_SLUG]: GenBridgeDemo, [HERITAGEPULSE_SLUG]: HeritagePulseDemo }
+  : {};
 
 function splitTitle(title: string): [string, string] {
   const [name, ...rest] = title.split(/\s+[—–-]\s+/);
@@ -39,11 +42,12 @@ interface TrackChooserProps {
   onNavigate: (next: AppRoute) => void;
 }
 
-/** Problem statements as photo tabs. The chosen photo runs into the panel that holds its brief and live demo. */
+/** Problem statements as photo tabs. The chosen photo runs into the panel that holds its brief: sealed until release, then the statement and its demo. */
 export function TrackChooser({ events, loading, onNavigate }: TrackChooserProps) {
   const [chosen, setChosen] = useState('');
   const tabs = useRef<HTMLDivElement>(null);
   const id = useId();
+  const locked = events.some((e) => e.statementLocked);
   const current = events.find((e) => e.slug === chosen) || events[0];
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -61,14 +65,18 @@ export function TrackChooser({ events, loading, onNavigate }: TrackChooserProps)
         <div>
           <h2 id="tracks-heading" className="display"><SplitText text="Problem statements" accent={['statements']} /></h2>
           <p role="status">
-            {events.length > 1
-              ? `Your team picks one of these ${events.length}. Open each one and try its demo.`
-              : events.length ? 'Read the brief and try the demo.' : 'No problem statements are listed right now.'}
+            {events.length === 0
+              ? 'No problem statements are listed right now.'
+              : locked
+                ? `Choose one of these ${events.length} challenges now. The full statements open on 29 January.`
+                : `Your team picks one of these ${events.length}.`}
           </p>
         </div>
-        <a className="tracks-btn" href="/docs/srusti-techhack-3-problem-statements.pdf" download>
-          <Download size={17} aria-hidden="true" /> Download as PDF
-        </a>
+        {events.length > 0 && !locked && (
+          <a className="tracks-btn" href="/docs/srusti-techhack-3-problem-statements.pdf" download>
+            <Download size={17} aria-hidden="true" /> Download as PDF
+          </a>
+        )}
       </header>
 
       {current && (
@@ -101,10 +109,8 @@ export function TrackChooser({ events, loading, onNavigate }: TrackChooserProps)
           </div>
 
           {events.map((event) => {
-            const track = TRACKS[event.slug as keyof typeof TRACKS];
+            const Demo = DEMOS[event.slug];
             const [name, tagline] = splitTitle(event.title);
-            const stock = DEFAULT_EVENTS.find(({ slug }) => slug === event.slug)?.rulesJson.challengeSummary;
-            const summary = event.rulesJson.challengeSummary;
             const canRegister = event.isOpen && !event.registrationFull && !loading;
             return (
               <div
@@ -117,7 +123,7 @@ export function TrackChooser({ events, loading, onNavigate }: TrackChooserProps)
               >
                 <div className="tracks-brief">
                   <h3>{tagline || name}</h3>
-                  <p>{track && summary === stock ? track.summary : summary}</p>
+                  <p>{event.rulesJson.challengeSummary}</p>
                   <dl>
                     <div><dt>Entry fee</dt><dd>{isFreeRegistration(event) ? 'Free' : `₹${event.baseFee.toLocaleString('en-IN')} per team`}</dd></div>
                     <div><dt>Team size</dt><dd>3–5 students</dd></div>
@@ -125,7 +131,7 @@ export function TrackChooser({ events, loading, onNavigate }: TrackChooserProps)
                   </dl>
                   <div className="tracks-actions">
                     <a {...spaLinkProps({ page: 'event', slug: event.slug }, onNavigate)} className="tracks-btn tracks-btn--main">
-                      Read the full brief
+                      {event.statementLocked ? 'About this challenge' : 'Read the full brief'}
                     </a>
                     {canRegister ? (
                       <a {...spaLinkProps({ page: 'register', slug: event.slug }, onNavigate)} className="tracks-btn">{registerLabel(event, loading)}</a>
@@ -134,7 +140,7 @@ export function TrackChooser({ events, loading, onNavigate }: TrackChooserProps)
                     )}
                   </div>
                 </div>
-                {track && <track.Demo />}
+                {event.statementLocked ? <SealedBrief steps /> : Demo && <Demo />}
               </div>
             );
           })}

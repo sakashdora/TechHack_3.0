@@ -1,4 +1,6 @@
-/** Boita Bandana at night, painted live: full moon, temple skyline, sailing boitas and floating lamps. */
+import boitaUrl from '../../assets/boita.webp';
+
+/** Boita Bandana by moonlight, painted live: full moon, temple skyline, sailing boitas and floating lamps. */
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 
@@ -28,7 +30,7 @@ function glow(g: Ctx, x: number, y: number, r: number, rgb: string, alpha: numbe
 /** Full moon with soft grey seas and a darkened rim. */
 function moon(g: Ctx, x: number, y: number, r: number) {
   const rnd = seeded(7);
-  glow(g, x, y, Math.min(r * 4.5, y), '255,196,120', 0.4); // never reaches past the top edge
+  glow(g, x, y, Math.min(r * 4.5, y), '190,196,255', 0.42); // never reaches past the top edge
   g.save();
   g.beginPath();
   g.arc(x, y, r, 0, TAU);
@@ -115,140 +117,30 @@ function palm(g: Ctx, x: number, base: number, h: number, lean: number, rnd: () 
 /** The far bank. Painted once per size. */
 function bank(g: Ctx, w: number, base: number, u: number) {
   const rnd = seeded(23);
-  g.fillStyle = g.strokeStyle = '#3d0605';
+  g.fillStyle = g.strokeStyle = '#070524';
   g.beginPath();
   g.moveTo(0, base);
   for (let x = 0; x <= w + 12; x += 12) g.lineTo(x, base - u * (6 + Math.sin(x * 0.011) * 4 + rnd() * 6));
   g.lineTo(w, base);
   g.fill();
-  temple(g, w * 0.13, base, u * 128);
-  temple(g, w * 0.2, base, u * 76);
+  temple(g, w * 0.13, base, u * 104);
+  temple(g, w * 0.19, base, u * 66);
   temple(g, w * 0.89, base, u * 96);
-  for (const [at, h, lean] of [[0.035, 74, 0.12], [0.055, 56, -0.14], [0.27, 62, 0.18], [0.3, 46, -0.08], [0.6, 52, 0.1], [0.945, 80, -0.16], [0.97, 58, 0.1]]) {
+  for (const [at, h, lean] of [[0.035, 74, 0.12], [0.055, 56, -0.14], [0.27, 62, 0.18], [0.3, 46, -0.08], [0.72, 52, 0.1], [0.945, 80, -0.16], [0.97, 58, 0.1]]) {
     palm(g, w * at, base - u * 4, u * h, lean, rnd);
   }
 }
 
-/** A boita, drawn around its waterline at (0, 0), about 220 units long. */
-function boita(g: Ctx, t: number, phase: number) {
-  const gust = Math.sin(t * 0.9 + phase) * 0.6 + Math.sin(t * 2.3 + phase * 2) * 0.4;
-  // mast and rigging
-  g.strokeStyle = '#2a0d06';
-  g.lineWidth = 4;
-  g.beginPath();
-  g.moveTo(0, -18);
-  g.lineTo(0, -168);
-  g.stroke();
-  g.lineWidth = 0.8;
-  g.strokeStyle = 'rgba(246,224,180,.55)';
-  g.beginPath();
-  g.moveTo(-104, -40);
-  g.lineTo(0, -166);
-  g.lineTo(110, -48);
-  g.stroke();
-  // sail: yards at top and foot, cloth bellying with the wind
-  const belly = 26 + gust * 7;
-  const sail = new Path2D();
-  sail.moveTo(-44, -150);
-  sail.quadraticCurveTo(0, -156, 46, -150);
-  sail.bezierCurveTo(46 + belly, -122, 52 + belly, -78, 54, -48);
-  sail.quadraticCurveTo(4, -36 + gust * 2, -50, -48);
-  sail.bezierCurveTo(-50 + belly * 0.7, -80, -46 + belly * 0.6, -122, -44, -150);
-  const cloth = g.createLinearGradient(-50, 0, 80, 0);
-  cloth.addColorStop(0, '#b99a72');
-  cloth.addColorStop(0.35, '#eeddba');
-  cloth.addColorStop(0.68, '#fff3d6');
-  cloth.addColorStop(1, '#c9a574');
-  g.fillStyle = cloth;
-  g.fill(sail);
-  g.save();
-  g.clip(sail);
-  g.strokeStyle = 'rgba(110,70,35,.22)';
-  g.lineWidth = 0.9;
-  for (let s = -30; s <= 34; s += 16) {
-    g.beginPath();
-    g.moveTo(s, -152);
-    g.quadraticCurveTo(s + belly * 0.9, -98, s + 4, -42);
-    g.stroke();
+/** The boita is a 3D render (scripts/render) with its waterline at y = 0: 310 x 198 units, of which 3 sit below the water. */
+const BOAT = { w: 310, h: 198, up: 195 };
+
+/** Broken light where the hull meets the water. */
+function wake(g: Ctx, x: number, y: number, s: number, t: number) {
+  for (let i = 0; i < 7; i++) {
+    const w = (150 - i * 14 + Math.sin(t * 1.7 + i * 2) * 16) * s;
+    g.fillStyle = `rgba(214,216,255,${0.34 - i * 0.045})`;
+    g.fillRect(x - w / 2 + Math.sin(t * 1.1 + i * 1.6) * 9 * s, y + i * 2.1 * s, w, Math.max(0.8, 1.3 * s));
   }
-  g.strokeStyle = '#93150f';
-  g.lineWidth = 9;
-  for (const y of [-134, -64]) {
-    g.beginPath();
-    g.moveTo(-60, y);
-    g.quadraticCurveTo(belly, y + 7, 90, y);
-    g.stroke();
-  }
-  g.fillStyle = '#93150f';
-  const cx = belly * 0.45 + 4;
-  for (const [r, color] of [[20, '#93150f'], [13, '#f7bc2e'], [6, '#93150f']] as const) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(cx, -99 - r);
-    g.lineTo(cx + r, -99);
-    g.lineTo(cx, -99 + r);
-    g.lineTo(cx - r, -99);
-    g.fill();
-  }
-  g.restore();
-  g.strokeStyle = '#2a0d06';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(-46, -150);
-  g.quadraticCurveTo(0, -157, 48, -150);
-  g.moveTo(-52, -48);
-  g.quadraticCurveTo(4, -36 + gust * 2, 56, -48);
-  g.stroke();
-  // pennant
-  g.fillStyle = '#f7bc2e';
-  g.beginPath();
-  g.moveTo(0, -172);
-  for (let i = 1; i <= 8; i++) g.lineTo(i * 6, -172 + i * 0.7 + Math.sin(t * 6 - i * 0.9 + phase) * i * 0.45);
-  for (let i = 8; i >= 0; i--) g.lineTo(i * 6, -160 - i * 0.7 + Math.sin(t * 6 - i * 0.9 + phase) * i * 0.45);
-  g.fill();
-  // hull: planked timber with a gilded rail
-  const hull = new Path2D();
-  hull.moveTo(-122, -54);
-  hull.bezierCurveTo(-104, -30, -78, -26, -36, -25);
-  hull.lineTo(52, -25);
-  hull.bezierCurveTo(86, -28, 108, -40, 128, -68);
-  hull.bezierCurveTo(122, -30, 92, 6, 56, 10);
-  hull.lineTo(-58, 10);
-  hull.bezierCurveTo(-90, 6, -112, -18, -122, -54);
-  const wood = g.createLinearGradient(0, -34, 0, 10);
-  wood.addColorStop(0, '#7a3414');
-  wood.addColorStop(0.45, '#4a1a09');
-  wood.addColorStop(1, '#1e0803');
-  g.fillStyle = wood;
-  g.fill(hull);
-  g.save();
-  g.clip(hull);
-  g.strokeStyle = 'rgba(20,6,2,.75)';
-  g.lineWidth = 1.2;
-  for (const y of [-14, -4, 4]) {
-    g.beginPath();
-    g.moveTo(-124, y - 20);
-    g.quadraticCurveTo(-70, y, 0, y);
-    g.quadraticCurveTo(80, y, 130, y - 28);
-    g.stroke();
-  }
-  g.fillStyle = 'rgba(247,188,46,.8)';
-  for (let x = -84; x <= 96; x += 18) {
-    g.beginPath();
-    g.arc(x, -19 - Math.max(0, x - 50) * 0.3, 1.8, 0, TAU);
-    g.fill();
-  }
-  g.restore();
-  g.strokeStyle = '#f2b737';
-  g.lineWidth = 3.4;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(-122, -54);
-  g.bezierCurveTo(-104, -30, -78, -26, -36, -25);
-  g.lineTo(52, -25);
-  g.bezierCurveTo(86, -28, 108, -40, 128, -68);
-  g.stroke();
-  diya(g, 70, -30, 0.62, t, phase + 3);
 }
 
 /** Flicker from two unrelated rhythms, so no lamp ever visibly repeats. */
@@ -306,11 +198,24 @@ function reflect(g: Ctx, src: HTMLCanvasElement, dpr: number, line: number, dept
   g.globalAlpha = 1;
 }
 
-export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean) {
+export interface River {
+  /** Sets a lamp on the water at a viewport point, or somewhere open if none is given. False if the point is not water. */
+  float: (at?: { x: number; y: number }) => boolean;
+  destroy: () => void;
+}
+
+const MAX_FLOATED = 24;
+const MOON_AT = 0.6;
+
+export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean): River {
   const g = canvas.getContext('2d')!;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   let W = 0, H = 0, horizon = 0, u = 1, dpr = 1;
   let sky: HTMLCanvasElement, skyG: Ctx, sprite: HTMLCanvasElement, spriteG: Ctx;
+  let hulls: HTMLCanvasElement[] = [];
+  const boatImage = new Image();
+  boatImage.onload = () => { fitBoats(); draw(); };
+  boatImage.src = boitaUrl;
   let visible = true, frame = 0, last = 0, time = 4;
   const rnd = seeded(91);
   const ripples = Array.from({ length: 90 }, () => ({ x: rnd(), d: rnd(), w: rnd(), p: rnd() * TAU }));
@@ -320,7 +225,23 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean) {
     { start: 0.2, speed: 0.009, depth: 0.34, size: 0.55 },
     { start: 0.52, speed: 0.013, depth: 0.66, size: 1 },
   ];
+  const floated: { x: number; depth: number; born: number }[] = [];
   const lamps = [[0.08, 0.72, 0.8], [0.24, 0.9, 1], [0.37, 0.5, 0.6], [0.68, 0.86, 0.95], [0.82, 0.56, 0.66], [0.93, 0.8, 0.85]];
+
+  /** One copy of the boat per size, so scaling is done once and far boats stay clean. */
+  function fitBoats() {
+    if (!W || !boatImage.complete || !boatImage.naturalWidth) return;
+    hulls = boats.map((b) => {
+      const [c, cg] = layer(BOAT.w * b.size * u, BOAT.h * b.size * u, dpr);
+      cg.imageSmoothingQuality = 'high';
+      cg.drawImage(boatImage, 0, 0, BOAT.w * b.size * u, BOAT.h * b.size * u);
+      // boats further off sink into the night
+      cg.globalCompositeOperation = 'source-atop';
+      cg.fillStyle = `rgba(40,34,140,${(1 - b.size) * 0.45})`;
+      cg.fillRect(0, 0, c.width, c.height);
+      return c;
+    });
+  }
 
   function resize() {
     const box = canvas.getBoundingClientRect();
@@ -331,17 +252,19 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean) {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     u = Math.max(0.62, Math.min(1.1, W / 1300));
-    horizon = Math.round(H * 0.52);
+    // the water keeps its depth; the sky takes whatever height the links above need
+    horizon = Math.round(H - Math.max(190, Math.min(250, W * 0.19)));
     [sky, skyG] = layer(W, horizon, dpr);
     const dusk = skyG.createLinearGradient(0, 0, 0, horizon);
-    dusk.addColorStop(0, '#93150f');
-    dusk.addColorStop(0.6, '#9e2112');
-    dusk.addColorStop(1, '#c4491c');
+    dusk.addColorStop(0, '#0e0b36');
+    dusk.addColorStop(0.6, '#17115c');
+    dusk.addColorStop(1, '#3a33ad');
     skyG.fillStyle = dusk;
     skyG.fillRect(0, 0, W, horizon);
-    moon(skyG, W * 0.73, horizon * 0.42, 44 * u);
+    moon(skyG, W * MOON_AT, horizon - 92 * u, 42 * u);
     bank(skyG, W, horizon, u * 1.15);
     [sprite, spriteG] = layer(320 * u, 250 * u, dpr);
+    fitBoats();
     draw();
   }
 
@@ -350,9 +273,9 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.drawImage(sky, 0, 0, W, horizon);
     const water = g.createLinearGradient(0, horizon, 0, H);
-    water.addColorStop(0, '#6d130c');
-    water.addColorStop(0.45, '#3a0806');
-    water.addColorStop(1, '#1c0403');
+    water.addColorStop(0, '#28219a');
+    water.addColorStop(0.45, '#130f55');
+    water.addColorStop(1, '#0a0824');
     g.fillStyle = water;
     g.fillRect(0, horizon, W, H - horizon);
     reflect(g, sky, dpr, horizon, (H - horizon) * 0.8, 0, horizon, t, 0.55);
@@ -362,14 +285,14 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean) {
       const r = ripples[i];
       const y = horizon + 3 + r.d * r.d * (H - horizon - 6);
       const onPath = i % 2 === 0;
-      const x = onPath ? W * 0.73 + (r.x - 0.5) * (30 + r.d * 190) * u : r.x * W + Math.sin(t * 0.3 + r.p) * 14;
+      const x = onPath ? W * MOON_AT + (r.x - 0.5) * (30 + r.d * 190) * u : r.x * W + Math.sin(t * 0.3 + r.p) * 14;
       const a = (0.5 + 0.5 * Math.sin(t * 1.8 + r.p * 3)) * (onPath ? 0.75 : 0.2) * (1 - r.d * 0.5);
-      g.fillStyle = `rgba(255,214,140,${a})`;
+      g.fillStyle = `rgba(226,228,255,${a})`;
       g.fillRect(x, y, (6 + r.w * 26) * (0.4 + r.d) * u, 1 + r.d);
     }
 
     const scene = [
-      ...boats.map((b, i) => ({ depth: b.depth, paint: () => {
+      ...boats.slice(0, hulls.length).map((b, i) => ({ depth: b.depth, paint: () => {
         const span = W + 320 * u;
         const x = (((b.start * W + 160 * u + (t - 4) * b.speed * W) % span) + span) % span - 160 * u;
         const y = horizon + (H - horizon) * b.depth;
@@ -379,10 +302,11 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean) {
         spriteG.clearRect(0, 0, 320 * u, 250 * u);
         spriteG.translate(160 * u, 222 * u);
         spriteG.rotate(Math.sin(t * 0.95 + i * 1.7) * 0.028);
-        spriteG.scale(s, s);
-        boita(spriteG, t, i * 2.4);
-        reflect(g, sprite, dpr, 232 * u, 150 * s, x - 160 * u, y + bob + 9 * s, t + i, 0.42);
+        spriteG.drawImage(hulls[i], (-BOAT.w / 2) * s, -BOAT.up * s, BOAT.w * s, BOAT.h * s);
+        diya(spriteG, 68 * s, -41 * s, 0.5 * s, t, i * 2.4 + 3);
+        reflect(g, sprite, dpr, 222 * u, 150 * s, x - 160 * u, y + bob, t + i, 0.45);
         g.drawImage(sprite, x - 160 * u, y + bob - 222 * u, 320 * u, 250 * u);
+        wake(g, x, y + bob, s, t + i);
       } })),
       ...lamps.map(([fx, depth, size], i) => ({ depth, paint: () => {
         const x = fx * W + Math.sin(t * 0.22 + i * 1.9) * 26 * u;
@@ -396,13 +320,33 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean) {
         }
         diya(g, x, y, s, t, i);
       } })),
+      ...floated.map((lamp, i) => ({ depth: lamp.depth, paint: () => {
+        const age = calm.matches || isPaused() ? 9 : t - lamp.born;
+        const y = horizon + (H - horizon) * lamp.depth;
+        const s = (0.45 + lamp.depth * 0.5) * u * Math.min(1, 0.5 + age * 1.6);
+        const x = lamp.x * W + Math.min(age, t - lamp.born) * 3 * u + Math.sin(t * 0.4 + i) * 5;
+        // the ring it makes as it touches the water
+        if (age < 2.2) {
+          g.strokeStyle = `rgba(255,214,140,${0.7 * (1 - age / 2.2)})`;
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.ellipse(x, y + 10 * s, 20 + age * 45, 6 + age * 13, 0, 0, TAU);
+          g.stroke();
+        }
+        for (let d = 0; d < 40 * s; d += 4) {
+          const w = (12 - d / (6 * s)) * s;
+          g.fillStyle = `rgba(255,170,60,${0.5 - d / (90 * s)})`;
+          g.fillRect(x - w / 2 + Math.sin(d * 0.4 - t * 2.4) * d * 0.09, y + 14 * s + d, w, 1.8);
+        }
+        diya(g, x, y + Math.sin(t * 1.5 + i) * 1.6, s, t, i + 20);
+      } })),
     ];
     scene.sort((a, b) => a.depth - b.depth).forEach((item) => item.paint());
 
     // the water settles into the dark band below without a visible edge
     const shore = g.createLinearGradient(0, H - 48, 0, H);
-    shore.addColorStop(0, 'rgba(28,4,3,0)');
-    shore.addColorStop(1, '#1c0403');
+    shore.addColorStop(0, 'rgba(10,8,36,0)');
+    shore.addColorStop(1, '#0a0824');
     g.fillStyle = shore;
     g.fillRect(0, H - 48, W, 48);
   }
@@ -423,9 +367,22 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean) {
   sight.observe(canvas);
   resize();
   frame = requestAnimationFrame(tick);
-  return () => {
-    cancelAnimationFrame(frame);
-    sizes.disconnect();
-    sight.disconnect();
+  return {
+    float(at) {
+      if (!W) return false;
+      const box = canvas.getBoundingClientRect();
+      const x = at ? (at.x - box.left) / W : 0.08 + Math.random() * 0.84;
+      const depth = at ? (at.y - box.top - horizon) / (H - horizon) : 0.2 + Math.random() * 0.5;
+      if (depth < 0.04) return false;
+      floated.push({ x, depth: Math.min(depth, 0.92), born: time });
+      if (floated.length > MAX_FLOATED) floated.shift();
+      draw();
+      return true;
+    },
+    destroy() {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      sight.disconnect();
+    },
   };
 }

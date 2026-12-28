@@ -49,6 +49,12 @@ export function commonsPage(photo: OdishaPhoto): string {
   return `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file.replace(/ /g, '_'))}`;
 }
 
+/** "CC BY-SA 4.0" → the licence deed on creativecommons.org. */
+export function licenseUrl(photo: OdishaPhoto): string {
+  const [, terms, version] = photo.license.split(' ');
+  return `https://creativecommons.org/licenses/${terms.toLowerCase()}/${version}/`;
+}
+
 export const photosIn = (group: OdishaPhoto['group']) => ODISHA_PHOTOS.filter((p) => p.group === group);
 export const photoByFile = (prefix: string) => ODISHA_PHOTOS.find((p) => p.file.startsWith(prefix))!;
 

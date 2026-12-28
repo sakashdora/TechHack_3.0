@@ -2,11 +2,14 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig } from 'vite';
+import { statementsReleased } from './src/lib/statementRelease';
 
 export default defineConfig(() => {
   return {
     // The browser uses the API for configuration and never needs deployment environment variables.
     envPrefix: [],
+    // Demos that show how a solution could work are left out of builds made before the statements are released.
+    define: { __STATEMENT_DEMOS__: JSON.stringify(statementsReleased()) },
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

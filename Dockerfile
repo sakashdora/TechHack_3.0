@@ -21,6 +21,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/build ./build
+COPY --from=builder /app/server/files ./server/files
 COPY --from=builder /app/package.json ./
 
 RUN chown -R node:node /app

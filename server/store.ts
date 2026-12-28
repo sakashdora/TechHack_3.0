@@ -25,6 +25,7 @@ import {
   withCurrentDetails,
   type CampusEvent,
 } from '../src/lib/defaultEvents.js';
+import { FULL_EVENTS } from './problemStatements.js';
 import {
   assignFirstFreeTeamSlot,
   calculateRegistrationFee,
@@ -210,7 +211,7 @@ function readLocalStore(): LocalStoreData {
   ensureLocalDirs();
   if (!fs.existsSync(STORE_FILE)) {
     const initial: LocalStoreData = {
-      events: DEFAULT_EVENTS,
+      events: FULL_EVENTS,
       registrations: [],
       members: [],
       proofs: [],
@@ -425,7 +426,7 @@ async function seedEventsInSupabase(): Promise<void> {
     return;
   }
   const existingSlugs = new Set((existing || []).map((e) => String(e.slug)));
-  for (const evt of DEFAULT_EVENTS) {
+  for (const evt of FULL_EVENTS) {
     if (!existingSlugs.has(evt.slug)) {
       await sb.from('events').insert({
         slug: evt.slug,

@@ -5,7 +5,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 30,
-      "includeFiles": "{supabase/schema.sql,public/email/*}"
+      "includeFiles": "{supabase/schema.sql,public/email/*,server/files/*}"
     }
   },
   "headers": [
@@ -45,6 +45,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/docs/srusti-techhack-3-problem-statements.pdf",
+      "destination": "/api"
+    },
     {
       "source": "/api/(.*)",
       "destination": "/api"

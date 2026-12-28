@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Srusti TechHack 3.0//EN
+BEGIN:VEVENT
+UID:pre-event-workshop-2027@srustitechhack.in
+DTSTAMP:20261228T000000Z
+DTSTART;VALUE=DATE:20270129
+DTEND;VALUE=DATE:20270130
+SUMMARY:TechHack 3.0 pre-event workshop
+DESCRIPTION:Release of the full problem statements. https://www.srustitechhack.in/
+END:VEVENT
+END:VCALENDAR

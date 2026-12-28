@@ -149,3 +149,7 @@
   .ps-dates li:last-child { padding-bottom: 0; }
   .ps-dates li::before { top: 5px; left: -9px; }
 }
+
+/* Sealed statement on a white page. */
+.ps .sealed { max-width: 50rem; margin-top: 1.6rem; }
+.ps .sealed-calendar { color: var(--blue); }
