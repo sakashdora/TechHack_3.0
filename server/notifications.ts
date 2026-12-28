@@ -1,7 +1,7 @@
 import { waitUntil } from '@vercel/functions';
 import { sendTeamConfirmationEmail, type TeamConfirmationEmailParams } from './email.js';
 import { recordEmailAudit, type RegistrationBundle } from './store.js';
-import { HACKATHON_SCHEDULE_LABEL } from '../src/lib/academy.js';
+import { HACKATHON_DATE_LABEL, HACKATHON_SCHEDULE_LABEL } from '../src/lib/academy.js';
 import { EVENT_DATE_LABEL, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG } from '../src/lib/defaultEvents.js';
 
 /** Keep mail alive after the response on Vercel. Delivery is best effort, not a durable queue. */
@@ -21,7 +21,7 @@ export function registrationEmailParams(bundle: RegistrationBundle): TeamConfirm
       : 'pending';
   const { slug, eventDateLabel } = bundle.event;
   const usesHackathonSchedule = (slug === GENBRIDGE_SLUG || slug === HERITAGEPULSE_SLUG)
-    && (!eventDateLabel || eventDateLabel === EVENT_DATE_LABEL);
+    && (!eventDateLabel || eventDateLabel === EVENT_DATE_LABEL || eventDateLabel === HACKATHON_DATE_LABEL);
   return {
     toEmail: r.leaderEmail,
     teamCode: r.teamCode,

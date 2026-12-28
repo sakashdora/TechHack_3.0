@@ -1,3 +1,5 @@
+import { DEFAULT_VENUE, HACKATHON_DATE_LABEL, REGISTRATION_DEADLINE_LABEL } from './academy.js';
+
 export interface PrizeTier {
   position: string;
   cashPrize: number;
@@ -68,7 +70,25 @@ const SHARED_CONSENT_NOTE =
   'Teams should use sample data for their repository. Real community recordings and site data should be used only with the consent of the people and authorities concerned.';
 
 const SHARED_ELIGIBILITY =
-  '3 to 5 team members (Team Leader + 2 members required, up to 2 additional members). Valid College/Institution ID card mandatory at campus check-in.';
+  'Open to all college students in teams of 3 to 5 members, including the team leader. Individual participation is not allowed, and female participants are not mandatory for team formation. A valid College/Institution ID card is mandatory at campus check-in.';
+
+/** The brochure lists one set of prizes for the whole event, not one per track. */
+export const EVENT_PRIZE_POOL = 35000;
+const EVENT_PRIZES: PrizeTier[] = [
+  { position: '1st Prize', cashPrize: 15000, award: 'With internship' },
+  { position: '2nd Prize', cashPrize: 13000, award: '' },
+  { position: '3rd Prize', cashPrize: 7000, award: '' },
+];
+
+const JUDGING_CRITERIA = [
+  'Innovation (20%)',
+  'Technical Implementation (20%)',
+  'Economic Feasibility (20%)',
+  'Impact and Practical Usefulness (15%)',
+  'User Experience and Interface (10%)',
+  'Data Security and Privacy (10%)',
+  'Responsible AI (5%)',
+];
 
 export const DEFAULT_EVENTS: CampusEvent[] = [
   {
@@ -81,18 +101,14 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     maxTeams: 30,
     baseFee: 0,
     lunchFee: 0,
-    prizePoolTotal: 15000,
-    prizeBreakdown: [
-      { position: '1st Position (Winner)', cashPrize: 8000, award: 'Winner Trophy & Certificates' },
-      { position: '2nd Position (Runner-Up)', cashPrize: 5000, award: 'Runner-Up Trophy & Certificates' },
-      { position: 'Best Live Demo / Social Impact', cashPrize: 2000, award: 'Special Jury Recognition' },
-    ],
+    prizePoolTotal: EVENT_PRIZE_POOL,
+    prizeBreakdown: EVENT_PRIZES,
     qrImageUrl: '',
     upiVpa: '',
     upiPayeeName: 'Srusti Academy of Management and Technology',
-    eventDateLabel: EVENT_DATE_LABEL,
-    registrationDeadline: 'Open until slots fill',
-    venueLabel: 'Srusti Academy of Management and Technology Campus',
+    eventDateLabel: HACKATHON_DATE_LABEL,
+    registrationDeadline: REGISTRATION_DEADLINE_LABEL,
+    venueLabel: DEFAULT_VENUE,
     isOpen: true,
     rulesJson: {
       codePrefix: 'THGB',
@@ -127,7 +143,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
           detail: 'Covers approach, tools used, and known limitations.',
         },
         {
-          title: 'Live demo (5–7 minutes)',
+          title: 'Live demo (7–10 minutes)',
           detail: 'Shows one piece of knowledge going end-to-end from capture to search.',
         },
       ],
@@ -150,7 +166,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
         {
           stageNumber: '03',
           name: 'Live Demo & Jury Evaluation',
-          formatAndTeams: '5–7 minute live presentation per team',
+          formatAndTeams: '7–10 minute live presentation per team',
           advancement: 'Demonstrate one piece of knowledge flowing from capture to multilingual search before the evaluation panel.',
         },
       ],
@@ -160,12 +176,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
         'Every entry must record contributor attribution and explicit consent for use and sharing.',
         SHARED_CONSENT_NOTE,
       ],
-      evaluationCriteria: [
-        'End-to-end capture, transcription/translation, and two-language search accuracy',
-        'Accessibility for non-technical contributors and low-end devices',
-        'Clarity of source attribution, consent tracking, and linked knowledge graph',
-        'Quality of README, 1–2 page design note, and 5–7 minute live demonstration',
-      ],
+      evaluationCriteria: JUDGING_CRITERIA,
     },
   },
   {
@@ -178,18 +189,14 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
     maxTeams: 30,
     baseFee: 0,
     lunchFee: 0,
-    prizePoolTotal: 15000,
-    prizeBreakdown: [
-      { position: '1st Position (Winner)', cashPrize: 8000, award: 'Winner Trophy & Certificates' },
-      { position: '2nd Position (Runner-Up)', cashPrize: 5000, award: 'Runner-Up Trophy & Certificates' },
-      { position: 'Best Live Demo / Analytical Rigour', cashPrize: 2000, award: 'Special Jury Recognition' },
-    ],
+    prizePoolTotal: EVENT_PRIZE_POOL,
+    prizeBreakdown: EVENT_PRIZES,
     qrImageUrl: '',
     upiVpa: '',
     upiPayeeName: 'Srusti Academy of Management and Technology',
-    eventDateLabel: EVENT_DATE_LABEL,
-    registrationDeadline: 'Open until slots fill',
-    venueLabel: 'Srusti Academy of Management and Technology Campus',
+    eventDateLabel: HACKATHON_DATE_LABEL,
+    registrationDeadline: REGISTRATION_DEADLINE_LABEL,
+    venueLabel: DEFAULT_VENUE,
     isOpen: true,
     rulesJson: {
       codePrefix: 'THHP',
@@ -224,7 +231,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
           detail: 'Covers the method, data used, and limitations.',
         },
         {
-          title: 'Live demo (5–7 minutes)',
+          title: 'Live demo (7–10 minutes)',
           detail: 'Shows one site’s deterioration being detected and its priority being explained.',
         },
       ],
@@ -247,7 +254,7 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
         {
           stageNumber: '03',
           name: 'Live Demo & Jury Evaluation',
-          formatAndTeams: '5–7 minute live presentation per team',
+          formatAndTeams: '7–10 minute live presentation per team',
           advancement: 'Show one site’s deterioration detection, explainable risk score, visitor balancing, and preservation report export.',
         },
       ],
@@ -257,12 +264,45 @@ export const DEFAULT_EVENTS: CampusEvent[] = [
         'Every risk score and recommendation must explicitly cite the underlying visual, weather, or visitor evidence.',
         SHARED_CONSENT_NOTE,
       ],
-      evaluationCriteria: [
-        'Visual change detection quality across historical and current site photos',
-        'Explainability of composite risk scoring, priority ranking, and visitor balancing',
-        'Dashboard clarity and preservation summary report export',
-        'Quality of README, 1–2 page design note, and 5–7 minute live demonstration',
-      ],
+      evaluationCriteria: JUDGING_CRITERIA,
     },
   },
 ];
+
+const OUTDATED_VENUES = [
+  'MCA Department, SAMT Campus, Bhubaneswar',
+  'Srusti Academy of Management & Technology',
+  'Srusti Academy of Management and Technology Campus',
+];
+
+/** Venue and date as shown to visitors: replaces only the old built-in values of the two hackathon tracks. */
+export function currentSchedule(slug: string, venueLabel: string, eventDateLabel: string) {
+  if (!hasRegistrationCapacityLimit(slug)) return { venueLabel, eventDateLabel };
+  return {
+    venueLabel: OUTDATED_VENUES.includes(venueLabel) ? DEFAULT_VENUE : venueLabel,
+    eventDateLabel: !eventDateLabel || eventDateLabel === EVENT_DATE_LABEL ? HACKATHON_DATE_LABEL : eventDateLabel,
+  };
+}
+
+/**
+ * Stored tracks were seeded before the official brochure. Swap the old seeded values for the current ones
+ * when reading, and leave anything an organiser has since edited in the admin desk untouched.
+ */
+export function withCurrentDetails(event: CampusEvent): CampusEvent {
+  const current = DEFAULT_EVENTS.find((e) => e.slug === event.slug);
+  if (!current || !event.rulesJson) return event;
+  const rules = JSON.parse(JSON.stringify(event.rulesJson).replaceAll('5–7 minute', '7–10 minute')) as EventRulesConfig;
+  if (rules.eligibilitySummary?.startsWith('3 to 5 team members (Team Leader')) rules.eligibilitySummary = SHARED_ELIGIBILITY;
+  if (rules.evaluationCriteria?.some((c) => c.startsWith('Quality of README, 1–2 page design note'))) {
+    rules.evaluationCriteria = JUDGING_CRITERIA;
+  }
+  const oldPrizes = event.prizePoolTotal === 15000 && event.prizeBreakdown?.[0]?.cashPrize === 8000;
+  return {
+    ...event,
+    ...currentSchedule(event.slug, event.venueLabel, event.eventDateLabel),
+    registrationDeadline: event.registrationDeadline?.startsWith('Open until') ? current.registrationDeadline : event.registrationDeadline,
+    prizePoolTotal: oldPrizes ? current.prizePoolTotal : event.prizePoolTotal,
+    prizeBreakdown: oldPrizes ? current.prizeBreakdown : event.prizeBreakdown,
+    rulesJson: rules,
+  };
+}

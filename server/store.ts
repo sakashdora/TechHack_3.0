@@ -20,7 +20,9 @@ import {
 import {
   DEFAULT_EVENTS,
   EVENT_DATE_LABEL,
+  currentSchedule,
   hasRegistrationCapacityLimit,
+  withCurrentDetails,
   type CampusEvent,
 } from '../src/lib/defaultEvents.js';
 import {
@@ -240,6 +242,7 @@ function readLocalStore(): LocalStoreData {
     }
   }
   if (updated) fs.writeFileSync(STORE_FILE, JSON.stringify(parsed, null, 2));
+  parsed.events = parsed.events.map(withCurrentDetails);
   return parsed;
 }
 
@@ -276,7 +279,7 @@ export function extFromMime(mime: 'image/jpeg' | 'image/png' | 'image/webp'): st
 }
 
 export function mapSupabaseEvent(row: Record<string, unknown>): CampusEvent {
-  return {
+  return withCurrentDetails({
     id: String(row.id),
     slug: String(row.slug),
     title: String(row.title),
@@ -296,7 +299,7 @@ export function mapSupabaseEvent(row: Record<string, unknown>): CampusEvent {
     venueLabel: String(row.venue_label || DEFAULT_VENUE),
     isOpen: Boolean(row.is_open),
     rulesJson: row.rules_json as CampusEvent['rulesJson'],
-  };
+  });
 }
 
 export function mapSupabaseRegistration(row: Record<string, unknown>): StoredRegistration {
@@ -1015,7 +1018,7 @@ export async function lookupRegistrationStatus(teamCodeRaw: string, phoneRaw: st
   }
   let query = sb
     .from('registrations')
-    .select('team_name,status,slot_number,group_name,events(title,venue_label,event_date_label)')
+    .select('team_name,status,slot_number,group_name,events(slug,title,venue_label,event_date_label)')
     .order('created_at', { ascending: false });
   if (code) query = query.eq('team_code', code);
   if (phone) query = query.eq('leader_phone', phone);
@@ -1023,7 +1026,7 @@ export async function lookupRegistrationStatus(teamCodeRaw: string, phoneRaw: st
   if (error) throw new Error('Status lookup unavailable.');
   return (data || []).map((row) => {
     const event = (Array.isArray(row.events) ? row.events[0] : row.events) as
-      | { title: string; venue_label: string; event_date_label: string }
+      | { slug: string; title: string; venue_label: string; event_date_label: string }
       | null;
     return {
       teamName: row.team_name,
@@ -1031,8 +1034,7 @@ export async function lookupRegistrationStatus(teamCodeRaw: string, phoneRaw: st
       slotNumber: row.slot_number,
       groupName: row.group_name,
       eventTitle: event?.title || '',
-      venueLabel: event?.venue_label || '',
-      eventDateLabel: event?.event_date_label || '',
+      ...currentSchedule(event?.slug || '', event?.venue_label || '', event?.event_date_label || ''),
     };
   });
 }

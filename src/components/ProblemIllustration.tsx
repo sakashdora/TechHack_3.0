@@ -49,7 +49,7 @@ export function ProblemIllustration({ slug }: { slug: string }) {
   if (slug !== GENBRIDGE_SLUG) return null;
   return (
     <figure className="problem-illustration">
-      <figcaption className="problem-illustration-label">What your team will build</figcaption>
+      <figcaption className="problem-illustration-label">How it works</figcaption>
       <ol className="problem-illustration-flow">
         {genBridgeSteps.map(({ icon: Icon, title, detail }, index) => (
           <li key={title}>

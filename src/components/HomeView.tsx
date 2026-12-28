@@ -1,24 +1,7 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  ClipboardCheck,
-  CodeXml,
-  Download,
-  FileSearch,
-  IdCard,
-  MapPin,
-  Presentation,
-  QrCode,
-  ShieldCheck,
-  Trophy,
-  Upload,
-  Users,
-  UsersRound,
-} from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { ArrowRight, ArrowUpRight, CalendarDays, ClipboardCheck, CodeXml, Download, FileSearch, IdCard, MapPin, Presentation, QrCode, ShieldCheck, Trophy, Upload, UsersRound } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, HACKATHON_DATE_LABEL } from '../lib/academy';
-import { DEFAULT_EVENTS, EVENT_DATE_LABEL, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
+import { EVENT_DATE_LABEL, EVENT_PRIZE_POOL, type CampusEvent } from '../lib/defaultEvents';
 import { useCountUp, useInView, useRevealOnScroll, useScrollProgress } from '../lib/motion';
 import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
@@ -27,11 +10,10 @@ import { Embers } from './home/Embers';
 import { ScrambleText } from './ui/ScrambleText';
 import { SplitText } from './ui/SplitText';
 import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-marquee-hero';
-import { commonsPage, commonsThumb, GENBRIDGE_PHOTO, HERITAGE_PHOTO, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
-import { GenBridgeDemo } from './home/GenBridgeDemo';
-import { HeritagePulseDemo } from './home/HeritagePulseDemo';
+import { commonsThumb, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
 import { HeroCountdown } from './home/HeroCountdown';
 import { InfoDesk } from './home/InfoDesk';
+import { TrackChooser } from './home/TrackChooser';
 import { KonarkWheel } from './home/KonarkWheel';
 import { Loader } from './home/Loader';
 import { ImageScatter, type ScatterSet } from './ui/ImageScatter';
@@ -73,19 +55,8 @@ interface HomeViewProps {
   onNavigate: (next: AppRoute) => void;
 }
 
-function TrackExample({ slug }: { slug: string }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <details className="track-demo" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>Try the interactive example</summary>
-      {open && (slug === GENBRIDGE_SLUG ? <GenBridgeDemo /> : <HeritagePulseDemo />)}
-    </details>
-  );
-}
-
 const MANIFESTO =
-  'A local artisan or storyteller in Odisha holds skills you will never find in a textbook, while old stone temples take monsoon damage long before anyone logs it. You and your teammates have one day in Bhubaneswar to build software that records those voices and flags conservation work early.';
+  'A local artisan or storyteller in Odisha holds skills you will never find in a textbook, while old stone temples take monsoon damage long before anyone logs it. You and your teammates have two days in Bhubaneswar to build software that records those voices and flags conservation work early.';
 
 const MANIFESTO_SCATTER: ScatterSet[] = [
   {
@@ -193,17 +164,6 @@ function splitTitle(title: string): [string, string] {
   return [name, rest.join(' — ')];
 }
 
-const trackArtwork = {
-  [GENBRIDGE_SLUG]: {
-    ...GENBRIDGE_PHOTO,
-    summary: 'Capture stories and craft knowledge in voice, photos and video. Build a searchable archive that communities can use in their own language.',
-  },
-  [HERITAGEPULSE_SLUG]: {
-    ...HERITAGE_PHOTO,
-    summary: 'Compare site photos and use weather and visitor data to spot damage and decide which heritage sites need attention first.',
-  },
-};
-
 function registerLabel(event: CampusEvent, loading: boolean) {
   if (event.registrationFull) return 'Slots full';
   if (!event.isOpen) return 'Registration closed';
@@ -299,13 +259,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
     };
   }, []);
 
-  const totals = useMemo(
-    () => ({
-      prize: events.reduce((sum, e) => sum + (e.prizePoolTotal || 0), 0),
-    }),
-    [events]
-  );
-
   const manifestoWords = MANIFESTO.split(' ');
   const fee = primary?.baseFee ?? 0;
   const lunch = primary?.lunchFee ?? 0;
@@ -338,7 +291,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       action: { label: 'Open track status', route: { page: 'track' } as AppRoute },
     },
     { icon: QrCode, title: 'Check in with your QR pass', text: 'Download your team pass once verified and bring a valid college photo ID to campus.' },
-    { icon: Presentation, title: 'Build & demo', text: 'Ship a working prototype, a README, a 1–2 page design note, and a 5–7 minute live demo.' },
+    { icon: Presentation, title: 'Build & demo', text: 'Ship a working prototype, a README, a 1–2 page design note, and a 7–10 minute live demo.' },
   ];
 
   const faqs = [
@@ -464,7 +417,7 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
             </div>
             <div>
               <dt><Trophy size={16} aria-hidden="true" /> Prize pool</dt>
-              <dd>₹{totals.prize.toLocaleString('en-IN')}</dd>
+              <dd>₹{EVENT_PRIZE_POOL.toLocaleString('en-IN')}</dd>
             </div>
           </dl>
         </div>
@@ -502,98 +455,72 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         />
       </section>
 
-      <InfoDesk
-        venueLabel={venueLabel}
-        totalPrize={totals.prize}
-        trackCount={events.length}
-        free={free}
-        teamFee={fee}
-        lunchFee={lunch}
-      />
+      <TrackChooser events={events} loading={loading} onNavigate={onNavigate} />
 
-      {/* ───────────────── TRACKS ───────────────── */}
-      <section id="tracks" className="tracks" aria-labelledby="tracks-heading">
-        <header className="tracks-heading">
-          <div>
-            <h2 id="tracks-heading">Problem statements</h2>
-            <p role="status">
-              {events.length > 1 ? `Choose one of ${events.length} tracks per team.` : events.length ? 'Explore the track below.' : 'No tracks are currently listed.'}
-            </p>
-          </div>
-          <a className="tracks-pdf" href="/docs/srusti-techhack-3-problem-statements.pdf" download>
-            <Download size={17} aria-hidden="true" /> Problem statements PDF
-          </a>
+      {/* ───────────────── PRIZES & JUDGING ───────────────── */}
+      <section id="prizes" className="prizes" aria-labelledby="prizes-heading">
+        <Embers className="prizes-embers" density={16} />
+        <header className="section-head section-head--light" data-reveal>
+          <p className="eyebrow"><ScrambleText text="Rewards & judging" /></p>
+          <h2 id="prizes-heading" className="display"><SplitText text="Built to be judged live." accent={['live.']} /></h2>
         </header>
 
-        <div className="track-list" aria-busy={loading}>
-          {events.map((event, index) => {
-            const [name] = splitTitle(event.title);
-            const art = event.slug === GENBRIDGE_SLUG || event.slug === HERITAGEPULSE_SLUG
-              ? trackArtwork[event.slug]
-              : undefined;
-            const image = art ?? (index % 2 ? HERITAGE_PHOTO : GENBRIDGE_PHOTO);
-            const defaultEvent = DEFAULT_EVENTS.find(({ slug }) => slug === event.slug);
-            const summary = event.rulesJson.challengeSummary;
-            const canRegister = event.isOpen && !event.registrationFull && !loading;
-
-            return (
-              <article
-                key={event.id}
-                className="track"
-                data-track={event.slug}
-                aria-labelledby={`track-${event.slug}`}
-                data-reveal
-                style={vars({ '--d': `${(index % 2) * 85}ms` })}
-              >
-                <div className="track-art">
-                  <img
-                    src={image.src}
-                    alt={image.photo.alt}
-                    width={image.width}
-                    height={image.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="track-title">
-                    <p className="track-kicker">Track {index + 1}{events.length > 1 && ` of ${events.length}`}</p>
-                    <h3 id={`track-${event.slug}`} className="track-name">{name}</h3>
-                  </div>
-                </div>
-                <div className="track-info">
-                  <p className="track-summary">
-                    {art && summary === defaultEvent?.rulesJson.challengeSummary ? art.summary : summary}
-                  </p>
-
-                  <dl className="track-meta">
-                    <div><dt>Registration</dt><dd>{isFreeRegistration(event) ? 'Free' : `₹${event.baseFee.toLocaleString('en-IN')}/team`}</dd></div>
-                    <div><dt>Prize pool</dt><dd>₹{event.prizePoolTotal.toLocaleString('en-IN')}</dd></div>
-                  </dl>
-
-                  <div className="track-actions">
-                    <a {...spaLinkProps({ page: 'event', slug: event.slug }, onNavigate)} className="track-brief">
-                      Read full brief <ArrowRight size={17} aria-hidden="true" />
-                    </a>
-                    {canRegister ? (
-                      <a {...spaLinkProps({ page: 'register', slug: event.slug }, onNavigate)} className="track-register">
-                        {registerLabel(event, loading)} <ArrowUpRight size={17} aria-hidden="true" />
-                      </a>
-                    ) : (
-                      <button type="button" className="track-register" disabled>
-                        {registerLabel(event, loading)}
-                      </button>
-                    )}
-                  </div>
-
-                  {art && <TrackExample slug={event.slug} />}
-                  <p className="track-credit">
-                    Photo by <a href={commonsPage(image.photo)} target="_blank" rel="noopener noreferrer">{image.photo.author}</a>
-                    {' · '}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">{image.photo.license}</a>
-                  </p>
-                </div>
-              </article>
-            );
-          })}
+        <div className="stats" data-reveal data-stagger>
+          <Counter value={EVENT_PRIZE_POOL} prefix="₹" label="Total prize pool" />
+          <Counter value={events.length} label={events.length === 1 ? 'Problem statement' : 'Problem statements'} />
+          <Counter value={10} suffix=" min" label="Max live demo" />
         </div>
+
+        {judging && (
+          <div className="judging" data-reveal>
+            <p className="judging-note">One ₹{EVENT_PRIZE_POOL.toLocaleString('en-IN')} pool for the whole event. Teams from both problem statements compete for the same prizes and are scored the same way.</p>
+            <div className="judging-grid">
+              <div className="podium" aria-label="Event prizes">
+                {judging.prizeBreakdown.map((tier, i) => (
+                  <div key={tier.position} className={`podium-step podium-step--${i + 1}`} style={vars({ '--i': i })}>
+                    <Trophy aria-hidden="true" />
+                    <p className="podium-amount">₹{tier.cashPrize.toLocaleString('en-IN')}</p>
+                    <p className="podium-pos">{tier.position}</p>
+                    {tier.award && <p className="podium-award">{tier.award}</p>}
+                  </div>
+                ))}
+              </div>
+
+              <div className="criteria">
+                <h3>What the jury looks for</h3>
+                <ol>
+                  {judging.rulesJson.evaluationCriteria.map((c, i) => (
+                    <li key={c} style={vars({ '--i': i })}><span>{String(i + 1).padStart(2, '0')}</span>{c}</li>
+                  ))}
+                </ol>
+                <h3>What you hand in</h3>
+                {events.length > 1 && (
+                  <div className="seg" role="tablist" aria-label="Choose a track">
+                    {events.map((e) => (
+                      <button
+                        key={e.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={e.slug === judging.slug}
+                        onClick={() => setJudgingSlug(e.slug)}
+                      >
+                        {splitTitle(e.title)[0]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <ul className="deliverables" key={judging.slug}>
+                  {judging.rulesJson.deliverables.map((d) => (
+                    <li key={d.title}>
+                      <CodeXml size={16} aria-hidden="true" />
+                      <div><strong>{d.title}</strong><span>{d.detail}</span></div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ───────────────── JOURNEY (horizontal pinned on desktop) ───────────────── */}
@@ -627,72 +554,6 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         </div>
       </section>
 
-      {/* ───────────────── PRIZES & JUDGING ───────────────── */}
-      <section id="prizes" className="prizes" aria-labelledby="prizes-heading">
-        <Embers className="prizes-embers" density={16} />
-        <header className="section-head section-head--light" data-reveal>
-          <p className="eyebrow"><ScrambleText text="Rewards & judging" /></p>
-          <h2 id="prizes-heading" className="display"><SplitText text="Built to be judged live." accent={['live.']} /></h2>
-        </header>
-
-        <div className="stats" data-reveal data-stagger>
-          <Counter value={totals.prize} prefix="₹" label="Total prize pool" />
-          <Counter value={events.length} label={events.length === 1 ? 'Problem statement' : 'Problem statements'} />
-          <Counter value={7} suffix=" min" label="Max live demo" />
-        </div>
-
-        {judging && (
-          <div className="judging" data-reveal>
-            {events.length > 1 && (
-              <div className="seg" role="tablist" aria-label="Choose a track">
-                {events.map((e) => (
-                  <button
-                    key={e.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={e.slug === judging.slug}
-                    onClick={() => setJudgingSlug(e.slug)}
-                  >
-                    {splitTitle(e.title)[0]}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="judging-grid" key={judging.slug}>
-              <div className="podium" aria-label={`Prizes for ${judging.title}`}>
-                {judging.prizeBreakdown.map((tier, i) => (
-                  <div key={tier.position} className={`podium-step podium-step--${i + 1}`} style={vars({ '--i': i })}>
-                    <Trophy aria-hidden="true" />
-                    <p className="podium-amount">₹{tier.cashPrize.toLocaleString('en-IN')}</p>
-                    <p className="podium-pos">{tier.position}</p>
-                    <p className="podium-award">{tier.award}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="criteria">
-                <h3>What the jury looks for</h3>
-                <ol>
-                  {judging.rulesJson.evaluationCriteria.map((c, i) => (
-                    <li key={c} style={vars({ '--i': i })}><span>{String(i + 1).padStart(2, '0')}</span>{c}</li>
-                  ))}
-                </ol>
-                <h3>What you hand in</h3>
-                <ul className="deliverables">
-                  {judging.rulesJson.deliverables.map((d) => (
-                    <li key={d.title}>
-                      <CodeXml size={16} aria-hidden="true" />
-                      <div><strong>{d.title}</strong><span>{d.detail}</span></div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
       {/* ───────────────── MANIFESTO (sticky, scroll-lit + image scatter) ───────────────── */}
       <section id="story" className="manifesto" data-scroll="pin" aria-labelledby="story-heading">
         <div className="manifesto-stage">
@@ -707,6 +568,15 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
           </div>
         </div>
       </section>
+
+      <InfoDesk
+        venueLabel={venueLabel}
+        totalPrize={EVENT_PRIZE_POOL}
+        trackCount={events.length}
+        free={free}
+        teamFee={fee}
+        lunchFee={lunch}
+      />
 
       {/* ───────────────── FAQ + ALREADY REGISTERED ───────────────── */}
       <section id="faq" className="faq" aria-labelledby="faq-heading">

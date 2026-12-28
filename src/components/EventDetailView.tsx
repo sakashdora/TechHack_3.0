@@ -1,12 +1,8 @@
 import {
   ArrowLeft,
-  ArrowRight,
-  BookOpenText,
-  CheckCircle2,
-  Clock3,
+  Check,
   Download,
   FileDown,
-  FileText,
   Gauge,
   Languages,
   LayoutDashboard,
@@ -15,24 +11,20 @@ import {
   Map as MapIcon,
   MessageSquareText,
   Mic,
-  Presentation,
   ScanSearch,
   Search,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Tags,
-  Target,
-  Trophy,
   Upload,
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, type CampusEvent } from '../lib/defaultEvents';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG, hasRegistrationCapacityLimit, type CampusEvent } from '../lib/defaultEvents';
+import { KEY_DATES } from '../lib/eventInfo';
 import { isFreeRegistration } from '../lib/hackathonRules';
-import { useRevealOnScroll } from '../lib/motion';
-import { commonsPage, GENBRIDGE_PHOTO, HERITAGE_PHOTO } from '../lib/odishaPhotos';
+import { GENBRIDGE_PHOTO, HERITAGE_PHOTO } from '../lib/odishaPhotos';
 import { spaLinkProps, type AppRoute } from './Navbar';
 import { ProblemIllustration } from './ProblemIllustration';
 import '../styles/detail.css';
@@ -45,18 +37,17 @@ interface EventDetailViewProps {
 
 const PDF_URL = '/docs/srusti-techhack-3-problem-statements.pdf';
 
-const TRACK_CHOICES: Record<string, { summary: string; icon: LucideIcon }> = {
-  [GENBRIDGE_SLUG]: { summary: 'Save stories and craft knowledge in a searchable archive.', icon: Mic },
-  [HERITAGEPULSE_SLUG]: { summary: 'Compare site photos and rank heritage preservation risks.', icon: ScanSearch },
+const TRACK_SUMMARIES: Record<string, string> = {
+  [GENBRIDGE_SLUG]: 'Save stories and craft knowledge in a searchable archive.',
+  [HERITAGEPULSE_SLUG]: 'Compare site photos and rank heritage preservation risks.',
 };
 
 const SECTIONS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'challenge', label: 'Challenge' },
-  { id: 'requirements', label: 'Requirements' },
-  { id: 'deliverables', label: 'Deliverables' },
-  { id: 'judging', label: 'Judging & prizes' },
-  { id: 'timeline', label: 'Timeline' },
+  { id: 'overview', label: 'The problem' },
+  { id: 'requirements', label: 'What to build' },
+  { id: 'deliverables', label: 'What to submit' },
+  { id: 'judging', label: 'How you are scored' },
+  { id: 'timeline', label: 'Key dates' },
   { id: 'rules', label: 'Rules' },
 ] as const;
 
@@ -64,7 +55,8 @@ const REQUIREMENT_ICONS: Record<string, LucideIcon[]> = {
   [GENBRIDGE_SLUG]: [Mic, Languages, Tags, Search, Link2, ShieldCheck, Smartphone, MapIcon],
   [HERITAGEPULSE_SLUG]: [Upload, ScanSearch, Gauge, ListOrdered, Users, LayoutDashboard, MessageSquareText, FileDown],
 };
-const DELIVERABLE_ICONS: LucideIcon[] = [Sparkles, FileText, BookOpenText, Presentation];
+
+const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
 
 function splitTitle(title: string): [string, string] {
   const [name, ...rest] = title.split(/\s+[—–-]\s+/);
@@ -79,20 +71,55 @@ function splitRequirement(text: string): [string, string] {
   return [text.slice(0, i).trim(), body.charAt(0).toUpperCase() + body.slice(1)];
 }
 
+/** "Innovation (20%)" → ["Innovation", 20]. Criteria without a weight are listed as plain text. */
+function splitWeight(text: string): [string, number | null] {
+  const match = text.match(/^(.*?)\s*\((\d+)%\)$/);
+  return match ? [match[1], Number(match[2])] : [text, null];
+}
+
+/** One prize pool for the whole event, drawn to scale so nobody reads it as a separate pool per track. */
+function PrizePool({ event, shared }: { event: CampusEvent; shared: boolean }) {
+  const tiers = event.prizeBreakdown.filter((tier) => tier.cashPrize > 0);
+  if (!tiers.length) return null;
+  return (
+    <section className="ps-pool" aria-labelledby="ps-pool-title">
+      <div className="ps-pool-copy">
+        <h2 id="ps-pool-title">{rupees(event.prizePoolTotal)} {shared ? 'total prize pool' : 'prize pool'}</h2>
+        {shared && <p>One pool for the whole event. Teams from both problem statements compete for the same {tiers.length} prizes.</p>}
+      </div>
+      <ol className="ps-pool-bar" style={{ '--top': Math.max(...tiers.map((tier) => tier.cashPrize)) } as CSSProperties}>
+        {tiers.map((tier) => (
+          <li key={tier.position} style={{ '--share': tier.cashPrize } as CSSProperties}>
+            <strong>{rupees(tier.cashPrize)}</strong>
+            <span>{tier.position}</span>
+            {tier.award && <span>{tier.award}</span>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function EventDetailView({ event, allEvents, onNavigate }: EventDetailViewProps) {
-  const rootRef = useRef<HTMLElement>(null);
   const { rulesJson } = event;
   const [name, tagline] = splitTitle(event.title);
-  const hasIllustration = event.slug === GENBRIDGE_SLUG || event.slug === HERITAGEPULSE_SLUG;
+  const isHackathonTrack = hasRegistrationCapacityLimit(event.slug);
   const art = event.slug === GENBRIDGE_SLUG ? GENBRIDGE_PHOTO : HERITAGE_PHOTO;
   const free = isFreeRegistration(event);
   const canRegister = event.isOpen && !event.registrationFull;
   const registerText = event.registrationFull ? 'All slots full' : event.isOpen ? 'Register your team' : 'Registrations closed';
   const icons = REQUIREMENT_ICONS[event.slug] || [];
-  const others = allEvents.filter((e) => e.slug !== event.slug);
+  const criteria = rulesJson.evaluationCriteria.map(splitWeight);
+  const topWeight = Math.max(1, ...criteria.map(([, weight]) => weight ?? 0));
   const [active, setActive] = useState<string>('overview');
+  const subnav = useRef<HTMLElement>(null);
 
-  useRevealOnScroll(rootRef);
+  // On phones the section links scroll sideways: keep the current one in view.
+  useEffect(() => {
+    const nav = subnav.current;
+    const link = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (nav && link) nav.scrollTo({ left: link.offsetLeft - nav.offsetLeft - 16 });
+  }, [active]);
 
   // Highlight the section in view in the sticky sub-navigation.
   useEffect(() => {
@@ -111,295 +138,168 @@ export function EventDetailView({ event, allEvents, onNavigate }: EventDetailVie
     return () => observer.disconnect();
   }, [event.slug]);
 
-  const register = () => onNavigate({ page: 'register', slug: event.slug });
+  const registerButton = canRegister ? (
+    <a {...spaLinkProps({ page: 'register', slug: event.slug }, onNavigate)} className="ps-btn ps-btn--primary">{registerText}</a>
+  ) : (
+    <button type="button" className="ps-btn ps-btn--primary" disabled>{registerText}</button>
+  );
 
   return (
-    <main className="ps" data-track={event.slug} ref={rootRef}>
-      {/* ───────── Hero ───────── */}
-      <section className="ps-hero" aria-labelledby="ps-title">
-        <div className="ps-hero-inner">
-          <div className="ps-toolbar">
-            <a {...spaLinkProps({ page: 'home', hash: 'tracks' }, onNavigate)} className="ps-back">
-              <ArrowLeft size={16} aria-hidden="true" /> All tracks
-            </a>
-            {allEvents.length > 1 && (
-              <p className="ps-track-instruction" id="ps-track-instruction">Choose one of {allEvents.length} tracks per team</p>
-            )}
-          </div>
+    <main className="ps">
+      <div className="ps-top">
+        <div className="ps-toolbar">
+          <a {...spaLinkProps({ page: 'home', hash: 'tracks' }, onNavigate)} className="ps-back">
+            <ArrowLeft size={16} aria-hidden="true" /> Home
+          </a>
+          {allEvents.length > 1 && <p id="ps-choose">Your team picks one of these {allEvents.length} problem statements.</p>}
+        </div>
 
-          {allEvents.length > 1 && (
-            <div className="ps-switch" role="group" aria-labelledby="ps-track-instruction">
-              {allEvents.map((item, index) => {
-                const selected = item.slug === event.slug;
-                const option = TRACK_CHOICES[item.slug];
-                const Icon = option?.icon || Target;
-                const titleId = `ps-option-title-${index}`;
-                const summaryId = `ps-option-summary-${index}`;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="ps-option"
-                    data-track={item.slug}
-                    aria-labelledby={titleId}
-                    aria-describedby={summaryId}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      if (!selected) onNavigate({ page: 'event', slug: item.slug });
-                    }}
-                  >
-                    <span className="ps-option-icon"><Icon size={21} aria-hidden="true" /></span>
-                    <span className="ps-option-copy">
-                      <span className="ps-option-track">Track {index + 1}</span>
-                      <strong id={titleId}>{splitTitle(item.title)[0]}</strong>
-                      <span id={summaryId} className="ps-option-summary">{option?.summary || item.subtitle || item.rulesJson.challengeSummary}</span>
-                    </span>
-                    {selected ? <CheckCircle2 className="ps-option-state" size={17} aria-hidden="true" /> : <ArrowRight className="ps-option-state" size={17} aria-hidden="true" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+        {allEvents.length > 1 && (
+          <nav className="ps-tabs" aria-labelledby="ps-choose">
+            {allEvents.map((item) => (
+              <a
+                key={item.id}
+                {...spaLinkProps({ page: 'event', slug: item.slug }, onNavigate)}
+                className="ps-tab"
+                aria-current={item.slug === event.slug ? 'page' : undefined}
+              >
+                <span className="ps-tab-track">{item.trackTitle}</span>
+                <strong>{splitTitle(item.title)[0]}</strong>
+                <span className="ps-tab-summary">{TRACK_SUMMARIES[item.slug] || item.subtitle}</span>
+              </a>
+            ))}
+          </nav>
+        )}
 
+        <section className="ps-hero" aria-labelledby="ps-title">
           <div className="ps-hero-grid">
             <div className="ps-intro">
-              <p className="ps-kicker">Virasat Hack · {event.trackTitle}</p>
-              <h1 id="ps-title" className="event-page-heading ps-title">{name}</h1>
+              <h1 id="ps-title" className="ps-title">{name}</h1>
               {tagline && <p className="ps-tagline">{tagline}</p>}
-              <p className="ps-lede">{event.subtitle || rulesJson.challengeSummary}</p>
-
+              <p className="ps-lede">{rulesJson.challengeSummary}</p>
               <div className="ps-actions">
-                {canRegister ? (
-                  <a {...spaLinkProps({ page: 'register', slug: event.slug }, onNavigate)} className="ps-btn ps-btn--primary">
-                    {registerText} <ArrowRight size={17} aria-hidden="true" />
-                  </a>
-                ) : (
-                  <button type="button" className="ps-btn ps-btn--primary" disabled onClick={register}>
-                    {registerText} <ArrowRight size={17} aria-hidden="true" />
-                  </button>
-                )}
-                <a className="ps-btn ps-btn--ghost" href={PDF_URL} target="_blank" rel="noopener" download>
-                  <Download size={16} aria-hidden="true" /> Problem statement PDF
+                {registerButton}
+                <a className="ps-btn ps-btn--ghost" href={PDF_URL} target="_blank" rel="noopener noreferrer">
+                  <Download size={17} aria-hidden="true" /> Problem statements (PDF)
                 </a>
               </div>
             </div>
-
-            <figure className="ps-hero-photo">
-              <img
-                src={art.src}
-                alt={art.photo.alt}
-                width={art.width}
-                height={art.height}
-                fetchPriority="high"
-                decoding="async"
-              />
-              <figcaption>
-                <span>{art.caption}</span>
-                <span className="ps-photo-credit">
-                  <a href={commonsPage(art.photo)} target="_blank" rel="noopener noreferrer">{art.photo.author}</a>
-                  {' · '}
-                  <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">{art.photo.license}</a>
-                </span>
-              </figcaption>
+            <figure className="ps-photo">
+              <img src={art.src} alt={art.photo.alt} width={art.width} height={art.height} fetchPriority="high" decoding="async" />
+              <figcaption>{art.caption}</figcaption>
             </figure>
           </div>
-
           <dl className="ps-facts">
-            <div><dt>Team size</dt><dd>3–5 members</dd></div>
-            <div><dt>Registration</dt><dd>{free ? 'Free' : `₹${event.baseFee} / team`}</dd></div>
-            <div className="ps-prize-fact"><dt>Prize pool</dt><dd>₹{event.prizePoolTotal.toLocaleString('en-IN')}</dd></div>
-            <div><dt>Live demo</dt><dd>5–7 min</dd></div>
+            <div><dt>Team size</dt><dd>3–5 students</dd></div>
+            <div><dt>Entry fee</dt><dd>{free ? 'Free' : `${rupees(event.baseFee)} per team`}</dd></div>
+            <div><dt>Register by</dt><dd>{event.registrationDeadline}</dd></div>
+            <div><dt>Hackathon</dt><dd>{event.eventDateLabel}</dd></div>
           </dl>
-        </div>
-      </section>
+        </section>
+
+        <PrizePool event={event} shared={isHackathonTrack} />
+      </div>
 
       <div className="ps-layout">
-        <nav className="ps-subnav" aria-label="On this page">
-          <p>On this page</p>
-          <div className="ps-subnav-inner" data-lenis-prevent>
+        <aside className="ps-aside">
+          <nav ref={subnav} className="ps-subnav" aria-label="On this page" data-lenis-prevent>
             {SECTIONS.map((s) => (
-              <a
-                key={s.id}
-                href={`#${s.id}`}
-                aria-current={active === s.id ? 'location' : undefined}
-                onClick={() => setActive(s.id)}
-              >
+              <a key={s.id} href={`#${s.id}`} aria-current={active === s.id ? 'location' : undefined} onClick={() => setActive(s.id)}>
                 {s.label}
               </a>
             ))}
-          </div>
-        </nav>
+          </nav>
+        </aside>
 
         <div className="ps-body">
-          {/* 01 Overview */}
           <section id="overview" className="ps-section" aria-labelledby="ps-overview">
-            <header className="ps-head" data-reveal>
-              <h2 id="ps-overview">The problem</h2>
-            </header>
-            <div className="ps-overview" data-reveal>
-              <p className="ps-prose">{rulesJson.problemBackground}</p>
-              <aside className="ps-callout">
-                <Target aria-hidden="true" />
-                <p className="ps-callout-label">Success looks like</p>
-                <p>{rulesJson.successVision}</p>
-              </aside>
+            <h2 id="ps-overview">The problem</h2>
+            <p className="ps-prose">{rulesJson.problemBackground}</p>
+            <div className="ps-success">
+              <h3>What success looks like</h3>
+              <p>{rulesJson.successVision}</p>
             </div>
           </section>
 
-          {/* 02 Challenge */}
-          <section id="challenge" className="ps-section" aria-labelledby="ps-challenge">
-            <header className="ps-head" data-reveal>
-              <h2 id="ps-challenge">Your challenge</h2>
-            </header>
-            <blockquote className="ps-quote" data-reveal>
-              <p>{rulesJson.challengeSummary}</p>
-              <footer>
-                <Sparkles size={16} aria-hidden="true" /> <strong>Innovation focus:</strong> {rulesJson.innovationFocus}
-              </footer>
-            </blockquote>
-            {hasIllustration && (
-              <div className="ps-illustration" data-reveal key={event.slug}>
-                <ProblemIllustration slug={event.slug} />
-              </div>
-            )}
-          </section>
-
-          {/* 03 Requirements */}
           <section id="requirements" className="ps-section" aria-labelledby="ps-req">
-            <header className="ps-head" data-reveal>
-              <h2 id="ps-req">Functional requirements</h2>
-              <p>What your prototype should be able to do. Cover as many as you can — depth beats breadth.</p>
-            </header>
-            <ol className="ps-req-grid">
+            <h2 id="ps-req">What to build</h2>
+            <p className="ps-sub">{rulesJson.innovationFocus}</p>
+            {isHackathonTrack && <ProblemIllustration slug={event.slug} />}
+            <h3 className="ps-list-title">Your prototype should cover</h3>
+            <ul className="ps-specs">
               {rulesJson.functionalRequirements.map((req, i) => {
                 const [title, body] = splitRequirement(req);
-                const Icon = icons[i] || CheckCircle2;
+                const Icon = icons[i] || Check;
                 return (
-                  <li key={req} className="ps-req" data-reveal style={{ ['--d' as string]: `${(i % 2) * 80}ms` }}>
-                    <span className="ps-req-icon"><Icon aria-hidden="true" /></span>
-                    <div>
-                      {title && <h3>{title}</h3>}
-                      <p>{body}</p>
-                    </div>
+                  <li key={req}>
+                    <Icon aria-hidden="true" />
+                    {title && <h4>{title}</h4>}
+                    <p>{body}</p>
                   </li>
                 );
               })}
-            </ol>
+            </ul>
           </section>
 
-          {/* 04 Deliverables */}
           <section id="deliverables" className="ps-section" aria-labelledby="ps-del">
-            <header className="ps-head" data-reveal>
-              <h2 id="ps-del">What you hand in</h2>
-            </header>
-            <ol className="ps-del-grid">
-              {rulesJson.deliverables.map((d, i) => {
-                const Icon = DELIVERABLE_ICONS[i] || CheckCircle2;
-                return (
-                  <li key={d.title} className="ps-del" data-reveal style={{ ['--d' as string]: `${i * 70}ms` }}>
-                    <Icon aria-hidden="true" />
+            <h2 id="ps-del">What to submit</h2>
+            <ul className="ps-submit">
+              {rulesJson.deliverables.map((d) => (
+                <li key={d.title}>
+                  <Check aria-hidden="true" />
+                  <div>
                     <h3>{d.title}</h3>
                     <p>{d.detail}</p>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-
-          {/* 05 Judging & prizes */}
-          <section id="judging" className="ps-section" aria-labelledby="ps-judge">
-            <header className="ps-head" data-reveal>
-              <h2 id="ps-judge">Judging &amp; prizes</h2>
-            </header>
-            <div className="ps-judge" data-reveal>
-              <div className="ps-criteria">
-                <h3>The jury looks for</h3>
-                <ol>
-                  {rulesJson.evaluationCriteria.map((c, i) => (
-                    <li key={c}><span>{i + 1}</span>{c}</li>
-                  ))}
-                </ol>
-              </div>
-              <div className="ps-prizes">
-                <h3>Prizes for this track</h3>
-                <ul>
-                  {event.prizeBreakdown.map((tier, i) => (
-                    <li key={tier.position} data-rank={i + 1}>
-                      <Trophy aria-hidden="true" />
-                      <div>
-                        <strong>{tier.position}</strong>
-                        <span>{tier.award}</span>
-                      </div>
-                      <b>₹{tier.cashPrize.toLocaleString('en-IN')}</b>
-                    </li>
-                  ))}
-                </ul>
-                <p className="ps-prize-total">Total prize pool · ₹{event.prizePoolTotal.toLocaleString('en-IN')}</p>
-              </div>
-            </div>
-          </section>
-
-          {/* 06 Timeline */}
-          <section id="timeline" className="ps-section" aria-labelledby="ps-time">
-            <header className="ps-head" data-reveal>
-              <h2 id="ps-time">How the hackathon runs</h2>
-              <p><Clock3 size={15} aria-hidden="true" /> {event.eventDateLabel} · {event.venueLabel}</p>
-            </header>
-            <ol className="ps-timeline">
-              {rulesJson.stages.map((stage, i) => (
-                <li key={stage.stageNumber} data-reveal style={{ ['--d' as string]: `${i * 90}ms` }}>
-                  <span className="ps-dot">{stage.stageNumber}</span>
-                  <div>
-                    <h3>{stage.name}</h3>
-                    <p className="ps-time-meta">{stage.formatAndTeams.replace(/^up to \d+ (registered )?teams( for )?/i, '')}</p>
-                    <p>{stage.advancement}</p>
                   </div>
                 </li>
               ))}
+            </ul>
+          </section>
+
+          <section id="judging" className="ps-section" aria-labelledby="ps-judge">
+            <h2 id="ps-judge">How you are scored</h2>
+            {isHackathonTrack && <p className="ps-sub">Both problem statements use the same scoring.</p>}
+            <ul className="ps-scores">
+              {criteria.map(([label, weight]) => (
+                <li key={label}>
+                  <span>{label}</span>
+                  {weight !== null && (
+                    <>
+                      <span className="ps-score-bar" aria-hidden="true"><i style={{ width: `${(weight / topWeight) * 100}%` }} /></span>
+                      <b>{weight}%</b>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section id="timeline" className="ps-section" aria-labelledby="ps-time">
+            <h2 id="ps-time">Key dates</h2>
+            <p className="ps-sub">Venue: {event.venueLabel}</p>
+            <ol className="ps-dates">
+              {isHackathonTrack
+                ? KEY_DATES.map(({ iso, label, text }) => (
+                    <li key={iso}><time dateTime={iso}>{label}</time><p>{text}</p></li>
+                  ))
+                : rulesJson.stages.map((stage) => (
+                    <li key={stage.stageNumber}><strong>{stage.name}</strong><p>{stage.advancement}</p></li>
+                  ))}
             </ol>
           </section>
 
-          {/* 07 Rules */}
           <section id="rules" className="ps-section" aria-labelledby="ps-rules">
-            <header className="ps-head" data-reveal>
-              <h2 id="ps-rules">Rules &amp; data consent</h2>
-            </header>
-            <div className="ps-rules" data-reveal>
-              <ul>
-                {rulesJson.specialRules
-                  .filter((r) => r !== rulesJson.dataConsentNote)
-                  .map((rule) => (
-                    <li key={rule}><CheckCircle2 aria-hidden="true" />{rule}</li>
-                  ))}
-              </ul>
-              <aside className="ps-consent">
-                <ShieldCheck aria-hidden="true" />
-                <div>
-                  <strong>Data &amp; consent</strong>
-                  <p>{rulesJson.dataConsentNote}</p>
-                </div>
-              </aside>
-            </div>
+            <h2 id="ps-rules">Rules</h2>
+            <p className="ps-prose">{rulesJson.eligibilitySummary}</p>
+            <ul className="ps-rules">
+              {rulesJson.specialRules.map((rule) => <li key={rule}>{rule}</li>)}
+              {!rulesJson.specialRules.includes(rulesJson.dataConsentNote) && <li>{rulesJson.dataConsentNote}</li>}
+            </ul>
           </section>
 
-          {/* CTA */}
-          <section className="ps-final" data-reveal>
-            <div>
-              <p className="ps-final-k">Ready to build {name}?</p>
-              <p className="ps-final-s">
-                {free ? 'Registration is free.' : `₹${event.baseFee} per team.`} Teams of 3–5.
-              </p>
-            </div>
-            <div className="ps-final-actions">
-              <button type="button" className="ps-btn ps-btn--light" disabled={!canRegister} onClick={register}>
-                {registerText} <ArrowRight size={17} aria-hidden="true" />
-              </button>
-              {others.map((o) => (
-                <button key={o.id} type="button" className="ps-btn ps-btn--outline" onClick={() => onNavigate({ page: 'event', slug: o.slug })}>
-                  See {splitTitle(o.title)[0]}
-                </button>
-              ))}
-            </div>
+          <section className="ps-final" aria-label="Register">
+            <p>Ready to build {name}?</p>
+            {registerButton}
           </section>
         </div>
       </div>

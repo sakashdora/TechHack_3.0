@@ -89,6 +89,40 @@
 .idk-route { fill: none; stroke: var(--vermilion); stroke-width: 4; stroke-linecap: round; }
 .idk-pulse { fill: none; stroke: #f06a27; stroke-width: 2; transform-box: fill-box; transform-origin: center; opacity: 0; }
 
+/* Key dates */
+.idk-dates { grid-column: span 7; }
+.idk-dates ol { margin-top: 1rem; }
+.idk-dates li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; padding: .95rem 0; border-top: 1px solid rgb(23 19 77 / .1); line-height: 1.45; }
+.idk-dates li:first-child { border-top: 0; }
+.idk-dates time { font-weight: 700; color: var(--vermilion); }
+
+/* WhatsApp updates */
+.idk-updates { grid-column: span 5; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.idk-updates > p { margin-top: .5rem; }
+.idk-qr { margin-top: 1.1rem; overflow: hidden; border-radius: 14px; background: #fff; }
+.idk-qr svg { display: block; width: 11.5rem; height: 11.5rem; }
+
+/* Contacts */
+.idk-wide { grid-column: 1 / -1; }
+.idk-contact-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; }
+.idk-text-link { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; font-weight: 700; color: var(--vermilion); overflow-wrap: anywhere; }
+.idk-text-link svg { flex: none; }
+.idk-text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.idk-contacts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1rem; }
+.idk-contacts li { display: flex; flex-direction: column; align-items: flex-start; }
+.idk-students { display: grid; gap: .6rem; margin-top: 1rem; padding-top: 1.25rem; border-top: 1px solid rgb(23 19 77 / .1); }
+.idk-students div, .idk-facts div { display: grid; grid-template-columns: 9.5rem 1fr; gap: .25rem 1rem; font-size: .94rem; line-height: 1.5; }
+.idk-students dt, .idk-facts dt { font-weight: 700; }
+.idk-students dd, .idk-facts dd { color: #5a5263; }
+
+/* College and collaborator */
+.idk-about { grid-column: span 7; }
+.idk-partner { grid-column: span 5; }
+.idk-about > p, .idk-partner > p { margin-top: .8rem; }
+.idk-about h4 { margin-top: 1.4rem; font-weight: 700; color: var(--vermilion); }
+.idk-facts { display: grid; gap: .5rem; margin-top: 1rem; }
+.idk-about h4 + .idk-facts { margin-top: .6rem; }
+
 /* Entrance uses the page's [data-reveal]; hover lift uses `translate` so the two do not fight. */
 .home .idk-card[data-reveal] {
   transition:
@@ -117,9 +151,13 @@
 
 @media (max-width: 900px) {
   .idk-grid > .idk-card { grid-column: 1 / -1; }
+  .idk-contacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .idk-venue { grid-template-columns: 1fr; }
+  .idk-dates li { grid-template-columns: 6rem 1fr; }
+  .idk-contact-head .idk-text-link { gap: .35rem; font-size: .78rem; }
+  .idk-students div, .idk-facts div { grid-template-columns: 1fr; }
   .idk-trophy { top: 1.1rem; right: 1.1rem; width: 5rem; }
   .idk-amount { margin-top: 3.5rem; }
 }

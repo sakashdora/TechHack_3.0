@@ -5,7 +5,7 @@
 import crypto from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { CHECK_IN_PAGE_SIZE, confirmedSeat, type AttendanceEntry, type AttendanceMark, type CheckInTeam, type VolunteerAccount } from '../src/lib/checkIn.js';
-import { DEFAULT_EVENTS, hasRegistrationCapacityLimit, type CampusEvent } from '../src/lib/defaultEvents.js';
+import { DEFAULT_EVENTS, currentSchedule, hasRegistrationCapacityLimit, type CampusEvent } from '../src/lib/defaultEvents.js';
 import { formatTeamCode, type MemberInput, type RegistrationStatus } from '../src/lib/hackathonRules.js';
 import type { RegistrationDetails } from '../src/lib/registrationDetails.js';
 import { ClientInputError, RegistrationFullError } from './errors.js';
@@ -350,7 +350,7 @@ export async function statusLookup(code: string, phone: string) {
     where.push(`r.leader_phone = $${values.length}`);
   }
   const { rows } = await pool.query(
-    `select r.team_name, r.status, r.slot_number, r.group_name, e.title, e.venue_label, e.event_date_label
+    `select r.team_name, r.status, r.slot_number, r.group_name, e.slug, e.title, e.venue_label, e.event_date_label
        from registrations r join events e on e.id = r.event_id
       where ${where.join(' and ')} order by r.created_at desc`,
     values
@@ -361,8 +361,7 @@ export async function statusLookup(code: string, phone: string) {
     slotNumber: row.slot_number,
     groupName: row.group_name,
     eventTitle: row.title || '',
-    venueLabel: row.venue_label || '',
-    eventDateLabel: row.event_date_label || '',
+    ...currentSchedule(row.slug, row.venue_label || '', row.event_date_label || ''),
   }));
 }
 

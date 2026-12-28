@@ -23,10 +23,11 @@ const academySocials = [
 ];
 
 const sections = [
-  ['story', 'Story'],
   ['tracks', 'Problem statements'],
-  ['journey', 'How it works'],
   ['prizes', 'Prizes and judging'],
+  ['journey', 'How it works'],
+  ['story', 'Story'],
+  ['info-desk', 'Dates and contacts'],
   ['faq', 'FAQ'],
 ];
 

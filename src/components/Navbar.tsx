@@ -31,8 +31,8 @@ interface NavItem {
 /** One primary menu on every public page, so the site feels like a single hackathon portal. */
 const primaryItems: NavItem[] = [
   { label: 'Problem statements', hash: 'tracks', href: '/#tracks' },
-  { label: 'How it works', hash: 'journey', href: '/#journey' },
   { label: 'Prizes', hash: 'prizes', href: '/#prizes' },
+  { label: 'How it works', hash: 'journey', href: '/#journey' },
   { label: 'FAQ', hash: 'faq', href: '/#faq' },
   { label: 'Track status', route: { page: 'track' }, href: '/track' },
 ];

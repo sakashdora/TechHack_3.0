@@ -1,6 +1,16 @@
-import { ArrowUpRight, CalendarPlus } from 'lucide-react';
+import { ArrowUpRight, CalendarPlus, Mail, Phone } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react';
-import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, DEFAULT_VENUE, EVENT_BRAND, HACKATHON_START } from '../../lib/academy';
+import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, DEFAULT_VENUE, EVENT_BRAND, HACKATHON_DATE_LABEL, HACKATHON_START } from '../../lib/academy';
+import {
+  ACADEMY_FACTS,
+  ACADEMY_PROGRAMMES,
+  CONTACT_EMAIL,
+  KEY_DATES,
+  ORGANIZERS,
+  STUDENT_ORGANIZERS,
+  WHATSAPP_GROUP_URL,
+} from '../../lib/eventInfo';
 import { useCountUp, useInView } from '../../lib/motion';
 import { SplitText } from '../ui/SplitText';
 import '../../styles/info-desk.css';
@@ -71,18 +81,20 @@ function PrizeAmount({ value }: { value: number }) {
 }
 
 function downloadInvite(venue: string) {
-  const stamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
   const escape = (text: string) => text.replace(/[\\;,]/g, '\\$&');
-  const checkIn = new Date(START.getTime() - 30 * 60 * 1000);
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Srusti TechHack//EN',
     'BEGIN:VEVENT',
     'UID:srusti-techhack-3-0',
-    `DTSTAMP:${stamp(new Date())}`,
-    `DTSTART:${stamp(checkIn)}`,
-    `SUMMARY:${escape(`${EVENT_BRAND} check-in`)}`,
+    `DTSTAMP:${stamp}`,
+    // All-day event over both days; DTEND is exclusive.
+    'DTSTART;VALUE=DATE:20270204',
+    'DTEND;VALUE=DATE:20270206',
+    `SUMMARY:${escape(EVENT_BRAND)}`,
+    `DESCRIPTION:${escape('Reporting time: 8:00 AM IST on 4 February 2027.')}`,
     `LOCATION:${escape(venue)}`,
     'END:VEVENT',
     'END:VCALENDAR',
@@ -110,9 +122,9 @@ export function InfoDesk({ venueLabel, totalPrize, trackCount, free, teamFee, lu
 
         <div className="idk-grid">
           <article className="idk-card idk-card--dark idk-date" data-reveal onPointerMove={glow}>
-            <h3>Thursday, 4 February 2027</h3>
+            <h3>{HACKATHON_DATE_LABEL}</h3>
             <Countdown />
-            <p>Check-in 8:30 AM. Report by 9:00 AM IST.</p>
+            <p>Reporting time: 8:00 AM IST, Thursday 4 February.</p>
             <button type="button" className="idk-btn" onClick={() => downloadInvite(venue)}>
               <CalendarPlus size={16} aria-hidden="true" /> Add to calendar
             </button>
@@ -128,7 +140,7 @@ export function InfoDesk({ venueLabel, totalPrize, trackCount, free, teamFee, lu
               <path className="idk-spark idk-spark--late" d="M87 56l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
             </svg>
             <PrizeAmount value={totalPrize} />
-            <p className="idk-muted">Cash prizes, plus trophies and certificates</p>
+            <p className="idk-muted">1st ₹15,000 with internship · 2nd&nbsp;₹13,000 · 3rd&nbsp;₹7,000</p>
             <ul className="idk-chips">
               <li>{free ? 'Free registration' : `₹${teamFee} per team`}</li>
               {trackCount > 0 && <li>{trackCount} {trackCount === 1 ? 'track' : 'tracks'}</li>}
@@ -153,7 +165,7 @@ export function InfoDesk({ venueLabel, totalPrize, trackCount, free, teamFee, lu
                 </svg>
               ))}
             </div>
-            <p className="idk-muted" aria-live="polite">1 leader and {teamSize - 1} teammates, all with a valid college ID</p>
+            <p className="idk-muted" aria-live="polite">1 leader and {teamSize - 1} teammates, all with a valid college ID. Open to all college students; individual entries are not allowed.</p>
           </article>
 
           <article className="idk-card idk-venue" data-reveal style={delay(110)} onPointerMove={glow}>
@@ -173,6 +185,85 @@ export function InfoDesk({ venueLabel, totalPrize, trackCount, free, teamFee, lu
               <circle cx="210" cy="108" r="4" fill="#f06a27" />
               <text x="222" y="130">SAMT</text>
             </svg>
+          </article>
+
+          <article className="idk-card idk-dates" data-reveal onPointerMove={glow}>
+            <h3>Key dates, 2027</h3>
+            <ol>
+              {KEY_DATES.map(({ iso, label, text }) => (
+                <li key={iso}>
+                  <time dateTime={iso}>{label}</time>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ol>
+          </article>
+
+          <article className="idk-card idk-card--dark idk-updates" data-reveal style={delay(110)} onPointerMove={glow}>
+            <h3>Get official updates</h3>
+            <p>Scan to join the TechHack 3.0 WhatsApp group.</p>
+            <div className="idk-qr">
+              <QRCodeSVG value={WHATSAPP_GROUP_URL} size={184} level="M" marginSize={4} title="QR code: join the Srusti TechHack 3.0 WhatsApp group" />
+            </div>
+            <a className="idk-btn" href={WHATSAPP_GROUP_URL} target="_blank" rel="noopener noreferrer">
+              Join on WhatsApp <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          </article>
+
+          <article className="idk-card idk-wide" data-reveal onPointerMove={glow}>
+            <div className="idk-contact-head">
+              <h3>Contact the organisers</h3>
+              <a className="idk-text-link" href={`mailto:${CONTACT_EMAIL}`}>
+                <Mail size={16} aria-hidden="true" /> {CONTACT_EMAIL}
+              </a>
+            </div>
+            <ul className="idk-contacts">
+              {ORGANIZERS.map(({ name, role, phone }) => (
+                <li key={phone}>
+                  <strong>{name}</strong>
+                  <span className="idk-muted">{role}</span>
+                  <a className="idk-text-link" href={`tel:+91${phone}`} aria-label={`Call ${name}, ${phone}`}>
+                    <Phone size={15} aria-hidden="true" /> {phone}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <dl className="idk-students">
+              {STUDENT_ORGANIZERS.map(({ role, names }) => (
+                <div key={role}>
+                  <dt>{role}</dt>
+                  <dd>{names.join(', ')}</dd>
+                </div>
+              ))}
+            </dl>
+          </article>
+
+          <article className="idk-card idk-about" data-reveal onPointerMove={glow}>
+            <h3>About Srusti</h3>
+            <p className="idk-muted">
+              Srusti Academy of Management and Technology (Autonomous), Bhubaneswar, has offered management and technology education for over two decades.
+            </p>
+            <dl className="idk-facts">
+              {ACADEMY_FACTS.map(({ term, detail }) => (
+                <div key={term}><dt>{term}</dt><dd>{detail}</dd></div>
+              ))}
+            </dl>
+            <h4>Programmes</h4>
+            <dl className="idk-facts">
+              {ACADEMY_PROGRAMMES.map(({ level, courses }) => (
+                <div key={level}><dt>{level}</dt><dd>{courses}</dd></div>
+              ))}
+            </dl>
+          </article>
+
+          <article className="idk-card idk-partner" data-reveal style={delay(110)} onPointerMove={glow}>
+            <h3>About ESSPL</h3>
+            <p className="idk-muted">
+              Enterprise System Solutions Pvt. Ltd. (ESSPL), our collaborator, was founded in 1998 and is headquartered in Bhubaneswar. It specialises in supply chain management, logistics and enterprise technology.
+            </p>
+            <p className="idk-muted">
+              Its work spans artificial intelligence, intelligent automation, business analytics, enterprise integration and software engineering, with solutions for global organisations such as Maersk.
+            </p>
           </article>
         </div>
       </div>
