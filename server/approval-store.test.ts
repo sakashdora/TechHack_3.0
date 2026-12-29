@@ -75,7 +75,7 @@ test('Supabase approval keeps the roster and free-event amounts for its QR email
   const result = await decideRegistrationPayment({ registrationId: registration.id, decision: 'approve', actorEmail: 'admin@example.test' });
   assert.equal(result.registration.status, 'verified');
   assert.equal(result.registration.slotNumber, 'A1');
-  assert.equal(result.registration.lastEmailStatus, 'pending_send');
+  assert.equal(result.registration.lastEmailStatus, 'none');
   assert.equal(result.registration.totalFee, 0);
   assert.equal(result.event.baseFee, 0);
   assert.equal(result.event.lunchFee, 0);

@@ -7,6 +7,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ClientInputError, RegistrationFullError } from './errors.js';
 import { isPostgresConfigured } from './pg.js';
 import * as pgStore from './pgStore.js';
+import type { StoredAnnouncement, StoredDelivery } from './operations.js';
 import { DEFAULT_VENUE } from '../src/lib/academy.js';
 import {
   CHECK_IN_PAGE_SIZE,
@@ -22,6 +23,7 @@ import {
   EVENT_DATE_LABEL,
   currentSchedule,
   hasRegistrationCapacityLimit,
+  registrationDeadlinePassed,
   withCurrentDetails,
   type CampusEvent,
 } from '../src/lib/defaultEvents.js';
@@ -135,6 +137,9 @@ interface LocalStoreData {
   eventSequences: Record<string, number>;
   volunteers?: VolunteerCredentials[];
   attendance?: AttendanceMark[];
+  settings?: Record<string, unknown>;
+  announcements?: StoredAnnouncement[];
+  deliveries?: StoredDelivery[];
 }
 
 const DATA_DIR =
@@ -207,7 +212,7 @@ function ensureLocalDirs() {
   if (!fs.existsSync(QR_DIR)) fs.mkdirSync(QR_DIR, { recursive: true });
 }
 
-function readLocalStore(): LocalStoreData {
+export function readLocalStore(): LocalStoreData {
   ensureLocalDirs();
   if (!fs.existsSync(STORE_FILE)) {
     const initial: LocalStoreData = {
@@ -247,7 +252,7 @@ function readLocalStore(): LocalStoreData {
   return parsed;
 }
 
-function writeLocalStore(data: LocalStoreData) {
+export function writeLocalStore(data: LocalStoreData) {
   ensureLocalDirs();
   fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2));
 }
@@ -536,6 +541,10 @@ export async function createRegistrationWithProof(input: {
   const event = await getEventForRegistration(input.eventSlug);
   if (!event) throw new ClientInputError('Selected track or event was not found.');
   if (!event.isOpen) throw new ClientInputError('Registrations for this track are currently closed.');
+
+  if (registrationDeadlinePassed(event)) {
+    throw new ClientInputError(`Registration closed on ${event.registrationDeadline}.`);
+  }
 
   let details: RegistrationDetails | undefined;
   if (input.details !== undefined) {
@@ -1066,6 +1075,38 @@ export async function trackRegistration(teamCodeRaw: string, leaderPhoneRaw: str
   return loadSupabaseBundle(sb, regRow as Record<string, unknown>);
 }
 
+/** Records (or clears) the team's WhatsApp group confirmation inside the registration details, so no migration is needed. */
+export async function setWhatsappJoined(registrationId: string, joined: boolean): Promise<StoredRegistration | null> {
+  if (isPostgresConfigured()) return pgStore.setWhatsappJoined(registrationId, joined);
+  const now = new Date().toISOString();
+  const apply = (details: RegistrationDetails | undefined) => {
+    const next = { ...details } as RegistrationDetails;
+    if (joined) next.whatsappJoinedAt ||= now;
+    else delete next.whatsappJoinedAt;
+    return next;
+  };
+  const sb = getSupabaseServiceClient();
+  if (!sb) {
+    const store = readLocalStore();
+    const reg = store.registrations.find((r) => r.id === registrationId);
+    if (!reg) return null;
+    reg.details = apply(reg.details);
+    reg.updatedAt = now;
+    writeLocalStore(store);
+    return reg;
+  }
+  const current = await getRegistrationBundleById(registrationId);
+  if (!current) return null;
+  const { data, error } = await sb
+    .from('registrations')
+    .update({ registration_details: apply(current.registration.details), updated_at: now })
+    .eq('id', registrationId)
+    .select()
+    .single();
+  if (error || !data) throw new Error('WhatsApp confirmation update failed.');
+  return mapSupabaseRegistration(data as Record<string, unknown>);
+}
+
 function loadLocalBundle(store: LocalStoreData, registration: StoredRegistration): RegistrationBundle {
   const event = store.events.find((e) => e.id === registration.eventId) || DEFAULT_EVENTS[0];
   const members = sortByRole(store.members.filter((m) => m.registrationId === registration.id));
@@ -1512,8 +1553,9 @@ export async function getLocalProofFile(proofId: string): Promise<{ buffer: Buff
 }
 
 export async function getLocalQrFile(fileName: string): Promise<{ buffer: Buffer; mime: string } | null> {
-  if (isPostgresConfigured()) return pgStore.getQrFile(path.basename(fileName));
-  const fullPath = path.join(QR_DIR, path.basename(fileName));
+  if (!/^qr-[a-z0-9-]{1,80}-\d{1,16}\.(?:jpg|png|webp)$/i.test(fileName)) return null;
+  if (isPostgresConfigured()) return pgStore.getQrFile(fileName);
+  const fullPath = path.join(QR_DIR, fileName);
   if (!fs.existsSync(fullPath)) return null;
   const buffer = fs.readFileSync(fullPath);
   const mime = detectImageMimeFromMagicBytes(buffer) || 'image/png';
@@ -1596,7 +1638,7 @@ export async function decideRegistrationPayment(input: {
     });
   }
 
-  reg.lastEmailStatus = 'pending_send';
+  reg.lastEmailStatus = 'none';
   reg.lastEmailAt = null;
   writeLocalStore(store);
   return loadLocalBundle(store, reg);
@@ -1670,7 +1712,7 @@ async function decideInSupabase(
   const statusPatch = approve
     ? { status: 'verified', slot_number: slot!.slotNumber, group_name: slot!.groupName, rejection_reason: null, updated_at: now }
     : { status: nextStatus, rejection_reason: reasonText, slot_number: null, group_name: null, updated_at: now };
-  const regPatch = { ...statusPatch, last_email_status: 'pending_send', last_email_at: null };
+  const regPatch = { ...statusPatch, last_email_status: 'none', last_email_at: null };
   const proofPatch = {
     review_status: approve ? 'approved' : nextStatus,
     rejection_reason: approve ? null : reasonText,

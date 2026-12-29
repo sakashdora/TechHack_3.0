@@ -1,4 +1,5 @@
 import { INDIA_LOCATIONS } from '../data/indiaLocations.js';
+import { isValidEmail } from './hackathonRules.js';
 
 export const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'] as const;
 export const TSHIRT_SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as const;
@@ -30,7 +31,7 @@ export function validateParticipantProfile(value: unknown): Record<string, strin
     if (typeof p[key] === 'string' && !/^[6-9]\d{9}$/.test(p[key] as string)) errors[key] = 'Enter a valid 10-digit Indian mobile number.';
   }
   if (p.whatsappSame === true && p.whatsappPhone !== p.contactPhone) errors.whatsappPhone = 'WhatsApp must match the contact number when “Same number” is checked.';
-  if (typeof p.email === 'string' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) errors.email = 'Enter a valid email address.';
+  if (typeof p.email === 'string' && !isValidEmail(p.email)) errors.email = 'Enter a valid email address.';
   if (!(GENDERS as readonly unknown[]).includes(p.gender)) errors.gender = 'Select a gender option.';
   if (!(TSHIRT_SIZES as readonly unknown[]).includes(p.tshirtSize)) errors.tshirtSize = 'Select a T-shirt size.';
   const state = INDIA_LOCATIONS.find(s => s.name === p.state);

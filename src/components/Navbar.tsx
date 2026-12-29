@@ -12,6 +12,7 @@ export type AppRoute =
   | { page: 'event'; slug: string }
   | { page: 'register'; slug: string }
   | { page: 'track'; prefillCode?: string }
+  | { page: 'team' }
   | { page: 'admin' }
   | { page: 'volunteer' };
 
@@ -32,8 +33,7 @@ interface NavItem {
 const primaryItems: NavItem[] = [
   { label: 'Problem statements', hash: 'tracks', href: '/#tracks' },
   { label: 'Prizes', hash: 'prizes', href: '/#prizes' },
-  { label: 'How it works', hash: 'journey', href: '/#journey' },
-  { label: 'FAQ', hash: 'faq', href: '/#faq' },
+  { label: 'Coordinators', route: { page: 'team' }, href: '/team' },
   { label: 'Track status', route: { page: 'track' }, href: '/track' },
 ];
 
@@ -49,6 +49,8 @@ export function routeToPath(route: AppRoute): string {
       return `/register/${route.slug}`;
     case 'track':
       return route.prefillCode ? `/track?code=${encodeURIComponent(route.prefillCode)}` : '/track';
+    case 'team':
+      return '/team';
     case 'admin':
       return '/admin';
     case 'volunteer':
@@ -341,24 +343,6 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
                     );
                   })}
                 </nav>
-
-                <div className="nav-sheet-secondary">
-                  <p className="nav-sheet-kicker">Event portals</p>
-                  <a
-                    href="/volunteer"
-                    aria-current={route.page === 'volunteer' ? 'page' : undefined}
-                    onClick={(e) => handleRouteNavigation(e, { page: 'volunteer' }, true)}
-                  >
-                    Volunteer check-in
-                  </a>
-                  <a
-                    href="/admin"
-                    aria-current={route.page === 'admin' ? 'page' : undefined}
-                    onClick={(e) => handleRouteNavigation(e, { page: 'admin' }, true)}
-                  >
-                    Organiser desk
-                  </a>
-                </div>
               </div>
 
               <div className="nav-sheet-foot">

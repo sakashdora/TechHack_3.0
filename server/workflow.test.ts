@@ -8,10 +8,12 @@ import { pathToFileURL } from 'node:url';
 test('local hackathon registration, review, reupload, privacy, check-in, and admin authorization', async () => {
   const { spawnSync } = await import('node:child_process');
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'techhack-workflow-'));
+  fs.cpSync(path.resolve('public/email'), path.join(fixture, 'public/email'), { recursive: true });
   const script = `
     import assert from 'node:assert/strict';
     const { createRegistrationWithProof, trackRegistration, decideRegistrationPayment, resubmitPaymentProof, updateEventConfig, listPublicEvents, issueLocalAdminToken, verifyAdminToken } = await import(${JSON.stringify(new URL('./store.ts', import.meta.url).href)});
     const { createApiApp } = await import(${JSON.stringify(new URL('./app.ts', import.meta.url).href)});
+    const { notifyStatementRelease, setStatementMode } = await import(${JSON.stringify(new URL('./operations.ts', import.meta.url).href)});
     const { readCheckInCode } = await import(${JSON.stringify(new URL('./checkIn.ts', import.meta.url).href)});
     const { OTHER_ACADEMIC_LEVEL } = await import(${JSON.stringify(new URL('../src/lib/hackathonRules.ts', import.meta.url).href)});
     const { default: jsQR } = await import(${JSON.stringify(pathToFileURL(path.resolve('node_modules/jsqr/dist/jsQR.js')).href)});
@@ -51,6 +53,9 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
     await assert.rejects(createRegistrationWithProof(input), /Payment details/);
     await assert.rejects(updateEventConfig(genbridge.id, { upiVpa: 'not a vpa' }), /valid UPI ID/);
     await updateEventConfig(genbridge.id, { upiVpa: 'college@sbi' });
+    await updateEventConfig(genbridge.id, { registrationDeadline: '15 January 2020' });
+    await assert.rejects(createRegistrationWithProof(input), /Registration closed on 15 January 2020/);
+    await updateEventConfig(genbridge.id, { registrationDeadline: '15 January 2099' });
 
     const bundle = await createRegistrationWithProof(input);
     assert.equal(bundle.members[1].academicLevel, 'Integrated MCA');
@@ -71,6 +76,7 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
     assert.equal((await verifyAdminToken('Bearer invalid')).ok, false);
     assert.throws(() => issueLocalAdminToken('admin@example.test'));
     process.env.ADMIN_DEMO_PASSCODE = 'isolated-test-password';
+    process.env.ADMIN_LOGIN_ID = 'admin@example.test';
     const token = issueLocalAdminToken('admin@example.test');
     assert.equal((await verifyAdminToken('Bearer ' + token)).ok, true);
     assert.equal((await verifyAdminToken('Bearer ' + token + 'x')).ok, false);
@@ -94,6 +100,8 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
 
       const badLogin = await fetch(base + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@example.test', password: 'wrong-password' }) });
       assert.equal(badLogin.status, 401);
+      const wrongId = await fetch(base + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'other@example.test', password: 'isolated-test-password' }) });
+      assert.equal(wrongId.status, 401);
       const login = await fetch(base + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@example.test', password: 'isolated-test-password' }) });
       assert.equal(login.status, 200);
       const loginData = await login.json();
@@ -126,6 +134,21 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
       const passRequest = (phone) => post('/api/registrations/check-in-pass', { teamCode: bundle.registration.teamCode, leaderPhone: phone });
       assert.equal((await passRequest(undefined)).status, 404);
       assert.equal((await passRequest('9876543211')).status, 404);
+      assert.equal((await passRequest(input.leaderPhone)).status, 403);
+      const joinRequest = (phone) => post('/api/registrations/whatsapp-joined', { teamCode: bundle.registration.teamCode, leaderPhone: phone });
+      assert.equal((await joinRequest(undefined)).status, 404);
+      assert.equal((await joinRequest('9876543211')).status, 404);
+      const joined = await (await joinRequest(input.leaderPhone)).json();
+      assert.ok(joined.whatsappJoinedAt);
+      assert.equal((await (await joinRequest(input.leaderPhone)).json()).whatsappJoinedAt, joined.whatsappJoinedAt);
+      const whatsappUrl = '/api/admin/registrations/' + bundle.registration.id + '/whatsapp';
+      assert.equal((await post(whatsappUrl, { joined: false })).status, 401);
+      assert.equal((await post(whatsappUrl, { joined: 'no' }, adminHeaders)).status, 400);
+      const reset = await (await post(whatsappUrl, { joined: false }, adminHeaders)).json();
+      assert.equal(reset.registration.details.whatsappJoinedAt, undefined);
+      assert.equal(reset.registration.details.techStack, 'React');
+      assert.equal((await passRequest(input.leaderPhone)).status, 403);
+      assert.equal((await post(whatsappUrl, { joined: true }, adminHeaders)).status, 200);
       const pass = await passRequest(input.leaderPhone);
       assert.equal(pass.status, 200);
       const passPng = PNG.sync.read(Buffer.from(await pass.arrayBuffer()));
@@ -225,7 +248,45 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
 
       const net = await import('node:net');
       const sockets = new Set();
-      const smtp = net.createServer(socket => { sockets.add(socket); socket.on('error', () => {}); socket.on('close', () => sockets.delete(socket)); });
+      const recipients = [];
+      const messages = [];
+      let receiveMail;
+      const canReceive = new Promise(resolve => { receiveMail = resolve; });
+      const smtp = net.createServer(socket => {
+        sockets.add(socket);
+        socket.on('error', () => {});
+        socket.on('close', () => sockets.delete(socket));
+        void canReceive.then(() => socket.write('220 localhost SMTP fixture\\r\\n'));
+        let remaining = '';
+        let readingMessage = false;
+        let message = '';
+        socket.setEncoding('utf8');
+        socket.on('data', chunk => {
+          remaining += chunk;
+          const lines = remaining.split('\\r\\n');
+          remaining = lines.pop();
+          for (const line of lines) {
+            if (readingMessage && line !== '.') {
+              message += line + '\\r\\n';
+            } else if (readingMessage) {
+              readingMessage = false;
+              messages.push(message);
+              message = '';
+              socket.write('250 Message accepted\\r\\n');
+            } else if (line.startsWith('EHLO ')) {
+              socket.write('250-localhost\\r\\n250 AUTH PLAIN\\r\\n');
+            } else if (line.startsWith('AUTH PLAIN ')) {
+              socket.write('235 Authenticated\\r\\n');
+            } else if (line === 'DATA') {
+              readingMessage = true;
+              socket.write('354 Send message\\r\\n');
+            } else {
+              if (line.startsWith('RCPT TO:')) recipients.push(line.slice(8));
+              socket.write('250 OK\\r\\n');
+            }
+          }
+        });
+      });
       smtp.listen(0, '127.0.0.1');
       await new Promise(resolve => smtp.once('listening', resolve));
       process.env.SMTP_HOST = '127.0.0.1';
@@ -236,12 +297,20 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
       globalThis[Symbol.for('@vercel/request-context')] = { get: () => ({ waitUntil: (promise) => tasks.push(promise) }) };
       try {
         const form = new FormData();
-        form.set('payload', JSON.stringify({ ...input, teamName: 'HTTP Team', members: teamSet('60000'), utrNumber: '623456789012' }));
+        const receiptEmails = [input.leaderEmail, 'member1@example.test', 'member2@example.test', 'MEMBER2@example.test'];
+        const roster = teamSet('60000').map((member, index) => ({
+          ...member, profile: { ...member.profile, email: receiptEmails[index] },
+        }));
+        form.set('payload', JSON.stringify({ ...input, teamName: 'HTTP Team', members: roster, utrNumber: '623456789012' }));
         form.set('screenshot', new Blob([png('07')], { type: 'image/png' }), 'proof.png');
+        process.env.PROBLEM_STATEMENTS_RELEASE_AT = '2020-01-01T00:00:00Z';
+        await setStatementMode('locked');
         const submitStarted = performance.now();
         const submitted = await fetch(base + '/api/registrations', { method: 'POST', body: form });
         assert.equal(submitted.status, 201);
         const saved = await submitted.json();
+        assert.equal(saved.event.statementLocked, true);
+        assert.deepEqual(saved.event.rulesJson.functionalRequirements, []);
         assert.equal(saved.registration.details.description, input.details.description);
         assert.equal(saved.registration.details.rulesVersion, 'techhack-3.0-v1');
         assert.ok(saved.registration.details.acceptedAt);
@@ -253,6 +322,68 @@ test('local hackathon registration, review, reupload, privacy, check-in, and adm
         assert.equal(invalid.status, 400);
         assert.ok(performance.now() - submitStarted < 3000, 'registration waited for SMTP');
         assert.equal(tasks.length, 1);
+        receiveMail();
+        await Promise.all(tasks);
+        assert.deepEqual(recipients, ['<' + input.leaderEmail + '>', '<member1@example.test>', '<member2@example.test>']);
+        const [message] = messages;
+        assert.match(message, /Registration Received/);
+        assert.match(message, /Content-Type: image\\/gif/i);
+        assert.match(message, /Content-ID: <techhack-email-wheel>/i);
+        assert.match(message, /Content-ID: <techhack-whatsapp>/i);
+        assert.doesNotMatch(message, /(?:member1|member2)@example\\.test/i);
+
+        const scanEmailPass = mail => {
+          const part = mail.split('\\r\\n--').find(item => item.includes('Content-ID: <techhack-team-check-in>'));
+          assert.ok(part, 'email includes its arrival pass');
+          const image = PNG.sync.read(Buffer.from(part.split('\\r\\n\\r\\n')[1], 'base64'));
+          const scan = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
+          assert.ok(scan);
+          return scan.data;
+        };
+        const arrivalCode = scanEmailPass(message);
+        assert.equal(arrivalCode, saved.registration.teamCode);
+        const lookup = headers => post('/api/check-in/lookup', { code: arrivalCode }, headers);
+        assert.equal((await lookup()).status, 401);
+        assert.equal((await lookup(adminHeaders)).status, 404);
+        const decisionUrl = '/api/admin/registrations/' + saved.registration.id + '/decision';
+        assert.equal((await post(decisionUrl, { decision: 'approve' }, adminHeaders)).status, 200);
+        assert.equal((await lookup(adminHeaders)).status, 200);
+        assert.equal((await post('/api/admin/volunteers', volunteerBody, adminHeaders)).status, 201);
+        const arrivalVolunteer = await (await volunteerSignIn(volunteerPassword)).json();
+        const arrivalHeaders = { ...jsonHeaders, Authorization: 'Bearer ' + arrivalVolunteer.token };
+        const arrivalTeam = await (await lookup(arrivalHeaders)).json();
+        assert.equal(arrivalTeam.team.teamCode, arrivalCode);
+        assert.equal((await post('/api/check-in/' + arrivalCode + '/present', {
+          memberId: arrivalTeam.team.members[0].id,
+        }, arrivalHeaders)).status, 200);
+
+        await setStatementMode('locked');
+        assert.equal(await notifyStatementRelease(), undefined);
+        process.env.CRON_SECRET = 'isolated-cron-secret';
+        const cronUrl = base + '/api/cron/statement-release';
+        const cronHeaders = { Authorization: 'Bearer ' + process.env.CRON_SECRET };
+        assert.equal((await fetch(cronUrl)).status, 401);
+        assert.equal((await fetch(cronUrl, { headers: cronHeaders })).status, 200);
+        assert.equal(messages.length, 1);
+        await setStatementMode('released');
+        const released = await notifyStatementRelease();
+        assert.ok(released.sent > 0);
+        assert.equal(released.pending, 0);
+        const releaseMessages = messages.slice(1);
+        assert.ok(releaseMessages.length > 0);
+        assert.equal(recipients.length, 3 + released.sent);
+        for (const notice of releaseMessages) {
+          assert.match(notice, /The problem statements are live/);
+          assert.match(notice, /Join WhatsApp group/);
+          assert.match(notice, /Content-ID: <techhack-whatsapp>/i);
+          assert.match(notice, /Content-Type: image\\/gif/i);
+        }
+        assert.ok(releaseMessages.map(scanEmailPass).includes(arrivalCode));
+        const repeated = await fetch(cronUrl, { headers: cronHeaders });
+        assert.equal(repeated.status, 200);
+        assert.equal((await repeated.json()).deliveries.sent, released.sent);
+        assert.equal(messages.length, 1 + releaseMessages.length);
+        await setStatementMode('auto');
       } finally {
         smtp.close();
         for (const socket of sockets) socket.destroy();

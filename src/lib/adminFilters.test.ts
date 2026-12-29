@@ -53,3 +53,11 @@ test('admin filters combine event, status, lunch, search and inclusive IST dates
   assert.equal(filterAdminRegistrations(rows, { from: '2026-12-20' }).length, 0);
   assert.equal(filterAdminRegistrations(rows, { sort: 'oldest' })[0], rows[1]);
 });
+
+test('admin filters split teams by WhatsApp confirmation', () => {
+  const joined = { ...rows[0], registration: { ...rows[0].registration, details: { whatsappJoinedAt: '2026-12-19T00:00:00Z' } } };
+  const codes = (whatsapp: string) => filterAdminRegistrations([joined, rows[1]], { whatsapp }).map((b) => b.registration.teamCode);
+  assert.deepEqual(codes('joined'), ['THGB-001']);
+  assert.deepEqual(codes('missing'), ['THHP-001']);
+  assert.equal(codes('all').length, 2);
+});

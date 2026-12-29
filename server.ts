@@ -3,6 +3,8 @@ import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import { createApiApp } from './server/app.js';
+import { notifyStatementRelease } from './server/operations.js';
+import { removeExpiredRateLimits } from './server/rateLimit.js';
 
 async function startServer() {
   const app = createApiApp();
@@ -32,6 +34,20 @@ async function startServer() {
   const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1';
   server.listen(PORT, host, () => {
     console.log(`Srusti TechHack 3.0 listening on http://${host}:${PORT}`);
+    if (process.env.NODE_ENV === 'production') {
+      const checkRelease = () => void notifyStatementRelease().catch(() => console.error('[statement-release] Scheduled delivery failed.'));
+      checkRelease();
+      const timer = setInterval(checkRelease, 60_000);
+      const cleanup = setInterval(() => {
+        void removeExpiredRateLimits().catch(() => console.error('[rate-limit] Cleanup failed.'));
+      }, 60 * 60_000);
+      timer.unref();
+      cleanup.unref();
+      server.once('close', () => {
+        clearInterval(timer);
+        clearInterval(cleanup);
+      });
+    }
   });
 }
 

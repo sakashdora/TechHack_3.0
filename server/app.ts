@@ -1,17 +1,35 @@
 import { validateParticipantProfiles } from '../src/lib/participantProfile.js';
 import { validateRegistrationDetails } from '../src/lib/registrationDetails.js';
 import 'dotenv/config';
+import { timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
+import { waitUntil } from '@vercel/functions';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { filterAdminRegistrations, type AdminFilters } from '../src/lib/adminFilters.js';
-import type { MemberInput } from '../src/lib/hackathonRules.js';
+import { registrationDeadlinePassed, type CampusEvent } from '../src/lib/defaultEvents.js';
+import { isValidEmail, type MemberInput } from '../src/lib/hackathonRules.js';
 import { exportAdminPdf, exportAdminWorkbook } from './adminExports.js';
 import { isCheckInSetupError, mountCheckInRoutes, signInVolunteer } from './checkIn.js';
-import { createCheckInQr, isSmtpConfigured, resolveAppUrl, sendTeamConfirmationEmail } from './email.js';
+import { createCheckInQr, isSmtpConfigured, previewAnnouncementEmail, resolveAppUrl, sendAnnouncementEmail, sendTeamConfirmationEmail } from './email.js';
 import { ClientInputError, RegistrationFullError, clientErrorMessage } from './errors.js';
 import { registrationEmailParams, scheduleConfirmation } from './notifications.js';
+import {
+  createAnnouncement,
+  getStatementMode,
+  listAnnouncements,
+  listDeliveries,
+  listPublicAnnouncements,
+  notifyStatementRelease,
+  parseAnnouncement,
+  recipientsFor,
+  sendAnnouncementBatch,
+  setAnnouncementVisible,
+  setStatementMode,
+  systemReport,
+} from './operations.js';
 import { publicEvent } from './problemStatements.js';
+import { rateLimit, removeExpiredRateLimits } from './rateLimit.js';
 import { statementsReleased } from '../src/lib/statementRelease.js';
 import {
   createExtensibleEvent,
@@ -34,6 +52,7 @@ import {
   recordEmailAudit,
   resubmitPaymentProof,
   saveOfficialQrImage,
+  setWhatsappJoined,
   trackRegistration,
   updateEventConfig,
   verifyAdminToken,
@@ -41,28 +60,12 @@ import {
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 6, parts: 8, fieldSize: 128 * 1024 },
 });
 
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-function rateLimit(maxRequests: number, windowMs: number) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const key = `${req.ip || 'unknown'}:${req.path}`;
-    const now = Date.now();
-    const cur = rateLimitMap.get(key);
-    if (!cur || now > cur.resetAt) {
-      if (rateLimitMap.size > 5000) {
-        for (const [entryKey, entry] of rateLimitMap) if (now > entry.resetAt) rateLimitMap.delete(entryKey);
-      }
-      rateLimitMap.set(key, { count: 1, resetAt: now + windowMs });
-      return next();
-    }
-    if (cur.count >= maxRequests) {
-      return res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' });
-    }
-    cur.count += 1;
-    return next();
-  };
+/** Visitors see a track as closed once its deadline day is over, whatever the manual switch says. */
+function closeAfterDeadline(event: CampusEvent): CampusEvent {
+  return event.isOpen && registrationDeadlinePassed(event) ? { ...event, isOpen: false } : event;
 }
 
 interface AdminRequest extends Request {
@@ -82,7 +85,7 @@ async function requireAdmin(req: AdminRequest, res: Response, next: NextFunction
 export function createApiApp(): Express {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', process.env.VERCEL ? true : 'loopback, linklocal, uniquelocal');
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -111,7 +114,7 @@ export function createApiApp(): Express {
     }) as typeof res.json;
     next();
   });
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '128kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -121,42 +124,72 @@ export function createApiApp(): Express {
     });
   });
 
+  app.get('/api/cron/statement-release', async (req, res) => {
+    const secret = process.env.CRON_SECRET;
+    if (!secret) return res.sendStatus(503);
+    const expected = Buffer.from('Bearer ' + secret);
+    const supplied = Buffer.from(req.get('authorization') || '');
+    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return res.sendStatus(401);
+    try {
+      await removeExpiredRateLimits();
+      return res.json({ ok: true, deliveries: await notifyStatementRelease(32_000) });
+    } catch {
+      console.error('[statement-release] Scheduled delivery failed.');
+      return res.status(500).json({ error: 'Scheduled delivery failed.' });
+    }
+  });
+
   app.get('/api/events', async (_req, res) => {
     try {
-      const events = await listPublicEvents();
+      const [events, mode] = await Promise.all([listPublicEvents(), getStatementMode()]);
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ events: events.map((event) => publicEvent(event)) });
-    } catch {
+      res.json({ events: events.map((event) => closeAfterDeadline(publicEvent(event, Date.now(), mode))) });
+    } catch (err) {
+      const { code, message } = (err ?? {}) as { code?: string; message?: string };
+      console.error('[events] could not load tracks:', code || '', message || 'unknown error');
       res.status(500).json({ error: 'Failed to load tracks' });
     }
   });
 
   app.get('/api/events/:slug', async (req, res) => {
     try {
-      const event = await getEventBySlug(req.params.slug);
+      const [event, mode] = await Promise.all([getEventBySlug(req.params.slug), getStatementMode()]);
       if (!event) return res.status(404).json({ error: 'Track not found.' });
       res.setHeader('Cache-Control', 'no-store');
-      return res.json({ event: publicEvent(event) });
+      return res.json({ event: closeAfterDeadline(publicEvent(event, Date.now(), mode)) });
     } catch {
       return res.status(500).json({ error: 'Failed to load track' });
     }
   });
 
   // The PDF is kept out of the public folder so it cannot be opened before the statements are released.
-  app.get('/docs/srusti-techhack-3-problem-statements.pdf', (_req, res) => {
-    if (!statementsReleased()) return res.redirect(302, '/#tracks');
+  app.get('/docs/srusti-techhack-3-problem-statements.pdf', async (_req, res) => {
+    const released = await getStatementMode().then((mode) => statementsReleased(Date.now(), mode), () => false);
+    if (!released) return res.redirect(302, '/#tracks');
     return res.sendFile(path.resolve('server/files/srusti-techhack-3-problem-statements.pdf'), { cacheControl: false });
   });
 
-  app.get('/api/public/qr/:fileName', async (req, res) => {
-    const file = await getLocalQrFile(req.params.fileName);
-    if (!file) return res.status(404).send('QR not found');
-    res.setHeader('Content-Type', file.mime);
-    res.setHeader('Cache-Control', 'public, max-age=300');
-    return res.send(file.buffer);
+  app.get('/api/announcements', async (_req, res) => {
+    try {
+      return res.json({ announcements: await listPublicAnnouncements() });
+    } catch {
+      return res.status(500).json({ error: 'Announcements are unavailable right now.' });
+    }
   });
 
-  app.post('/api/registrations', rateLimit(20, 60_000), upload.single('screenshot'), async (req, res) => {
+  app.get('/api/public/qr/:fileName', async (req, res, next) => {
+    try {
+      const file = await getLocalQrFile(req.params.fileName);
+      if (!file) return res.status(404).send('QR not found');
+      res.setHeader('Content-Type', file.mime);
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.send(file.buffer);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.post('/api/registrations', rateLimit(20, 60_000, true), upload.single('screenshot'), async (req, res) => {
     try {
       // The screenshot is required only for paid tracks; createRegistrationWithProof enforces that.
       let rawPayload;
@@ -196,12 +229,12 @@ export function createApiApp(): Express {
 
       return res.status(201).json({
         registration: bundle.registration,
-        event: publicEvent(bundle.event),
+        event: publicEvent(bundle.event, Date.now(), await getStatementMode().catch(() => 'locked' as const)),
         members: bundle.members,
         emailDispatched: false,
         emailDelivery: 'background',
         emailNote: isSmtpConfigured()
-          ? 'Registration saved. Email delivery is in progress; keep your Team Registration ID safe.'
+          ? 'Registration saved. The confirmation email is on its way to your team. Keep your Team Registration ID safe.'
           : 'Registration saved. Keep your Team Registration ID safe and use Track Status for updates.',
       });
     } catch (err) {
@@ -210,7 +243,7 @@ export function createApiApp(): Express {
     }
   });
 
-  app.post('/api/registrations/track', rateLimit(30, 60_000), async (req, res) => {
+  app.post('/api/registrations/track', rateLimit(30, 60_000, true), async (req, res) => {
     try {
       const teamCode = String(req.body.teamCode || '').trim();
       const leaderPhone = String(req.body.leaderPhone || '').trim();
@@ -268,7 +301,23 @@ export function createApiApp(): Express {
     }
   });
 
-  app.post('/api/registrations/reupload', rateLimit(15, 60_000), upload.single('screenshot'), async (req, res) => {
+  // WhatsApp has no API to verify group members, so the leader confirms here and organisers can correct it.
+  app.post('/api/registrations/whatsapp-joined', rateLimit(15, 60_000, true), async (req, res) => {
+    try {
+      const { teamCode, leaderPhone } = req.body ?? {};
+      const bundle =
+        typeof teamCode === 'string' && typeof leaderPhone === 'string'
+          ? await trackRegistration(teamCode, leaderPhone)
+          : null;
+      const registration = bundle && (await setWhatsappJoined(bundle.registration.id, true));
+      if (!registration) return res.status(404).json({ error: 'No matching registration found.' });
+      return res.json({ ok: true, whatsappJoinedAt: registration.details?.whatsappJoinedAt });
+    } catch {
+      return res.status(500).json({ error: 'Could not save your confirmation. Please try again.' });
+    }
+  });
+
+  app.post('/api/registrations/reupload', rateLimit(15, 60_000, true), upload.single('screenshot'), async (req, res) => {
     try {
       if (!req.file) return res.status(400).json({ error: 'New payment screenshot is required.' });
       const bundle = await resubmitPaymentProof({
@@ -285,13 +334,16 @@ export function createApiApp(): Express {
     }
   });
 
-  app.post('/api/registrations/check-in-pass', rateLimit(15, 60_000), async (req, res) => {
+  app.post('/api/registrations/check-in-pass', rateLimit(15, 60_000, true), async (req, res) => {
     try {
       const { teamCode, leaderPhone } = req.body ?? {};
       const bundle =
         typeof teamCode === 'string' && typeof leaderPhone === 'string'
           ? await trackRegistration(teamCode, leaderPhone)
           : null;
+      if (bundle && !bundle.registration.details?.whatsappJoinedAt) {
+        return res.status(403).json({ error: 'Join the official WhatsApp group and confirm it to open your check-in pass.' });
+      }
       const qr = bundle && (await createCheckInQr(registrationEmailParams(bundle), resolveAppUrl()));
       if (!qr) {
         return res.status(404).json({
@@ -304,10 +356,13 @@ export function createApiApp(): Express {
     }
   });
 
-  app.post('/api/admin/login', rateLimit(30, 60_000), async (req, res) => {
+  app.post('/api/admin/login', rateLimit(20, 60_000, true), async (req, res) => {
     try {
-      const email = String(req.body.email || '').trim().toLowerCase();
-      const password = String(req.body.password || '');
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      if (email.length > 254 || !password || password.length > 256) {
+        return res.status(401).json({ error: 'Invalid credentials.' });
+      }
 
       const volunteer = await signInVolunteer(email, password);
       if (volunteer) {
@@ -319,8 +374,13 @@ export function createApiApp(): Express {
         if (process.env.VERCEL && !isPostgresConfigured()) return res.status(503).json({ error: 'Administrator login is not configured.' });
         const expected = getLocalAdminPasscode();
         if (!expected) return res.status(503).json({ error: 'Administrator login is not configured.' });
-        if (password !== expected) return res.status(401).json({ error: 'Invalid credentials.' });
-        const adminEmail = email || 'admin@samt.local';
+        const adminId = process.env.ADMIN_LOGIN_ID?.trim().toLowerCase();
+        const supplied = Buffer.from(password);
+        const expectedBytes = Buffer.from(expected);
+        if ((adminId && email !== adminId) || supplied.length !== expectedBytes.length || !timingSafeEqual(supplied, expectedBytes)) {
+          return res.status(401).json({ error: 'Invalid credentials.' });
+        }
+        const adminEmail = adminId || email || 'admin@samt.local';
         return res.json({ token: issueLocalAdminToken(adminEmail), email: adminEmail, role: 'admin' });
       }
 
@@ -366,7 +426,7 @@ export function createApiApp(): Express {
   app.post('/api/admin/export/:format', requireAdmin, rateLimit(10, 60_000), async (req, res) => {
     if (!['xlsx', 'pdf'].includes(req.params.format)) return res.status(400).json({ error: 'Choose Excel or PDF.' });
     const filters: AdminFilters = {};
-    for (const key of ['search', 'event', 'status', 'lunch', 'from', 'to', 'sort'] as const) {
+    for (const key of ['search', 'event', 'status', 'lunch', 'whatsapp', 'from', 'to', 'sort'] as const) {
       if (typeof req.body?.[key] === 'string') filters[key] = req.body[key].slice(0, 200);
     }
     if (filters.from && filters.to && filters.from > filters.to) {
@@ -422,24 +482,30 @@ export function createApiApp(): Express {
         actorId: req.admin!.userId,
       });
 
-      scheduleConfirmation(bundle);
-
       return res.json({
         ok: true,
         registration: bundle.registration,
         proofs: bundle.proofs,
         emailSent: false,
-        emailDelivery: 'background',
-        emailNote: isSmtpConfigured()
-          ? 'Decision saved. Email delivery is in progress.'
-          : 'Decision saved. No email was sent because SMTP is not set up.',
+        emailNote: 'Decision saved. The team can see the update in Track Status.',
       });
     } catch (err) {
       return res.status(400).json({ error: clientErrorMessage(err, 'Decision update failed.') });
     }
   });
 
-  app.post('/api/admin/registrations/:id/resend-email', requireAdmin, async (req: AdminRequest, res) => {
+  app.post('/api/admin/registrations/:id/whatsapp', requireAdmin, async (req, res) => {
+    if (typeof req.body?.joined !== 'boolean') return res.status(400).json({ error: 'Choose joined or not joined.' });
+    try {
+      const registration = await setWhatsappJoined(req.params.id, req.body.joined);
+      if (!registration) return res.status(404).json({ error: 'Registration not found.' });
+      return res.json({ ok: true, registration });
+    } catch {
+      return res.status(500).json({ error: 'WhatsApp status was not saved. Please try again.' });
+    }
+  });
+
+  app.post('/api/admin/registrations/:id/resend-email', requireAdmin, rateLimit(10, 60_000, true), async (req: AdminRequest, res) => {
     try {
       const bundle = await getRegistrationBundleById(req.params.id);
       if (!bundle) return res.status(404).json({ error: 'Registration not found.' });
@@ -450,16 +516,71 @@ export function createApiApp(): Express {
         bundle.registration.id,
         emailRes.sent,
         emailRes.sent
-          ? `Manual resend by ${req.admin!.email} to ${bundle.registration.leaderEmail}`
+          ? `Manual ${bundle.registration.status} notification resend by ${req.admin!.email}`
           : 'Manual resend failed',
         bundle.registration.status
       );
 
-      return res.json({ ok: emailRes.sent, error: emailRes.error });
+      return res.json({ ok: emailRes.sent, error: emailRes.sent ? undefined : 'The mail server could not send this message.' });
     } catch {
       return res.status(500).json({ error: 'Resend failed.' });
     }
   });
+
+  /** Shared error handling for the organiser control routes. */
+  const control =
+    (fallback: string, handler: (req: AdminRequest) => Promise<unknown>) => async (req: AdminRequest, res: Response) => {
+      try {
+        return res.json(await handler(req));
+      } catch (err) {
+        if (!(err instanceof ClientInputError)) console.error('[admin]', fallback, err instanceof Error ? err.message : err);
+        return res.status(err instanceof ClientInputError ? 400 : 500).json({ error: clientErrorMessage(err, fallback) });
+      }
+    };
+
+  app.get('/api/admin/system-check', requireAdmin, rateLimit(40, 60_000), control('The system check could not run.', (req) =>
+    systemReport(req.query.fresh === '1')
+  ));
+  app.post('/api/admin/statements', requireAdmin, control('The release setting was not saved.', async (req) => {
+    const mode = await setStatementMode(req.body?.mode);
+    const released = statementsReleased(Date.now(), mode);
+    if (released) {
+      waitUntil(notifyStatementRelease().catch(() => console.error('[statement-release] Background delivery failed.')));
+    }
+    return { mode, released };
+  }));
+  app.get('/api/admin/statements', requireAdmin, control('The release setting could not be read.', async () => {
+    const mode = await getStatementMode();
+    return { mode, released: statementsReleased(Date.now(), mode) };
+  }));
+  app.get('/api/admin/announcements', requireAdmin, control('Announcements could not be loaded.', async () => ({
+    announcements: await listAnnouncements(),
+  })));
+  app.post('/api/admin/announcements/preview', requireAdmin, control('The preview could not be prepared.', async (req) => {
+    const input = parseAnnouncement(req.body);
+    const recipients = await recipientsFor(input);
+    return { ...await previewAnnouncementEmail(input, recipients[0]?.teamCode || 'THGB-001'), recipients };
+  }));
+  app.post('/api/admin/announcements/test', requireAdmin, rateLimit(5, 60_000), control('The test email was not sent.', async (req) => {
+    const email = String(req.body?.email || '').trim();
+    if (!isValidEmail(email)) throw new ClientInputError('Enter a valid email address for the test.');
+    const result = await sendAnnouncementEmail(parseAnnouncement(req.body), { email, teamCode: 'TEST-001' });
+    if (!result.sent) throw new ClientInputError('The mail server could not send the test email.');
+    return { ok: true };
+  }));
+  app.post('/api/admin/announcements', requireAdmin, rateLimit(10, 60_000), control('The announcement was not published.', async (req) => ({
+    announcement: await createAnnouncement(parseAnnouncement(req.body), req.admin!.email),
+  })));
+  app.get('/api/admin/announcements/:id/deliveries', requireAdmin, control('Delivery details could not be loaded.', async (req) => ({
+    deliveries: await listDeliveries(req.params.id),
+  })));
+  app.post('/api/admin/announcements/:id/send', requireAdmin, control('Sending stopped. Use Continue sending.', async (req) => ({
+    announcement: await sendAnnouncementBatch(req.params.id, req.body?.retryFailed === true),
+  })));
+  app.patch('/api/admin/announcements/:id', requireAdmin, control('The announcement was not updated.', async (req) => {
+    if (typeof req.body?.showOnSite !== 'boolean') throw new ClientInputError('Choose shown or hidden.');
+    return { announcement: await setAnnouncementVisible(req.params.id, req.body.showOnSite) };
+  }));
 
   app.post('/api/admin/events', requireAdmin, async (req, res) => {
     try {

@@ -125,7 +125,13 @@ export function isValidIndianPhone(raw: string): boolean {
 }
 
 export function isValidEmail(raw: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
+  const value = raw.trim();
+  const [local, domain, extra] = value.split('@');
+  if (!local || !domain || extra !== undefined || value.length > 254 || local.length > 64) return false;
+  const labels = domain.split('.');
+  return local.split('.').every((part) => /^[a-z0-9!#$%&'*+/=?^_{}|~-]+$/i.test(part))
+    && labels.length > 1
+    && labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
 }
 
 /**

@@ -27,6 +27,7 @@ export default defineConfig(() => {
           '**/.data/**',
           '**/.git/**',
           '**/server/**',
+          '**/HackathonDOCS/**',
           '**/server.ts',
           '**/api/**',
           '**/supabase/**',

@@ -29,7 +29,7 @@ export async function exportAdminWorkbook(bundles: Bundles): Promise<Buffer> {
     'Latest UTR',
     'Registered (IST)',
     ...DETAIL_FIELDS.map(field => field.label),
-    'Rules version', 'Rules acknowledged at',
+    'Rules version', 'Rules acknowledged at', 'WhatsApp group confirmed at',
   ]);
   membersSheet.addRow([
     'Team code',
@@ -63,7 +63,7 @@ export async function exportAdminWorkbook(bundles: Bundles): Promise<Buffer> {
       proofs[0]?.utrNumber || '',
       new Date(r.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
       ...DETAIL_FIELDS.map(field => r.details?.[field.key] || ''),
-      r.details?.rulesVersion || '', r.details?.acceptedAt || '',
+      r.details?.rulesVersion || '', r.details?.acceptedAt || '', r.details?.whatsappJoinedAt || '',
     ]);
     for (const m of members) {
       membersSheet.addRow([
@@ -120,7 +120,8 @@ export function exportAdminPdf(bundles: Bundles): Promise<Buffer> {
         `Status: ${r.status} | Batch: ${r.groupName || '-'} | Slot: ${r.slotNumber || '-'}`,
         `Leader: ${r.leaderEmail} | ${r.leaderPhone}`,
         `Fee: INR ${r.totalFee} | Lunch: ${r.vegCount} veg / ${r.nonVegCount} non-veg`,
-        `UTR: ${proofs[0]?.utrNumber || '-'}`,
+        ...(proofs[0]?.utrNumber ? [`UTR: ${proofs[0].utrNumber}`] : []),
+        `WhatsApp group: ${r.details?.whatsappJoinedAt ? 'confirmed by leader' : 'not confirmed'}`,
       ]) {
         doc.text(line).moveDown(0.5);
       }

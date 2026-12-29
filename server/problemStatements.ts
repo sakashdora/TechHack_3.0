@@ -1,5 +1,5 @@
 import { DEFAULT_EVENTS, lockStatement, type CampusEvent, type StatementRules } from '../src/lib/defaultEvents.js';
-import { statementsReleased } from '../src/lib/statementRelease.js';
+import { statementsReleased, type StatementMode } from '../src/lib/statementRelease.js';
 
 /**
  * Full problem statements. Server only: the brochure releases them at the pre-event workshop,
@@ -143,6 +143,6 @@ export const FULL_EVENTS: CampusEvent[] = DEFAULT_EVENTS.map(({ statementLocked:
 });
 
 /** What visitors may see right now: the brochure teaser until release, the stored statement after it. */
-export function publicEvent(event: CampusEvent, now = Date.now()): CampusEvent {
-  return statementsReleased(now) ? event : lockStatement(event);
+export function publicEvent(event: CampusEvent, now = Date.now(), mode: StatementMode = 'auto'): CampusEvent {
+  return statementsReleased(now, mode) ? event : lockStatement(event);
 }

@@ -4,14 +4,16 @@ import { confirmedSeat } from '../lib/checkIn';
 import { isStrict12DigitUtr } from '../lib/hackathonRules';
 import { compressScreenshot } from '../lib/imageCompression';
 import { cleanPhoneInput, cleanUtrInput, digitBorderClass, phoneStatus, utrStatus } from '../lib/numericInput';
-import { clearDraft, lastTeamCode, loadDraft } from '../lib/registrationDraft';
+import { clearDraft, clearPendingJoin, lastTeamCode, loadDraft } from '../lib/registrationDraft';
 import type { StatusSummary } from '../lib/tracking';
+import { Announcements } from './Announcements';
 import { DigitHint } from './DigitHint';
 import type { AppRoute } from './Navbar';
 import { PageHero } from './PageHero';
 import trackArt from '../assets/lingaraj.webp';
 import '../styles/register.css';
 import { TeamCheckInPass } from './TeamCheckInPass';
+import { WhatsAppJoin } from './WhatsAppJoin';
 
 interface TrackedData {
   registration: {
@@ -31,6 +33,7 @@ interface TrackedData {
     groupName: string | null;
     rejectionReason: string | null;
     createdAt: string;
+    details?: { whatsappJoinedAt?: string };
   };
   event: {
     title: string;
@@ -313,7 +316,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
                   </span>
                 )}
                 {data.registration.status === 'pending' && (
-                  <span className="text-amber-700">PENDING PAYMENT VERIFICATION</span>
+                  <span className="text-amber-700">{data.registration.totalFee > 0 ? 'PENDING PAYMENT VERIFICATION' : 'PENDING ORGANISER REVIEW'}</span>
                 )}
                 {data.registration.status === 'reupload_required' && (
                   <span className="text-red-700">ACTION REQUIRED: RE-UPLOAD PROOF</span>
@@ -331,6 +334,28 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
               <strong>Admin Note:</strong> {data.registration.rejectionReason}
             </div>
           )}
+
+          {data.registration.status !== 'rejected' &&
+            (data.registration.details?.whatsappJoinedAt ? (
+              <p role="status" className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-xs font-medium text-emerald-800">
+                WhatsApp group confirmed. Watch the group for official updates.
+              </p>
+            ) : (
+              <WhatsAppJoin
+                teamCode={data.registration.teamCode}
+                leaderPhone={data.registration.leaderPhone}
+                onJoined={(whatsappJoinedAt) => {
+                  clearPendingJoin(data.registration.teamCode);
+                  setData({
+                    ...data,
+                    registration: {
+                      ...data.registration,
+                      details: { ...data.registration.details, whatsappJoinedAt },
+                    },
+                  });
+                }}
+              />
+            ))}
 
           <div className="mt-5 grid gap-3 text-xs sm:grid-cols-3">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
@@ -356,7 +381,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
             </div>
           </div>
 
-          {confirmedSeat(data.registration) && (
+          {confirmedSeat(data.registration) && data.registration.details?.whatsappJoinedAt && (
             <TeamCheckInPass teamCode={data.registration.teamCode} leaderPhone={data.registration.leaderPhone} />
           )}
 
@@ -408,7 +433,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
             </table>
           </div>
 
-          {data.registration.status === 'verified' && (
+          {data.registration.status === 'verified' && data.registration.details?.whatsappJoinedAt && (
             <div className="no-print mt-5 flex justify-end">
               <button
                 type="button"
@@ -421,7 +446,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
             </div>
           )}
 
-          {(data.registration.status === 'reupload_required' || data.registration.status === 'rejected') && (
+          {data.registration.totalFee > 0 && (data.registration.status === 'reupload_required' || data.registration.status === 'rejected') && (
             <form onSubmit={handleReupload} className="no-print mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
               <h3 className="text-sm font-bold text-slate-900">Submit Updated Payment Proof</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -472,6 +497,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
         </section>
       )}
     </main>
+    <Announcements />
     </>
   );
 }

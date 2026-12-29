@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createApiApp } from './app.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { FULL_EVENTS, publicEvent } from './problemStatements.js';
 
 const before = Date.parse('2027-01-28T12:00:00+05:30');
@@ -26,6 +28,11 @@ test('tracks added by organisers are never locked', () => {
 });
 
 test('the PDF opens only after release', async () => {
+  // Blank values win over .env, so this test never touches the real database.
+  for (const key of ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) process.env[key] = '';
+  process.env.TECHHACK_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'techhack-pdf-'));
+  const { createApiApp } = await import('./app.js');
+  const { setStatementMode } = await import('./operations.js');
   const saved = process.env.PROBLEM_STATEMENTS_RELEASE_AT;
   const server = createApiApp().listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
@@ -41,6 +48,14 @@ test('the PDF opens only after release', async () => {
     assert.equal(open.status, 200);
     assert.match(open.headers.get('content-type') ?? '', /pdf/);
     await open.arrayBuffer();
+    await setStatementMode('locked');
+    assert.equal((await fetch(url, { redirect: 'manual' })).status, 302);
+    process.env.PROBLEM_STATEMENTS_RELEASE_AT = '2999-01-01T00:00:00Z';
+    await setStatementMode('released');
+    const early = await fetch(url);
+    assert.equal(early.status, 200);
+    await early.arrayBuffer();
+    await assert.rejects(setStatementMode('open'), /valid release/);
   } finally {
     if (saved === undefined) delete process.env.PROBLEM_STATEMENTS_RELEASE_AT;
     else process.env.PROBLEM_STATEMENTS_RELEASE_AT = saved;

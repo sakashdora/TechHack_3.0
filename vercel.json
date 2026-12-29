@@ -2,9 +2,12 @@
   "buildCommand": "vite build",
   "outputDirectory": "dist",
   "regions": ["hnd1"],
+  "crons": [
+    { "path": "/api/cron/statement-release", "schedule": "0 5 * * *" }
+  ],
   "functions": {
     "api/index.ts": {
-      "maxDuration": 30,
+      "maxDuration": 60,
       "includeFiles": "{supabase/schema.sql,public/email/*,server/files/*}"
     }
   },

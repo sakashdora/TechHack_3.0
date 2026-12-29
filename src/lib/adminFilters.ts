@@ -3,6 +3,7 @@ export interface AdminFilters {
   event?: string;
   status?: string;
   lunch?: string;
+  whatsapp?: string;
   from?: string;
   to?: string;
   sort?: string;
@@ -20,6 +21,7 @@ interface FilterableRegistration {
     status: string;
     lunchCount: number;
     createdAt: string;
+    details?: { whatsappJoinedAt?: string };
   };
   proofs: Array<{ utrNumber: string }>;
 }
@@ -31,6 +33,8 @@ export function filterAdminRegistrations<T extends FilterableRegistration>(bundl
     if (filters.status && filters.status !== 'all' && r.status !== filters.status) return false;
     if (filters.lunch === 'yes' && r.lunchCount === 0) return false;
     if (filters.lunch === 'no' && r.lunchCount > 0) return false;
+    if (filters.whatsapp === 'joined' && !r.details?.whatsappJoinedAt) return false;
+    if (filters.whatsapp === 'missing' && r.details?.whatsappJoinedAt) return false;
     // Calendar-day filters are consistently interpreted in IST.
     const timestamp = Date.parse(r.createdAt);
     const day = Number.isFinite(timestamp) ? new Date(timestamp + 330 * 60000).toISOString().slice(0, 10) : '';

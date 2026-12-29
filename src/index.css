@@ -16,8 +16,10 @@
   --color-slate-800: #2c224c;
   --color-slate-900: #17134d;
   --color-slate-950: #110d36;
-  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  /* Brochure typography: Anton for poster lines, Antonio for headings, Lato for text. */
+  --font-sans: "Lato", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Antonio", "Arial Narrow", Impact, sans-serif;
+  --font-poster: "Anton", "Antonio", Impact, sans-serif;
   --font-odia: "Noto Serif Oriya", "Kalinga", "Nirmala UI", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
   /* shadcn-style tokens used by components/ui */
@@ -66,9 +68,7 @@ html.is-intro { overflow: hidden; }
 
 .event-display, .event-page-heading {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -.02em;
-  font-variation-settings: "opsz" 60;
+  font-weight: 700;
 }
 
 /* Page enter transition for routed views */
@@ -406,8 +406,7 @@ html.is-intro { overflow: hidden; }
   border-bottom: 1px solid rgb(18 14 61 / .1);
   font-family: var(--font-display);
   font-size: 1.45rem;
-  font-weight: 500;
-  letter-spacing: -.015em;
+  font-weight: 700;
   color: var(--ink);
   transition: color .2s ease, padding-inline-start .2s var(--ease-out);
 }
@@ -426,38 +425,6 @@ html.is-intro { overflow: hidden; }
   border-radius: 999px;
   background: var(--vermilion);
   flex-shrink: 0;
-}
-
-.nav-sheet-secondary {
-  display: flex;
-  flex-direction: column;
-  gap: .2rem;
-  margin-top: 1.5rem;
-}
-.nav-sheet-kicker {
-  margin-bottom: .4rem;
-  color: #5a5263;
-  font-size: .72rem;
-  font-weight: 700;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-.nav-sheet-secondary a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: .4rem .65rem;
-  margin-inline: -.65rem;
-  border-radius: 10px;
-  font-size: .95rem;
-  font-weight: 600;
-  color: #1d1758;
-  transition: background-color .2s ease, color .2s ease;
-}
-.nav-sheet-secondary a:hover,
-.nav-sheet-secondary a[aria-current="page"] {
-  background: rgb(18 14 61 / .07);
-  color: var(--ink);
 }
 
 .nav-sheet-foot {

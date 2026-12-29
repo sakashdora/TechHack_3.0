@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, ClipboardCheck, Download, FileSearch, IdCard, MapPin, Presentation, QrCode, ShieldCheck, Trophy, Upload, UsersRound } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarDays, Download, IdCard, MapPin, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, HACKATHON_DATE_LABEL } from '../lib/academy';
 import { EVENT_DATE_LABEL, EVENT_PRIZE_POOL, type CampusEvent } from '../lib/defaultEvents';
@@ -13,6 +13,7 @@ import { SplitText } from './ui/SplitText';
 import { EdgeBlurMarqueeHero, type EdgeBlurMarqueeImage } from './ui/edge-blur-marquee-hero';
 import { commonsThumb, photosIn, type OdishaPhoto } from '../lib/odishaPhotos';
 import { HeroCountdown } from './home/HeroCountdown';
+import { Announcements } from './Announcements';
 import { InfoDesk } from './home/InfoDesk';
 import { PrizeShowcase } from './home/PrizeShowcase';
 import { TrackChooser } from './home/TrackChooser';
@@ -253,10 +254,9 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
 
   const journey = [
     locked
-      ? { icon: FileSearch, title: 'Pick a challenge', text: 'Choose GenBridge or HeritagePulse. The full problem statements open at the pre-event workshop on 29 January.' }
-      : { icon: FileSearch, title: 'Pick a problem', text: 'Read both problem statements and choose the one your team wants to solve.' },
+      ? { title: 'Pick a challenge', text: 'Choose GenBridge or HeritagePulse. The full problem statements open at the pre-event workshop on 29 January.' }
+      : { title: 'Pick a problem', text: 'Read both problem statements and choose the one your team wants to solve.' },
     {
-      icon: UsersRound,
       title: 'Register your team',
       text: free
         ? '3–5 members — team leader plus members 2 and 3 are required. Registration is free, and so is the optional lunch.'
@@ -264,18 +264,17 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
       action: { label: 'Choose a track', href: '#tracks' },
     },
     free
-      ? { icon: ShieldCheck, title: 'Get verified', text: 'No payment needed. The organising desk reviews every team and confirms its slot.' }
-      : { icon: Upload, title: 'Pay & upload proof', text: 'Pay by UPI and upload the payment screenshot. The organising desk verifies every team.' },
+      ? { title: 'Get verified', text: 'No payment needed. The organising desk reviews every team and confirms its slot.' }
+      : { title: 'Pay & upload proof', text: 'Pay by UPI and upload the payment screenshot. The organising desk verifies every team.' },
     {
-      icon: ClipboardCheck,
       title: 'Track your status',
       text: free
         ? 'Use your Team Registration ID or the leader’s mobile number to see where your team stands.'
         : 'Use your Team Registration ID or the leader’s mobile number. Re-upload proof if you are asked to.',
       action: { label: 'Open track status', route: { page: 'track' } as AppRoute },
     },
-    { icon: QrCode, title: 'Check in with your QR pass', text: 'Download your team pass once verified and bring a valid college photo ID to campus.' },
-    { icon: Presentation, title: 'Build & demo', text: locked
+    { title: 'Check in with your QR pass', text: 'Download your team pass once verified and bring a valid college photo ID to campus.' },
+    { title: 'Build & demo', text: locked
         ? 'Build a prototype, then give a 7–10 minute live demonstration that follows one example from start to finish.'
         : 'Ship a working prototype, a README, a 1–2 page design note, and a 7–10 minute live demo.',
     },
@@ -453,39 +452,35 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
 
       <PrizeShowcase events={events} />
 
-      {/* ───────────────── JOURNEY (horizontal pinned on desktop) ───────────────── */}
-      <section id="journey" className="journey" data-scroll="pin" aria-labelledby="journey-heading">
-        <div className="journey-stage">
-          <header className="journey-head">
-            <p className="eyebrow eyebrow--ink"><ScrambleText text="How it works" /></p>
-            <h2 id="journey-heading" className="display"><SplitText text="From registration to the live demo." accent={['demo.']} /></h2>
-            <div className="journey-meter" aria-hidden="true"><span /></div>
-          </header>
-          <ol className="journey-track" style={vars({ '--n': journey.length })}>
-            {journey.map(({ icon: Icon, title, text, action }, i) => (
-              <li key={title} className="journey-step" data-reveal style={vars({ '--i': i, '--d': `${i * 60}ms` })}>
-                <span className="journey-n">{String(i + 1).padStart(2, '0')}</span>
-                <Icon className="journey-icon" aria-hidden="true" />
-                <h3>{title}</h3>
-                <p>{text}</p>
-                {action &&
-                  ('href' in action ? (
-                    <a href={action.href} className="journey-link">
-                      {action.label} <ArrowRight size={15} aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <a {...spaLinkProps(action.route, onNavigate)} className="journey-link">
-                      {action.label} <ArrowRight size={15} aria-hidden="true" />
-                    </a>
-                  ))}
-              </li>
-            ))}
-          </ol>
-        </div>
+      {/* ───────────────── JOURNEY ───────────────── */}
+      <section id="journey" className="journey" aria-labelledby="journey-heading">
+        <header className="journey-head">
+          <p className="eyebrow eyebrow--ink"><ScrambleText text="How it works" /></p>
+          <h2 id="journey-heading" className="display"><SplitText text="From registration to the live demo." accent={['demo.']} /></h2>
+        </header>
+        <ol className="journey-track">
+          {journey.map(({ title, text, action }, i) => (
+            <li key={title} className="journey-step" data-reveal style={vars({ '--d': `${i * 60}ms` })}>
+              <span className="journey-n">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+              {action &&
+                ('href' in action ? (
+                  <a href={action.href} className="journey-link">
+                    {action.label} <ArrowRight size={15} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <a {...spaLinkProps(action.route, onNavigate)} className="journey-link">
+                    {action.label} <ArrowRight size={15} aria-hidden="true" />
+                  </a>
+                ))}
+            </li>
+          ))}
+        </ol>
       </section>
 
-      {/* ───────────────── MANIFESTO (sticky, scroll-lit + image scatter) ───────────────── */}
-      <section id="story" className="manifesto" data-scroll="pin" aria-labelledby="story-heading">
+      {/* ───────────────── MANIFESTO (scroll-lit + image scatter) ───────────────── */}
+      <section id="story" className="manifesto" data-scroll="through" aria-labelledby="story-heading">
         <div className="manifesto-stage">
           <ImageScatter data={MANIFESTO_SCATTER} className="manifesto-scatter" />
           <div className="manifesto-inner">
@@ -499,14 +494,8 @@ export function HomeView({ events, loading, onNavigate }: HomeViewProps) {
         </div>
       </section>
 
-      <InfoDesk
-        venueLabel={venueLabel}
-        totalPrize={EVENT_PRIZE_POOL}
-        trackCount={events.length}
-        free={free}
-        teamFee={fee}
-        lunchFee={lunch}
-      />
+      <Announcements />
+      <InfoDesk venueLabel={venueLabel} onNavigate={onNavigate} />
 
       {/* ───────────────── FAQ + ALREADY REGISTERED ───────────────── */}
       <section id="faq" className="faq" aria-labelledby="faq-heading">

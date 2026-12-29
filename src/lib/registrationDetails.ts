@@ -18,7 +18,12 @@ export const DETAIL_FIELDS = [
 ] as const;
 
 export type DetailKey = typeof DETAIL_FIELDS[number]['key'];
-export type RegistrationDetails = Record<DetailKey, string> & { rulesVersion: string; acceptedAt?: string };
+export type RegistrationDetails = Record<DetailKey, string> & {
+  rulesVersion: string;
+  acceptedAt?: string;
+  /** Set by the server when the leader confirms joining the official WhatsApp group. */
+  whatsappJoinedAt?: string;
+};
 export const emptyRegistrationDetails = (): RegistrationDetails => ({
   experience: '', category: '', description: '', techStack: '', rulesVersion: '',
 });

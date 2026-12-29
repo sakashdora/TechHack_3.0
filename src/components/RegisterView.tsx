@@ -8,7 +8,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { hasRegistrationCapacityLimit, type CampusEvent } from '../lib/defaultEvents';
 import { compressScreenshot } from '../lib/imageCompression';
 import { cleanPhoneInput, cleanUtrInput, digitBorderClass, phoneStatus, utrStatus } from '../lib/numericInput';
-import { clearDraft, loadDraft, rememberTeamCode, saveDraft } from '../lib/registrationDraft';
+import {
+  clearDraft,
+  clearPendingJoin,
+  loadDraft,
+  loadPendingJoin,
+  rememberTeamCode,
+  saveDraft,
+  savePendingJoin,
+  type PendingJoin,
+} from '../lib/registrationDraft';
 import {
   buildUpiIntentUri,
   calculateRegistrationFee,
@@ -30,6 +39,7 @@ import registerSiteArt from '../assets/hero-lingaraj-real.jpg';
 import '../styles/register.css';
 import { PaymentQrPanel } from './PaymentQrPanel';
 import { RegistrationMemberCard } from './RegistrationMemberCard';
+import { WhatsAppJoin } from './WhatsAppJoin';
 
 interface RegisterViewProps {
   events: CampusEvent[];
@@ -110,7 +120,10 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   const leaderName = leader?.fullName ?? '';
   const collegeName = leader?.collegeOverride ?? '';
 
+  const [receipt, setReceipt] = useState<PendingJoin | null>(() => loadPendingJoin(event.slug));
+  const [whatsappJoined, setWhatsappJoined] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(() => {
+    if (receipt) return 6;
     if (!sameTrackDraft) return 1;
     if (sameTrackDraft.step >= 5 && (!projectTitle.trim() || Object.keys(validateRegistrationDetails(details)).length)) return 4;
     return sameTrackDraft.step;
@@ -132,25 +145,21 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
   const [submitting, setSubmitting] = useState(false);
   const [availability, setAvailability] = useState<'checking' | 'ready' | 'unavailable'>('checking');
   const [copiedCode, setCopiedCode] = useState(false);
-  const [receipt, setReceipt] = useState<{
-    teamCode: string;
-    totalFee: number;
-    status: string;
-    emailNote: string;
-  } | null>(null);
 
   const [formEventSlug, setFormEventSlug] = useState(event.slug);
   if (formEventSlug !== event.slug) {
     setFormEventSlug(event.slug);
     setRulesConfirmed(false);
     setDetails(prev => ({ ...prev, rulesVersion: '' }));
-    setStep(1);
+    const pending = loadPendingJoin(event.slug);
+    setStep(pending ? 6 : 1);
     setUtrNumber('');
     setUpiApp('Google Pay');
     setScreenshotFile(null);
     setScreenshotPreview(null);
     setDraftRestored(false);
-    setReceipt(null);
+    setReceipt(pending);
+    setWhatsappJoined(false);
     setFieldErrors({});
     setSubmitError('');
     setAvailability('checking');
@@ -303,6 +312,12 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
     setScreenshotPreview(null);
     setFieldErrors({});
     setSubmitError('');
+  }
+
+  function registerAnotherTeam() {
+    clearPendingJoin();
+    setReceipt(null);
+    startOver();
   }
 
   useEffect(() => {
@@ -530,12 +545,20 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
         throw new Error(json?.error || 'Registration service is unavailable right now. Please try again shortly.');
       }
 
-      setReceipt({
+      const submitted: PendingJoin = {
+        eventSlug: event.slug,
+        teamName: teamName.trim(),
+        leaderName: leaderName.trim(),
+        leaderPhone,
+        memberCount: members.length,
         teamCode: json.registration.teamCode,
         totalFee: json.registration.totalFee,
         status: json.registration.status,
         emailNote: json.emailNote || '',
-      });
+      };
+      setReceipt(submitted);
+      setWhatsappJoined(false);
+      savePendingJoin(submitted);
       clearDraft();
       rememberTeamCode(json.registration.teamCode);
       setDraftRestored(false);
@@ -598,10 +621,10 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
             <span>Srusti TechHack 3.0</span>
             <span className="reg-eyebrow-odia" lang="or">ବିରାସତ</span>
           </p>
-          <h1>{step === 6 ? 'Registration received.' : 'Register your team'}</h1>
+          <h1>{step === 6 ? (whatsappJoined ? 'Registration received.' : 'One last step.') : 'Register your team'}</h1>
           <p>{event.title}</p>
           <ol aria-label="Registration steps" className="reg-steps" style={{ ['--progress' as string]: (step - 1) / 5 }}>
-            {stepLabels.map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined} className={step === index + 1 ? 'is-active' : step > index + 1 ? 'is-done' : ''}>
+            {stepLabels.map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined} className={step === index + 1 ? (whatsappJoined ? 'is-done' : 'is-active') : step > index + 1 ? 'is-done' : ''}>
               <span className="reg-step-dot">{step > index + 1 ? <Check size={14} aria-label="Complete" /> : String(index + 1).padStart(2, '0')}</span><span className="reg-step-label">{label}</span>
             </li>)}
           </ol>
@@ -1041,7 +1064,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-600">
                 Registration is <strong>free</strong> — there is nothing to pay. Submitting saves your team as{' '}
-                <strong>Pending Verification</strong>; your slot is confirmed once the organisers review your team.
+                <strong>Pending Verification</strong>; your slot is confirmed once the organisers review your team. After submitting, your team must join the official WhatsApp group.
               </p>
 
               {submitError && (
@@ -1194,13 +1217,17 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                 <div className="reg-confirm-top">
                   <span className="reg-eyebrow">06 · Confirmation</span>
                   <span className="reg-status-pill">
-                    {receipt.status === 'pending' ? 'Awaiting organiser review' : receipt.status}
+                    {!whatsappJoined ? 'Action required' : receipt.status === 'pending' ? 'Awaiting organiser review' : receipt.status}
                   </span>
                 </div>
                 <h2 ref={stepHeading} tabIndex={-1} className="reg-confirm-title">
-                  {teamName.trim() ? `${teamName.trim()} is registered.` : 'Registration submitted.'}
+                  {!whatsappJoined
+                    ? `${receipt.teamName || 'Your team'} is saved. Now join WhatsApp.`
+                    : `${receipt.teamName || 'Your team'} is registered.`}
                 </h2>
-                <p className="reg-confirm-note">{receipt.emailNote}</p>
+                <p className="reg-confirm-note">
+                  {whatsappJoined ? receipt.emailNote : 'Your details are saved. Join the official group to complete your registration.'}
+                </p>
               </div>
 
               <div className="reg-confirm-body">
@@ -1220,6 +1247,25 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   </button>
                 </div>
 
+                {!whatsappJoined ? (
+                  <>
+                    <WhatsAppJoin
+                      teamCode={receipt.teamCode}
+                      leaderPhone={receipt.leaderPhone}
+                      onJoined={() => {
+                        clearPendingJoin();
+                        setWhatsappJoined(true);
+                        window.scrollTo({ top: 0, behavior: 'instant' });
+                      }}
+                    />
+                    <p className="reg-wa-other">
+                      Registering a different team? Keep the Team ID above, then{' '}
+                      <button type="button" onClick={registerAnotherTeam}>start a new registration</button>. You can confirm this
+                      team later from Track status.
+                    </p>
+                  </>
+                ) : (
+                <>
                 <dl className="reg-confirm-meta">
                   <div>
                     <dt>Problem statement</dt>
@@ -1227,7 +1273,7 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                   </div>
                   <div>
                     <dt>Team roster</dt>
-                    <dd>{members.length} participants · Led by {leaderName || 'Team Leader'}</dd>
+                    <dd>{receipt.memberCount} participants · Led by {receipt.leaderName || 'Team Leader'}</dd>
                   </div>
                   <div>
                     <dt>{receipt.totalFee > 0 ? 'Submitted fee' : 'Registration fee'}</dt>
@@ -1242,21 +1288,21 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                       <span>01</span>
                       <div>
                         <strong>Organiser verification</strong>
-                        <p>The SAMT desk reviews your team details and confirms your slot.</p>
+                        <p>The SAMT desk reviews your team. Participating teams are announced on 20 January 2027.</p>
                       </div>
                     </li>
                     <li>
                       <span>02</span>
                       <div>
-                        <strong>Check-in QR pass</strong>
-                        <p>Download your team pass from Track Status once verified.</p>
+                        <strong>Workshop &amp; QR pass</strong>
+                        <p>Problem statements are released on 29 January. Download your pass from Track status once verified.</p>
                       </div>
                     </li>
                     <li>
                       <span>03</span>
                       <div>
                         <strong>Campus reporting</strong>
-                        <p>Carry valid college photo IDs for every participant on event day.</p>
+                        <p>Report by 8:00 AM on 4 February 2027 with a college photo ID for every participant.</p>
                       </div>
                     </li>
                   </ol>
@@ -1289,6 +1335,8 @@ export function RegisterView({ events, event, onNavigate, onRefreshEvents }: Reg
                     <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </div>
+                </>
+                )}
               </div>
             </section>
           )}

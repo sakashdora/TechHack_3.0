@@ -73,7 +73,7 @@ try {
 
   // --- admin login
   assert.equal((await api('POST', '/api/admin/login', { json: { email: 'x@y.z', password: 'wrong-pass' } })).status, 401);
-  const login = await api('POST', '/api/admin/login', { json: { email: 'admin@samt.local', password: process.env.ADMIN_DEMO_PASSCODE } });
+  const login = await api('POST', '/api/admin/login', { json: { email: process.env.ADMIN_LOGIN_ID || 'admin@samt.local', password: process.env.ADMIN_DEMO_PASSCODE } });
   assert.equal(login.status, 200); adminToken = login.data.token; step('admin login (passcode)');
 
   // --- free track registration lifecycle
@@ -108,6 +108,9 @@ try {
   assert.equal(appr.data.registration.status, 'verified'); assert.ok(appr.data.registration.slotNumber); step(`approved with slot ${appr.data.registration.slotNumber}`);
 
   // --- check-in
+  assert.equal((await api('POST', '/api/registrations/check-in-pass', { json: { teamCode: code1b, leaderPhone: '9876543210' } })).status, 403);
+  const joined = await api('POST', '/api/registrations/whatsapp-joined', { json: { teamCode: code1b, leaderPhone: '9876543210' } });
+  assert.ok(joined.data.whatsappJoinedAt); step('check-in pass opens only after the WhatsApp group is confirmed');
   const pass = await api('POST', '/api/registrations/check-in-pass', { json: { teamCode: code1b, leaderPhone: '9876543210' }, raw: true });
   assert.equal(pass.status, 200); assert.equal(pass.headers.get('content-type'), 'image/png'); step('check-in QR pass generated');
   const vol = await api('POST', '/api/admin/volunteers', { token: adminToken, json: { loginId: volunteerId, password: 'E2e-pass-1234' } });

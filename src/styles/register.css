@@ -70,8 +70,7 @@
 .reg section > h2:first-child, .reg aside h2 {
   font-family: var(--font-display);
   font-size: clamp(1.35rem, 2.2vw, 1.7rem);
-  font-weight: 600;
-  letter-spacing: -.02em;
+  font-weight: 700;
 }
 
 .reg input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
@@ -134,8 +133,8 @@
   margin-top: .6rem;
   font-family: var(--font-display);
   font-size: 2.2rem;
-  font-weight: 600;
-  line-height: 1;
+  font-weight: 700;
+  line-height: 1.15;
   color: #1f8a55;
 }
 .reg-review { display: grid; gap: 0; border-top: 1px solid rgb(23 19 77 / .08); }
@@ -279,9 +278,8 @@
   margin-top: 1rem;
   font-family: var(--font-display);
   font-size: clamp(1.8rem, 3.6vw, 2.6rem);
-  font-weight: 500;
-  line-height: 1.08;
-  letter-spacing: -.02em;
+  font-weight: 700;
+  line-height: 1.15;
   color: var(--sand);
 }
 .reg-confirm-note {
@@ -381,10 +379,9 @@
 .reg-next-steps li > span {
   color: var(--vermilion);
   font-family: var(--font-display);
-  font-style: italic;
   font-size: 1.1rem;
-  font-weight: 600;
-  line-height: 1.1;
+  font-weight: 700;
+  line-height: 1.15;
 }
 .reg-next-steps strong {
   display: block;
@@ -398,12 +395,51 @@
   font-size: .78rem;
   line-height: 1.45;
 }
+/* Compulsory WhatsApp step (Confirmation and Track status) */
+.reg-wa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem 2rem;
+  margin-top: 1.35rem;
+  padding: 1.35rem 1.4rem;
+  border: 1px solid #b9dcc6;
+  border-radius: 14px;
+  background: #f1faf4;
+}
+.reg-wa h3 { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.reg-wa-copy > p { margin-top: .45rem; max-width: 46ch; color: #4a4356; font-size: .86rem; line-height: 1.55; }
+.reg-wa-open {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 46px;
+  margin-top: 1rem;
+  padding: .6rem 1.1rem;
+  border-radius: 7px;
+  background: #0b6b3a;
+  color: #fff;
+  font-size: .88rem;
+  font-weight: 700;
+}
+.reg-wa-open:hover { background: #08552e; }
+.reg-wa-check { display: flex; align-items: flex-start; gap: .6rem; margin: 1.1rem 0 1rem; color: var(--ink); font-size: .84rem; line-height: 1.5; cursor: pointer; }
+.reg-wa-check input { flex: none; width: 19px; height: 19px; margin-top: .1rem; accent-color: #0b6b3a; }
+.reg-wa .reg-next:disabled { opacity: .45; cursor: not-allowed; }
+.reg-wa .reg-wa-error { margin: 0 0 .8rem; color: #a11d12; font-weight: 600; }
+.reg-wa-qr { display: grid; justify-items: center; gap: .5rem; color: #4a4356; font-size: .76rem; }
+.reg-wa-qr svg { border-radius: 10px; background: #fff; }
+.reg-wa-other { margin-top: 1rem; color: #5a5263; font-size: .8rem; line-height: 1.55; }
+.reg-wa-other button { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 700px) {
+  .reg-wa { grid-template-columns: 1fr; padding: 1.15rem 1.1rem; }
+  .reg-wa-qr { display: none; }
+  .reg-wa .reg-next { width: 100%; }
   .reg-confirm-meta,
   .reg-next-steps ol { grid-template-columns: 1fr; }
 }
 .reg-header .reg-eyebrow { color: var(--gold); }
-.reg-header h1 { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; margin-bottom: .7rem; letter-spacing: -.025em; }
+.reg-header h1 { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; margin-bottom: .7rem; }
 .reg-header h1 + p { font-size: .88rem; color: #ddd6ca; }
 .reg-flow .reg { margin-top: 0; }
 .reg-flow .reg-steps { grid-template-columns: repeat(6,minmax(0,1fr)); max-width: none; margin-top: 2rem; animation: none; }
@@ -414,7 +450,7 @@
 .reg-flow .reg-step-label { font-size: .72rem; font-weight: 600; }
 .reg-mobile-progress { display: none; }
 .reg-flow .reg :is(section.rounded-xl, aside.rounded-xl, form.rounded-xl, .rounded-xl.border.bg-white) { border-radius: 12px; box-shadow: 0 2px 7px #120e3d06; animation: none; border-color: #ded6ca; }
-.reg-flow .reg h2 { font-family: var(--font-display); font-size: 1.6rem; font-weight: 500; color: var(--ink); }
+.reg-flow .reg h2 { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--ink); }
 .reg-flow .reg input:not([type=checkbox]):not([type=radio]), .reg-flow .reg select, .reg-flow .reg textarea { border-radius: 7px; min-height: 46px; font-size: .9rem; }
 .reg-flow .reg button.bg-slate-900, .reg-next { border-radius: 7px; background: var(--ink); color: white; box-shadow: none; min-height: 46px; }
 .reg-flow .reg button.bg-slate-900:not(:disabled):hover { background: var(--ink-2); box-shadow: none; transform: none; }

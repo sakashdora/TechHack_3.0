@@ -155,7 +155,7 @@ test('email branding uses the layered hero and wheel with a text fallback', asyn
   assert.ok(fallback.html.includes('cid:techhack-team-check-in'));
 });
 
-test('waitlist, pending and unassigned registrations omit the check-in QR', async () => {
+test('the verified roster download and the emailed arrival pass have separate eligibility', async () => {
   for (const change of [
     { status: 'pending' as const },
     { status: 'rejected' as const },
@@ -165,7 +165,10 @@ test('waitlist, pending and unassigned registrations omit the check-in QR', asyn
   ]) {
     const params = { ...approved, ...change };
     assert.equal(await createCheckInQr(params, appUrl), null);
-    assert.ok(!buildTeamConfirmationEmail(params, appUrl, 'roster').html.includes('cid:techhack-team-check-in'));
+    const email = buildTeamConfirmationEmail(params, appUrl, 'roster');
+    const getsArrivalPass = params.status === 'pending' || params.status === 'verified';
+    assert.equal(email.html.includes('cid:techhack-team-check-in'), getsArrivalPass);
+    assert.equal(email.html.includes('once it has a confirmed slot'), getsArrivalPass);
   }
   const waitlisted = buildTeamConfirmationEmail({ ...approved, slotNumber: 'WL-1' }, appUrl);
   assert.ok(waitlisted.subject.includes('Waitlisted'));

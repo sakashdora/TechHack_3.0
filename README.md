@@ -44,6 +44,8 @@ When deploying with Supabase:
 4. Run [supabase/check-in.sql](supabase/check-in.sql) to create volunteer accounts and check-in attendance tables/RPC.
 5. Add your administrator UID to `public.admin_users`.
 
+Existing Supabase installations must apply [the application table permissions migration](supabase/migrations/20261229_restrict_application_tables.sql). The Express API serves events and enforces the problem statement release setting.
+
 ## Verification Commands
 
 ```bash

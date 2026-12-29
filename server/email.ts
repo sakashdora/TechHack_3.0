@@ -5,6 +5,8 @@ import type { Attachment } from 'nodemailer/lib/mailer/index.js';
 import { renderBrandedQr } from './qrPass.js';
 import { ACADEMY_MAP_URL, ACADEMY_NAME, DEFAULT_VENUE, EVENT_BRAND } from '../src/lib/academy.js';
 import { confirmedSeat, isWaitlistSlot } from '../src/lib/checkIn.js';
+import type { Announcement } from '../src/lib/announcements.js';
+import { CONTACT_EMAIL, WHATSAPP_GROUP_URL } from '../src/lib/eventInfo.js';
 import { escapeHtml, type MemberInput, type TeamRole } from '../src/lib/hackathonRules.js';
 
 export interface EmailSendResult {
@@ -94,6 +96,7 @@ type CheckInMember = Pick<
 
 export interface TeamConfirmationEmailParams {
   toEmail: string;
+  teamCopyEmails?: string[];
   teamCode: string;
   teamName: string;
   projectTitle?: string;
@@ -111,24 +114,34 @@ export interface TeamConfirmationEmailParams {
   venueLabel?: string;
   eventDateLabel?: string;
   members?: readonly CheckInMember[];
+  whatsappJoined?: boolean;
 }
 
+const WHATSAPP_NOTE = 'All official updates are shared there. After joining, open Track Status and confirm it to complete your registration.';
 const CHECK_IN_QR_CID = 'techhack-team-check-in';
 const QR_LOGO_FILENAME = 'techhack-logo.png';
 const EMAIL_HERO = { filename: 'odisha-temples.jpg', cid: 'techhack-email-hero', contentType: 'image/jpeg' };
 const EMAIL_WHEEL = { filename: 'konark-wheel.png', cid: 'techhack-email-wheel', contentType: 'image/png' };
+const EMAIL_WHEEL_MOTION = { ...EMAIL_WHEEL, filename: 'konark-wheel-motion.gif', contentType: 'image/gif' };
+const WHATSAPP_ICON = { filename: 'whatsapp.png', cid: 'techhack-whatsapp', contentType: 'image/png' };
+const LINK_QR_CID = 'techhack-email-link-qr';
 type CheckInQrContents = 'roster' | 'status';
+type EmailPassContents = CheckInQrContents | 'arrival';
 
 function readEmailImage(filename: string): Promise<Buffer> {
   return readFile(resolve('public/email', filename)).catch(() => readFile(resolve('dist/email', filename)));
 }
 
-export async function loadRegistrationEmailBranding(): Promise<Attachment[]> {
+export async function loadRegistrationEmailBranding(animateWheel = false): Promise<Attachment[]> {
   try {
-    return await Promise.all([EMAIL_HERO, EMAIL_WHEEL].map(async (image) => ({
+    const attach = async (image: typeof EMAIL_WHEEL) => ({
       ...image,
       content: await readEmailImage(image.filename),
-    })));
+    });
+    return await Promise.all([
+      attach(EMAIL_HERO),
+      animateWheel ? attach(EMAIL_WHEEL_MOTION).catch(() => attach(EMAIL_WHEEL)) : attach(EMAIL_WHEEL),
+    ]);
   } catch {
     return [];
   }
@@ -262,7 +275,8 @@ function registrationMessage(params: TeamConfirmationEmailParams, slot: string) 
   }
 }
 
-function checkInInstructions(contents: CheckInQrContents): string {
+function checkInInstructions(contents: EmailPassContents): string {
+  if (contents === 'arrival') return 'Show this QR to an admin or volunteer at the campus check-in desk. Your team can check in once it has a confirmed slot.';
   return contents === 'roster'
     ? 'Show this QR at check-in and bring your original college photo IDs.'
     : 'Scan this QR to open the private roster in Track Status for check-in.';
@@ -287,16 +301,69 @@ function renderEmailButton(href: string, label: string) {
   </table>`;
 }
 
-function renderCheckInPass(params: TeamConfirmationEmailParams, slot: string, contents: CheckInQrContents, trackUrl: string) {
+function renderLinkQr(url: string, label: string) {
+  return `<tr><td class="mail-pad" style="padding:0 24px 22px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #d7e4f2;border-radius:8px;">
+      <tr><td align="center" bgcolor="#ffffff" style="padding:12px;color:#103668;">
+        <a href="${escapeHtml(url)}"><img src="cid:${LINK_QR_CID}" width="144" height="144" alt="" style="display:block;margin:0 auto;"></a>
+        <a href="${escapeHtml(url)}" style="color:#103668;font-size:13px;line-height:1.5;font-weight:bold;">${escapeHtml(label)}</a>
+      </td></tr>
+    </table>
+  </td></tr>`;
+}
+
+async function linkQrAttachment(url: string): Promise<Attachment> {
+  return { filename: 'techhack-link-qr.png', cid: LINK_QR_CID, contentType: 'image/png', content: await renderBrandedQr(url, 'H') };
+}
+
+async function loadWhatsAppIcon(): Promise<Attachment | null> {
+  const content = await readEmailImage(WHATSAPP_ICON.filename).catch(() => null);
+  return content ? { ...WHATSAPP_ICON, content } : null;
+}
+
+function renderWhatsAppCard(note: string, includeIcon: boolean, registration = false) {
+  const groupUrl = escapeHtml(WHATSAPP_GROUP_URL);
+  const colors = registration
+    ? { panel: '#104b35', border: '#104b35', heading: '#ffffff', body: '#e1f4e9', button: '#dff9e8', buttonText: '#104b35' }
+    : { panel: '#eef8f2', border: '#cbe5d5', heading: '#154f35', body: '#355547', button: '#146342', buttonText: '#ffffff' };
+  const iconSize = registration ? 72 : 60;
+  return `
+    <tr><td class="mail-pad" style="padding:0 24px 22px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${colors.panel}" style="background-color:${colors.panel};border:1px solid ${colors.border};border-radius:12px;">
+        <tr><td align="center" style="padding:${registration ? '24px 20px' : '18px 16px 20px'};">
+          ${includeIcon ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 12px;">
+            <tr><td align="center" style="${registration ? 'padding:6px;border:2px solid #a4dfbb;border-radius:50%;' : ''}">
+              <a href="${groupUrl}" aria-label="Join WhatsApp group"><img src="cid:${WHATSAPP_ICON.cid}" alt="WhatsApp" width="${iconSize}" height="${iconSize}" style="display:block;"></a>
+            </td></tr>
+          </table>` : ''}
+          <h2 style="clear:both;margin:0 0 6px;font-size:${registration ? 23 : 18}px;line-height:1.3;color:${colors.heading};">${registration ? 'Official WhatsApp group' : 'Stay in the loop on WhatsApp'}</h2>
+          <p style="margin:0 0 15px;font-size:14px;line-height:1.55;color:${colors.body};">${escapeHtml(note)}</p>
+          <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0">
+            <tr><td bgcolor="${colors.button}" style="background-color:${colors.button};border-radius:8px;">
+              <a href="${groupUrl}" style="display:inline-block;padding:13px 22px;color:${colors.buttonText};font-size:${registration ? 16 : 14}px;line-height:1.4;font-weight:bold;text-decoration:none;">Join WhatsApp group</a>
+            </td></tr>
+          </table>
+        </td></tr>
+      </table>
+    </td></tr>`;
+}
+
+export function createArrivalPassQr(teamCode: string) {
+  return renderBrandedQr(teamCode, 'H');
+}
+
+function renderCheckInPass(contents: EmailPassContents, trackUrl: string, teamCode: string) {
+  const arrival = contents === 'arrival';
   return `
     <tr><td class="mail-pad" style="padding:0 24px 22px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${MAIL.border};border-radius:12px;">
         <tr><td align="center" bgcolor="#ffffff" style="padding:16px 12px 18px;">
-          <h2 style="margin:0 0 4px;font-size:18px;line-height:1.3;">Team check-in pass</h2>
-          <p style="margin:0 0 9px;font-size:14px;line-height:1.5;color:${MAIL.muted};"><strong style="color:${MAIL.ink};">${escapeHtml(params.teamCode)}</strong> · ${escapeHtml(slot)}</p>
-          <img src="cid:${CHECK_IN_QR_CID}" width="288" alt="Team check-in QR code" style="display:block;width:288px;max-width:100%;height:auto;margin:0 auto;color:${MAIL.ink};">
+          ${arrival ? '<p style="margin:0 0 6px;color:#20568c;font-size:12px;line-height:1.4;font-weight:bold;letter-spacing:0.07em;text-transform:uppercase;">Volunteer scan on arrival</p>' : ''}
+          <h2 style="margin:0 0 4px;font-size:18px;line-height:1.3;color:#102f59;">${arrival ? 'Campus check-in pass' : 'Team check-in pass'}</h2>
+          ${arrival ? `<p style="margin:0;font-family:Consolas,'Courier New',monospace;font-size:14px;font-weight:bold;color:#20568c;">${escapeHtml(teamCode)}</p>` : ''}
+          <img src="cid:${CHECK_IN_QR_CID}" width="${arrival ? 240 : 288}" alt="Check-in QR for ${escapeHtml(teamCode)}" style="display:block;max-width:100%;height:auto;margin:0 auto;color:${MAIL.ink};">
           <p style="margin:8px 0 12px;font-size:13px;line-height:1.5;color:${MAIL.muted};">${checkInInstructions(contents)}</p>
-          ${renderEmailButton(trackUrl, 'Open pass & download QR')}
+          ${renderEmailButton(trackUrl, arrival ? 'Check team status' : 'Open pass & download QR')}
         </td></tr>
       </table>
     </td></tr>`;
@@ -317,33 +384,13 @@ function renderEmailDetails(title: string, details: readonly (readonly [string, 
     </td></tr>`;
 }
 
-export function buildTeamConfirmationEmail(
-  params: TeamConfirmationEmailParams,
-  appUrl: string,
-  qrContents?: CheckInQrContents,
-  includeBranding = true
+/** Header, footer and page frame shared by every TechHack email. */
+function renderEmailShell(
+  preheader: string, body: string, includeBranding: boolean,
+  { registration = false, arrivalPass = false } = {}
 ) {
-  const slot = confirmedSeat(params);
-  const checkIn = slot && params.members?.length ? qrContents : undefined;
-  const message = registrationMessage(params, slot);
-  const subject = `${EVENT_BRAND} — ${message.title} — ${params.teamCode}`;
-  const trackUrl = statusUrl(params, appUrl);
-  const replyToEmail = (process.env.SMTP_REPLY_TO || '').trim();
-  const directionsUrl = (!params.venueLabel || params.venueLabel === DEFAULT_VENUE) ? ACADEMY_MAP_URL : undefined;
-  const mealSummary =
-    params.lunchCount > 0 ? `${params.lunchCount} (${params.vegCount} veg · ${params.nonVegCount} non-veg)` : 'None selected';
-  const free = isFreeTeam(params);
-  const logistics = eventDetails(params, Boolean(slot));
-  const greeting = `Hello, ${params.teamName}!`;
-  const registrationDetails: [string, string][] = free
-    ? [['Registration fee', 'Free']]
-    : [
-        ['Submitted fee', `₹${params.totalFee.toLocaleString('en-IN')}`],
-        ['UPI reference (UTR)', params.utrNumber || '—'],
-      ];
-  registrationDetails.push(['Optional meals', mealSummary]);
-
-  const html = `<!doctype html>
+  const replyToEmail = (process.env.SMTP_REPLY_TO || '').trim() || CONTACT_EMAIL;
+  return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -357,7 +404,7 @@ export function buildTeamConfirmationEmail(
   </style>
 </head>
 <body bgcolor="${MAIL.canvas}" style="margin:0;padding:0;background-color:${MAIL.canvas};font-family:Arial,Helvetica,sans-serif;color:${MAIL.ink};">
-  <div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">${message.title}${checkIn ? ' · Your QR check-in pass is inside.' : ' · Check your registration details.'}</div>
+  <div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">${preheader}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.canvas}" style="background-color:${MAIL.canvas};">
     <tr><td align="center" style="padding:20px 8px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:540px;background-color:#ffffff;border:1px solid ${MAIL.border};">
@@ -369,35 +416,16 @@ export function buildTeamConfirmationEmail(
         <tr><td class="mail-tagline" align="center" bgcolor="${MAIL.hero}" style="padding:0 16px 15px;background-color:${MAIL.hero};color:${MAIL.paper};font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.35;font-weight:bold;">
           Code the past. <em style="color:${MAIL.gold};white-space:nowrap;">Protect the future.</em>
         </td></tr>
-        <tr><td class="mail-pad" style="padding:20px 24px 17px;">
-          <h1 style="margin:0 0 8px;font-size:26px;line-height:1.2;color:${MAIL.ink};overflow-wrap:anywhere;">${escapeHtml(greeting)}</h1>
-          ${!slot ? `<p style="margin:0 0 6px;color:${message.accent};font-size:14px;font-weight:bold;line-height:1.45;">${message.title}</p>` : ''}
-          <p style="margin:0;font-size:15px;line-height:1.55;color:${MAIL.muted};">${message.message}</p>
-          ${message.reason ? `<p style="margin:14px 0 0;padding:10px 12px;background-color:#fef2f2;border-left:3px solid ${message.accent};font-size:14px;line-height:1.5;"><strong>Review note</strong><br>${escapeHtml(message.reason)}</p>` : ''}
-        </td></tr>
-        ${renderEmailDetails('Event details', logistics, directionsUrl)}
-        ${
-          checkIn
-            ? renderCheckInPass(params, slot, checkIn, trackUrl)
-            : `<tr><td class="mail-pad" style="padding:0 24px 22px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.paper}" style="background-color:${MAIL.paper};border:1px solid ${MAIL.border};border-left:4px solid ${MAIL.action};">
-            <tr><td style="padding:12px 14px;">
-              <p style="margin:0 0 4px;font-size:12px;color:${MAIL.muted};">Team registration ID</p>
-              <p style="margin:0;font-family:Consolas,'Courier New',monospace;font-weight:bold;font-size:22px;line-height:1.2;color:${MAIL.ink};overflow-wrap:anywhere;">${escapeHtml(params.teamCode)}</p>
-              ${slot ? `<p style="margin:8px 0 0;font-size:14px;font-weight:bold;color:${message.accent};">${escapeHtml(slot)}</p>` : ''}
-            </td></tr>
-          </table>
-        </td></tr>`
-        }
-        ${!checkIn ? `<tr><td class="mail-pad" style="padding:0 24px 22px;">${renderEmailButton(trackUrl, message.action)}</td></tr>` : ''}
-        ${!slot ? renderEmailDetails(free ? 'Registration details' : 'Payment and meal details', registrationDetails) : ''}
-        <tr><td class="mail-pad" bgcolor="${MAIL.paper}" style="padding:13px 24px;background-color:${MAIL.paper};border-top:1px solid ${MAIL.border};font-size:12px;line-height:1.5;color:${MAIL.muted};">
+${body}        <tr><td class="mail-pad" bgcolor="#102f59" style="padding:19px 24px;background-color:#102f59;border-top:3px solid #367bd2;color:#dceaff;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-            <td valign="middle" style="font-size:12px;line-height:1.5;color:${MAIL.muted};">
-              <p style="margin:0;"><strong style="color:${MAIL.ink};">TechHack Organizing Desk</strong><br>${ACADEMY_NAME}</p>
-              ${replyToEmail ? `<p style="margin:4px 0 0;"><a href="mailto:${escapeHtml(replyToEmail)}" style="color:${MAIL.action};">${escapeHtml(replyToEmail)}</a></p>` : ''}
+            <td valign="middle" style="font-size:13px;line-height:1.55;color:#dceaff;">
+              <p style="margin:0 0 4px;color:#ffffff;font-size:15px;"><strong>TechHack Organizing Desk</strong></p>
+              <p style="margin:0;">Department of MCA<br>${ACADEMY_NAME}</p>
+              ${arrivalPass ? '<p style="margin:8px 0 0;color:#eef5ff;"><strong>On arrival</strong><br>Have your team QR ready and bring your original college photo IDs.</p>' : ''}
+              <p style="margin:8px 0 0;"><a href="mailto:${escapeHtml(replyToEmail)}" style="color:#d5e8ff;">Email the organisers</a>
+                &nbsp;·&nbsp; <a href="${ACADEMY_MAP_URL}" style="color:#d5e8ff;">Campus directions</a></p>
             </td>
-            ${includeBranding ? `<td width="45" valign="middle" align="right"><img src="cid:${EMAIL_WHEEL.cid}" width="36" alt="" style="display:block;width:36px;height:auto;"></td>` : ''}
+            ${includeBranding && !registration ? `<td width="45" valign="middle" align="right"><img src="cid:${EMAIL_WHEEL.cid}" width="36" alt="" style="display:block;width:36px;height:auto;"></td>` : ''}
           </tr></table>
         </td></tr>
       </table>
@@ -405,25 +433,90 @@ export function buildTeamConfirmationEmail(
   </table>
 </body>
 </html>`;
+}
+
+export function buildTeamConfirmationEmail(
+  params: TeamConfirmationEmailParams,
+  appUrl: string,
+  qrContents?: CheckInQrContents,
+  includeBranding = true,
+  includeWhatsAppIcon = includeBranding
+) {
+  const slot = confirmedSeat(params);
+  const checkIn = confirmationPassContents(params, qrContents);
+  const message = registrationMessage(params, slot);
+  const subject = `${EVENT_BRAND} — ${message.title} — ${params.teamCode}`;
+  const trackUrl = statusUrl(params, appUrl);
+  const replyToEmail = (process.env.SMTP_REPLY_TO || '').trim() || CONTACT_EMAIL;
+  const directionsUrl = (!params.venueLabel || params.venueLabel === DEFAULT_VENUE) ? ACADEMY_MAP_URL : undefined;
+  const mealSummary =
+    params.lunchCount > 0 ? `${params.lunchCount} (${params.vegCount} veg · ${params.nonVegCount} non-veg)` : 'None selected';
+  const free = isFreeTeam(params);
+  const askToJoin = !params.whatsappJoined && (params.status === 'pending' || params.status === 'verified');
+  const logistics = eventDetails(params, Boolean(slot));
+  const greeting = `Hello, ${params.teamName}!`;
+  const registrationDetails: [string, string][] = free
+    ? [['Registration fee', 'Free']]
+    : [
+        ['Submitted fee', `₹${params.totalFee.toLocaleString('en-IN')}`],
+        ['UPI reference (UTR)', params.utrNumber || '—'],
+      ];
+  registrationDetails.push(['Optional meals', mealSummary]);
+
+  const html = renderEmailShell(
+    `${message.title}${checkIn ? ' · Your campus check-in QR is inside.' : ' · Check your registration details.'}`,
+    `        <tr><td class="mail-pad" style="padding:26px 24px 17px;">
+          <p style="margin:0 0 6px;color:${message.accent};font-size:12px;font-weight:bold;line-height:1.4;letter-spacing:0.07em;text-transform:uppercase;">${message.status}</p>
+          <h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.16;color:${MAIL.ink};">${message.title}</h1>
+          <p style="margin:0 0 4px;font-size:15px;line-height:1.55;color:${MAIL.ink};font-weight:bold;overflow-wrap:anywhere;">${escapeHtml(greeting)}</p>
+          <p style="margin:0;font-size:15px;line-height:1.6;color:${MAIL.muted};">${message.message}</p>
+          ${message.reason ? `<p style="margin:14px 0 0;padding:10px 12px;background-color:#fef2f2;border-left:3px solid ${message.accent};font-size:14px;line-height:1.5;"><strong>Review note</strong><br>${escapeHtml(message.reason)}</p>` : ''}
+        </td></tr>
+        <tr><td class="mail-pad" style="padding:0 24px 22px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.paper}" style="background-color:${MAIL.paper};border:1px solid ${MAIL.border};border-left:4px solid ${MAIL.action};border-radius:8px;">
+            <tr>
+              <td valign="middle" style="padding:15px 14px;">
+                <p style="margin:0 0 4px;font-size:12px;color:${MAIL.muted};">Team registration ID</p>
+                <p style="margin:0;font-family:Consolas,'Courier New',monospace;font-weight:bold;font-size:22px;line-height:1.2;color:${MAIL.ink};overflow-wrap:anywhere;">${escapeHtml(params.teamCode)}</p>
+                ${slot ? `<p style="margin:8px 0 0;font-size:14px;font-weight:bold;color:${message.accent};">${escapeHtml(slot)}</p>` : ''}
+              </td>
+              ${includeBranding ? `<td width="64" valign="middle" style="padding:8px 12px 8px 0;"><img src="cid:${EMAIL_WHEEL.cid}" width="58" height="58" alt="" style="display:block;width:58px;height:58px;"></td>` : ''}
+            </tr>
+          </table>
+        </td></tr>
+        ${askToJoin ? renderWhatsAppCard('Team leader, join for official updates, then confirm in Track Status.', includeWhatsAppIcon, true) : ''}
+        ${!checkIn || checkIn === 'arrival' ? `<tr><td class="mail-pad" style="padding:0 24px 22px;">${renderEmailButton(trackUrl, message.action)}
+          <p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:${MAIL.muted};">Use this Team ID and your team leader’s registered mobile number.</p>
+        </td></tr>` : ''}
+        ${renderEmailDetails('Event details', logistics, directionsUrl)}
+        ${!slot ? renderEmailDetails(free ? 'Registration details' : 'Payment and meal details', registrationDetails) : ''}
+        ${checkIn ? renderCheckInPass(checkIn, trackUrl, params.teamCode) : renderLinkQr(trackUrl, 'Scan to open Track Status')}
+`,
+    includeBranding,
+    { registration: true, arrivalPass: checkIn === 'arrival' }
+  );
 
   const text = [
     'Srusti Academy × eSSPL',
     EVENT_BRAND,
     '',
     greeting,
-    ...(!slot ? [message.title] : []),
+    message.title,
     message.message,
     ...(message.reason ? [`Review note: ${message.reason}`] : []),
     '',
     `Team registration ID: ${params.teamCode}`,
     ...(slot ? [slot] : []),
     '',
+    ...(askToJoin ? [`Team leader: join the official WhatsApp group: ${WHATSAPP_GROUP_URL}`, WHATSAPP_NOTE, ''] : []),
+    ...(!checkIn || checkIn === 'arrival' ? [`${message.action}: ${trackUrl}`, 'Use this Team ID and your team leader’s registered mobile number.', ''] : []),
     'Event details',
     ...logistics.map(([label, value]) => `${label}: ${value}`),
     ...(directionsUrl ? [`Get campus directions: ${directionsUrl}`] : []),
     ...(checkIn ? ['', checkInInstructions(checkIn)] : []),
+    ...(checkIn === 'arrival' ? ['Bring your original college photo IDs.'] : []),
     '',
-    `${checkIn ? 'Open pass and download QR' : message.action}: ${trackUrl}`,
+    ...(checkIn && checkIn !== 'arrival' ? [`Open pass and download QR: ${trackUrl}`] : []),
     ...(!slot ? ['', ...registrationDetails.map(([label, value]) => `${label}: ${value}`)] : []),
     '',
     `${EVENT_BRAND} Organizing Desk`,
@@ -432,6 +525,132 @@ export function buildTeamConfirmationEmail(
   ].join('\n');
 
   return { subject, html, text };
+}
+
+function confirmationPassContents(
+  params: TeamConfirmationEmailParams, qrContents?: CheckInQrContents
+): EmailPassContents | undefined {
+  if (qrContents && confirmedSeat(params) && params.members?.length) return qrContents;
+  if (params.status === 'pending' || params.status === 'verified') return 'arrival';
+}
+
+export function buildAnnouncementEmail(
+  announcement: Pick<Announcement, 'title' | 'message'>,
+  appUrl: string,
+  teamCode: string,
+  includeBranding = true
+) {
+  const trackUrl = `${appUrl}/track?code=${encodeURIComponent(teamCode)}`;
+  const paragraphs = announcement.message
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:${MAIL.ink};overflow-wrap:anywhere;">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+  const html = renderEmailShell(
+    escapeHtml(announcement.title),
+    `<tr><td class="mail-pad" style="padding:20px 24px 8px;">
+          <p style="margin:0 0 6px;font-size:13px;font-weight:bold;color:${MAIL.action};">Announcement for team ${escapeHtml(teamCode)}</p>
+          <h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;color:${MAIL.ink};overflow-wrap:anywhere;">${escapeHtml(announcement.title)}</h1>
+          ${paragraphs}
+        </td></tr>
+        <tr><td class="mail-pad" style="padding:0 24px 22px;">${renderEmailButton(trackUrl, 'Open Track Status')}</td></tr>
+        ${renderLinkQr(trackUrl, 'Scan to open Track Status')}
+`,
+    includeBranding
+  );
+  const text = [EVENT_BRAND, '', announcement.title, '', announcement.message, '', `Team: ${teamCode}`, `Track Status: ${trackUrl}`, '', 'TechHack Organizing Desk', ACADEMY_NAME].join('\n');
+  return { subject: `${EVENT_BRAND}: ${announcement.title}`, html, text };
+}
+
+const statementPdfUrl = (appUrl: string) => `${appUrl}/docs/srusti-techhack-3-problem-statements.pdf`;
+
+export function buildStatementReleaseEmail(
+  appUrl: string, teamCode: string, includeBranding = true, includeWhatsAppIcon = includeBranding
+) {
+  const url = statementPdfUrl(appUrl);
+  const title = 'The problem statements are live';
+  const detail = 'Read the full GenBridge and HeritagePulse briefs for the challenge requirements, judging criteria, and what to bring to your live demo.';
+  return {
+    subject: `${EVENT_BRAND} — ${title}`,
+    html: renderEmailShell(title, `
+      <tr><td class="mail-pad" style="padding:26px 24px 22px;">
+        <p style="margin:0 0 6px;color:#20568c;font-size:12px;letter-spacing:0.07em;text-transform:uppercase;font-weight:bold;">Problem statement reveal</p>
+        <h1 style="margin:0 0 12px;color:#102f59;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.16;">${title}</h1>
+        <p style="margin:0 0 16px;color:${MAIL.muted};font-size:15px;line-height:1.6;">${detail}</p>
+        ${renderEmailButton(url, 'Open the full briefs (PDF)')}
+        <p style="margin:14px 0 0;font-size:14px;line-height:1.5;">
+          <a href="${escapeHtml(appUrl)}/events/genbridge" style="color:#20568c;">GenBridge</a>
+          &nbsp;·&nbsp; <a href="${escapeHtml(appUrl)}/events/heritagepulse" style="color:#20568c;">HeritagePulse</a>
+        </p>
+      </td></tr>
+      ${renderCheckInPass('arrival', `${appUrl}/track?code=${encodeURIComponent(teamCode)}`, teamCode)}
+      ${renderWhatsAppCard('Get official event updates and workshop reminders in the TechHack group.', includeWhatsAppIcon)}
+    `, includeBranding, { arrivalPass: true }),
+    text: [EVENT_BRAND, title, '', detail, '', `Open the full briefs (PDF): ${url}`,
+      `GenBridge: ${appUrl}/events/genbridge`, `HeritagePulse: ${appUrl}/events/heritagepulse`,
+      '', `Campus check-in pass for ${teamCode}`, checkInInstructions('arrival'), 'Bring your original college photo IDs.',
+      `Check team status: ${appUrl}/track?code=${encodeURIComponent(teamCode)}`,
+      `Join WhatsApp group: ${WHATSAPP_GROUP_URL}`,
+      '', 'TechHack Organizing Desk', ACADEMY_NAME, CONTACT_EMAIL].join('\n'),
+  };
+}
+
+/** The preview is shown in a browser, where the attached images are read from the website instead. */
+export async function previewAnnouncementEmail(announcement: Pick<Announcement, 'title' | 'message'>, teamCode: string) {
+  const appUrl = resolveAppUrl();
+  const { subject, html } = buildAnnouncementEmail(announcement, appUrl, teamCode);
+  const qr = await linkQrAttachment(`${appUrl}/track?code=${encodeURIComponent(teamCode)}`);
+  return {
+    subject,
+    from: resolveSmtpFrom(),
+    html: [EMAIL_HERO, EMAIL_WHEEL].reduce((h, img) => h.replaceAll(`cid:${img.cid}`, `/email/${img.filename}`), html)
+      .replace(`cid:${LINK_QR_CID}`, `data:image/png;base64,${(qr.content as Buffer).toString('base64')}`),
+  };
+}
+
+export async function sendAnnouncementEmail(
+  announcement: Pick<Announcement, 'title' | 'message'>,
+  to: { email: string; teamCode: string }
+): Promise<{ sent: boolean; error?: string }> {
+  if (!isSmtpConfigured()) return { sent: false, error: 'SMTP is not configured.' };
+  try {
+    const appUrl = resolveAppUrl();
+    const attachments = await loadRegistrationEmailBranding(true);
+    const { subject, html, text } = buildAnnouncementEmail(announcement, appUrl, to.teamCode, attachments.length > 0);
+    attachments.push(await linkQrAttachment(`${appUrl}/track?code=${encodeURIComponent(to.teamCode)}`));
+    const replyTo = (process.env.SMTP_REPLY_TO || '').trim() || undefined;
+    await createTransporter().sendMail({
+      from: resolveSmtpFrom(),
+      ...(replyTo ? { replyTo } : {}),
+      headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All', Precedence: 'bulk' },
+      to: { name: '', address: to.email }, subject, html, text, attachments,
+    });
+    return { sent: true };
+  } catch (err) {
+    return { sent: false, error: err instanceof Error ? err.message : 'SMTP delivery failed' };
+  }
+}
+
+export async function sendStatementReleaseToTeam(teamCode: string, emails: string[]): Promise<Set<string>> {
+  if (!isSmtpConfigured()) return new Set();
+  const appUrl = resolveAppUrl();
+  const [attachments, whatsappIcon] = await Promise.all([loadRegistrationEmailBranding(true), loadWhatsAppIcon()]);
+  const { subject, html, text } = buildStatementReleaseEmail(appUrl, teamCode, attachments.length > 0, Boolean(whatsappIcon));
+  if (whatsappIcon) attachments.push(whatsappIcon);
+  attachments.push(await arrivalPassAttachment(teamCode));
+  const info = await createTransporter().sendMail({
+    from: resolveSmtpFrom(),
+    replyTo: (process.env.SMTP_REPLY_TO || '').trim() || CONTACT_EMAIL,
+    to: 'undisclosed-recipients:;',
+    bcc: emails.map((address) => ({ name: '', address })),
+    headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All', Precedence: 'bulk' },
+    subject, html, text, attachments,
+  });
+  const accepted: string[] = info.accepted;
+  return new Set(accepted.map((address) => address.toLowerCase()));
+}
+
+async function arrivalPassAttachment(teamCode: string): Promise<Attachment> {
+  return { filename: `${teamCode}-check-in.png`, content: await createArrivalPassQr(teamCode), contentType: 'image/png', cid: CHECK_IN_QR_CID };
 }
 
 export async function sendTeamConfirmationEmail(params: TeamConfirmationEmailParams): Promise<EmailSendResult> {
@@ -446,21 +665,13 @@ export async function sendTeamConfirmationEmail(params: TeamConfirmationEmailPar
   const appUrl = resolveAppUrl();
 
   try {
-    const [checkIn, attachments] = await Promise.all([
-      createCheckInQr(params, appUrl),
-      loadRegistrationEmailBranding(),
-    ]);
-    const { subject, html, text } = buildTeamConfirmationEmail(params, appUrl, checkIn?.contents, attachments.length > 0);
-    if (checkIn) {
-      attachments.push({
-        filename: 'techhack-team-check-in.png',
-        content: checkIn.png,
-        contentType: 'image/png',
-        cid: CHECK_IN_QR_CID,
-      });
-    }
+    const hasArrivalPass = confirmationPassContents(params) === 'arrival';
+    const [attachments, whatsappIcon] = await Promise.all([loadRegistrationEmailBranding(true), loadWhatsAppIcon()]);
+    const { subject, html, text } = buildTeamConfirmationEmail(params, appUrl, undefined, attachments.length > 0, Boolean(whatsappIcon));
+    if (html.includes(`cid:${WHATSAPP_ICON.cid}`) && whatsappIcon) attachments.push(whatsappIcon);
+    attachments.push(await (hasArrivalPass ? arrivalPassAttachment(params.teamCode) : linkQrAttachment(statusUrl(params, appUrl))));
     const transporter = createTransporter();
-    const replyTo = (process.env.SMTP_REPLY_TO || '').trim() || undefined;
+    const replyTo = (process.env.SMTP_REPLY_TO || '').trim() || CONTACT_EMAIL;
     const info = await transporter.sendMail({
       from: resolveSmtpFrom(),
       ...(replyTo ? { replyTo } : {}),
@@ -469,12 +680,16 @@ export async function sendTeamConfirmationEmail(params: TeamConfirmationEmailPar
         'X-Auto-Response-Suppress': 'All',
         Precedence: 'bulk',
       },
-      to: params.toEmail,
+      to: { name: '', address: params.toEmail },
+      bcc: params.teamCopyEmails?.map((address) => ({ name: '', address })),
       subject,
       html,
       text,
       attachments,
     });
+    if (info.rejected?.length) {
+      return { sent: false, mode: 'smtp', error: 'The mail server rejected one or more team recipients.' };
+    }
     return {
       sent: true,
       mode: 'smtp',

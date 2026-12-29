@@ -104,7 +104,7 @@ function normalizeImage(item: string | ScatterItem): ScatterItem {
 
 /**
  * Scroll-driven scatter gallery: cards fly in from the nearest viewport edges across
- * chapters as the user scrolls through the pinned parent section, with smoothed parallax,
+ * chapters as the user scrolls through the parent section, with smoothed parallax,
  * subtle pointer tilt/depth, and non-blocking card focus on hover or tap.
  */
 export function ImageScatter({
@@ -173,10 +173,10 @@ export function ImageScatter({
     };
   }, [cardWidth, cardHeight]);
 
-  // Smoothed scroll scrubbing + pointer depth parallax locked to the pinned parent section
+  // Smoothed scroll scrubbing + pointer depth parallax locked to the parent section
   useEffect(() => {
     const el = containerRef.current;
-    const pinHost = el?.closest<HTMLElement>('[data-scroll="pin"]') ?? el?.parentElement;
+    const pinHost = el?.closest<HTMLElement>('[data-scroll]') ?? el?.parentElement;
     if (!el || !pinHost) return;
 
     const reduced = prefersReducedMotion();
@@ -191,8 +191,11 @@ export function ImageScatter({
 
     const syncScrollTarget = () => {
       const rect = pinHost.getBoundingClientRect();
-      const maxScroll = Math.max(1, pinHost.offsetHeight - window.innerHeight);
-      targetP = Math.max(0, Math.min(1, -rect.top / maxScroll));
+      const vh = window.innerHeight;
+      // A pinned (taller than the screen) host scrubs while it is stuck; otherwise scrub as it passes through.
+      const pinned = pinHost.dataset.scroll === 'pin' && rect.height > vh;
+      const progress = pinned ? -rect.top / (rect.height - vh) : (vh - rect.top) / (vh + rect.height);
+      targetP = Math.max(0, Math.min(1, progress));
 
       if (data.length > 1 && !reduced) {
         const nextIdx = Math.min(data.length - 1, Math.floor(targetP * data.length * 0.999));

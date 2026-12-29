@@ -73,6 +73,22 @@ export function hasRegistrationCapacityLimit(slug: string): boolean {
   return slug === GENBRIDGE_SLUG || slug === HERITAGEPULSE_SLUG;
 }
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/** End of the deadline day in IST, or null when the label has no full date ("Open until slots fill"). */
+export function registrationDeadlineTime(label: string): number | null {
+  const match = /(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/.exec(label || '');
+  const month = match && match[2].length >= 3 ? MONTHS.findIndex((name) => name.startsWith(match[2].toLowerCase())) : -1;
+  if (!match || month < 0) return null;
+  return Date.UTC(Number(match[3]), month, Number(match[1]) + 1) - 330 * 60_000;
+}
+
+/** Registration closes by itself once the deadline day is over. Organisers extend it by changing the date. */
+export function registrationDeadlinePassed(event: Pick<CampusEvent, 'registrationDeadline'>, now = Date.now()): boolean {
+  const closes = registrationDeadlineTime(event.registrationDeadline);
+  return closes !== null && now >= closes;
+}
+
 export const EVENT_DATE_LABEL = 'Dates to be announced';
 
 const SHARED_ELIGIBILITY =

@@ -44,6 +44,13 @@ export async function closePool(): Promise<void> {
 }
 
 export const SCHEMA_SQL = `
+create table if not exists api_rate_limits (
+  bucket text primary key,
+  hits integer not null,
+  expires_at timestamptz not null
+);
+create index if not exists api_rate_limits_expiry on api_rate_limits (expires_at);
+
 create extension if not exists pgcrypto;
 
 create table if not exists events (
@@ -180,6 +187,39 @@ create table if not exists check_in_attendance (
   checked_in_by text not null
 );
 create index if not exists idx_check_in_attendance_time on check_in_attendance (checked_in_at desc, member_id);
+
+create table if not exists app_settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists announcements (
+  id uuid primary key,
+  title text not null,
+  message text not null,
+  audience text not null,
+  track text not null default 'all',
+  recipients text not null default 'leaders',
+  send_email boolean not null default false,
+  show_on_site boolean not null default false,
+  created_by text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists announcement_deliveries (
+  id bigint generated always as identity primary key,
+  announcement_id uuid not null references announcements(id) on delete cascade,
+  email text not null,
+  team_code text not null,
+  status text not null default 'pending' check (status in ('pending','sending','sent','failed')),
+  error text not null default '',
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists announcement_deliveries_per_team
+  on announcement_deliveries (announcement_id, email, team_code);
+alter table announcement_deliveries
+  drop constraint if exists announcement_deliveries_announcement_id_email_key;
 `;
 
 let readyPromise: Promise<void> | null = null;

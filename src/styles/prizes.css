@@ -30,7 +30,7 @@
 .rig-prizes .rig-1 { left: 33%; width: 34%; height: 33%; }
 .rig-prizes .rig-2 { left: 2%; width: 27%; height: 23%; }
 .rig-prizes .rig-3 { left: 71.5%; width: 26.5%; height: 20%; }
-.rig-prizes strong { color: #fff; font-family: "Anek Latin", var(--font-body, sans-serif); font-size: clamp(1rem, 6.4cqi, 2.6rem); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rig-prizes strong { color: #fff; font-family: var(--font-poster); font-size: clamp(1rem, 6.4cqi, 2.6rem); font-weight: 400; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .rig-prizes .rig-1 strong { font-size: clamp(1.35rem, 9.2cqi, 3.7rem); }
 .rig-prizes li > span { color: var(--glow); font-size: clamp(.75rem, 3cqi, 1.1rem); font-weight: 700; }
 .rig-prizes li > .rig-award { color: #fff; font-size: clamp(.68rem, 3cqi, 1.1rem); }
@@ -41,7 +41,7 @@
 
 .cloth { background: var(--paper); color: var(--ink); box-shadow: 0 50px 70px -50px rgb(8 5 50 / .9); }
 .cloth-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem clamp(2rem, 5vw, 5rem); padding: clamp(1.5rem, 3vw, 2.6rem) clamp(1rem, 3vw, 2.75rem) clamp(1.75rem, 3.4vw, 3rem); }
-.cloth h3 { font-family: var(--font-display); font-size: clamp(1.6rem, 2.4vw, 2.1rem); font-weight: 550; line-height: 1.15; letter-spacing: -.02em; }
+.cloth h3 { font-family: var(--font-display); font-size: clamp(1.6rem, 2.4vw, 2.1rem); font-weight: 700; line-height: 1.15; }
 .cloth ul { margin: 0; padding: 0; list-style: none; }
 
 .scoring > p { margin-top: .3rem; color: #5a5263; }

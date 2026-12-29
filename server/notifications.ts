@@ -3,6 +3,7 @@ import { sendTeamConfirmationEmail, type TeamConfirmationEmailParams } from './e
 import { recordEmailAudit, type RegistrationBundle } from './store.js';
 import { HACKATHON_DATE_LABEL, HACKATHON_SCHEDULE_LABEL } from '../src/lib/academy.js';
 import { EVENT_DATE_LABEL, GENBRIDGE_SLUG, HERITAGEPULSE_SLUG } from '../src/lib/defaultEvents.js';
+import { isValidEmail } from '../src/lib/hackathonRules.js';
 
 /** Keep mail alive after the response on Vercel. Delivery is best effort, not a durable queue. */
 export function scheduleConfirmation(bundle: RegistrationBundle, deliver = deliverConfirmation) {
@@ -22,8 +23,14 @@ export function registrationEmailParams(bundle: RegistrationBundle): TeamConfirm
   const { slug, eventDateLabel } = bundle.event;
   const usesHackathonSchedule = (slug === GENBRIDGE_SLUG || slug === HERITAGEPULSE_SLUG)
     && (!eventDateLabel || eventDateLabel === EVENT_DATE_LABEL || eventDateLabel === HACKATHON_DATE_LABEL);
+  // Copy the roster on the receipt. Review decisions and passes go to the leader.
+  const teamCopyEmails = r.status === 'pending' || r.status === 'waitlisted'
+    ? [...new Set(bundle.members.map((member) => member.profile?.email?.trim().toLowerCase() || ''))]
+        .filter((email) => email !== r.leaderEmail.trim().toLowerCase() && isValidEmail(email))
+    : undefined;
   return {
     toEmail: r.leaderEmail,
+    teamCopyEmails,
     teamCode: r.teamCode,
     teamName: r.teamName,
     projectTitle: r.projectTitle,
@@ -41,6 +48,7 @@ export function registrationEmailParams(bundle: RegistrationBundle): TeamConfirm
     venueLabel: bundle.event.venueLabel,
     eventDateLabel: usesHackathonSchedule ? HACKATHON_SCHEDULE_LABEL : eventDateLabel,
     members: bundle.members,
+    whatsappJoined: Boolean(r.details?.whatsappJoinedAt),
   };
 }
 

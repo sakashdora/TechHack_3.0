@@ -6,7 +6,9 @@ import {
   Eye,
   EyeOff,
   LogOut,
+  Copy,
   Mail,
+  MessageCircle,
   Plus,
   Printer,
   RefreshCw,
@@ -21,10 +23,14 @@ import { DEFAULT_VENUE, EVENT_BRAND } from '../lib/academy';
 import { adminRequest } from '../lib/adminRequest';
 import { readAdminLoginResponse } from '../lib/adminLogin';
 import { filterAdminRegistrations } from '../lib/adminFilters';
+import type { AnnouncementInput } from '../lib/announcements';
 import { VOLUNTEER_ID_KEY, VOLUNTEER_TOKEN_KEY, type AttendanceMark } from '../lib/checkIn';
-import { hasRegistrationCapacityLimit, type CampusEvent } from '../lib/defaultEvents';
+import { hasRegistrationCapacityLimit, registrationDeadlinePassed, registrationDeadlineTime, type CampusEvent } from '../lib/defaultEvents';
 import { buildUpiIntentUri, calculateRegistrationFee, escapeCsvCell } from '../lib/hackathonRules';
 import { compressScreenshot } from '../lib/imageCompression';
+import { MemberProfile, WhatsAppBadge, whatsappReminderUrl } from './AdminTeamParts';
+import { AdminAnnouncements } from './AdminAnnouncements';
+import { AdminStatementControl, AdminSystemCheck } from './AdminSystemCheck';
 import { CheckInDesk } from './CheckInDesk';
 import type { AppRoute } from './Navbar';
 import { PaymentQrPanel } from './PaymentQrPanel';
@@ -188,7 +194,8 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [tab, setTab] = useState<'queue' | 'rosters' | 'events' | 'check-in' | 'volunteers'>('queue');
+  const [tab, setTab] = useState<'queue' | 'rosters' | 'events' | 'check-in' | 'volunteers' | 'announcements' | 'system'>('queue');
+  const [announcementDraft, setAnnouncementDraft] = useState<Partial<AnnouncementInput> | null>(null);
   const [events, setEvents] = useState<CampusEvent[]>([]);
   const [bundles, setBundles] = useState<AdminBundle[]>([]);
   const [loading, setLoading] = useState(false);
@@ -201,6 +208,9 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
   const [statusFilter, setStatusFilter] = useState('all');
   const [eventFilter, setEventFilter] = useState('all');
   const [lunchFilter, setLunchFilter] = useState('all');
+  const [whatsappFilter, setWhatsappFilter] = useState('all');
+  const [savingWhatsapp, setSavingWhatsapp] = useState(false);
+  const [bulkApproving, setBulkApproving] = useState(false);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState('newest');
@@ -210,6 +220,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
     event: eventFilter,
     status: statusFilter,
     lunch: lunchFilter,
+    whatsapp: whatsappFilter,
     from: dateFrom,
     to: dateTo,
     sort: sortOrder,
@@ -237,7 +248,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
   const [newEvtTrack, setNewEvtTrack] = useState('');
   const [newEvtSubtitle, setNewEvtSubtitle] = useState('');
   const [newEvtMaxTeams, setNewEvtMaxTeams] = useState(30);
-  const [newEvtBaseFee, setNewEvtBaseFee] = useState(299);
+  const [newEvtBaseFee, setNewEvtBaseFee] = useState(0);
   const [newEvtPrize, setNewEvtPrize] = useState(15000);
   const [newEvtVenue, setNewEvtVenue] = useState(DEFAULT_VENUE);
   const [newEvtDate, setNewEvtDate] = useState('Dates to be announced');
@@ -291,7 +302,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
   useEffect(() => {
     if (!token || (tab !== 'queue' && tab !== 'rosters')) return;
     const refreshLiveOverview = () => {
-      if (document.visibilityState !== 'visible' || processingDecision || deleting) return;
+      if (document.visibilityState !== 'visible' || processingDecision || deleting || bulkApproving || savingWhatsapp) return;
       void fetchOverview(token);
     };
     const timer = window.setInterval(refreshLiveOverview, 15000);
@@ -300,7 +311,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshLiveOverview);
     };
-  }, [token, tab, processingDecision, deleting]);
+  }, [token, tab, processingDecision, deleting, bulkApproving, savingWhatsapp]);
 
   useEffect(() => {
     if (!token || !showRegistrationControls || savingRegistrationFor) return;
@@ -319,7 +330,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
           current.map((item) => {
             const event = capacityStatuses.get(item.id);
             return event
-              ? { ...item, isOpen: event.isOpen, registrationFull: event.registrationFull, maxTeams: event.maxTeams }
+              ? { ...item, isOpen: registrationDeadlinePassed(item) ? item.isOpen : event.isOpen, registrationFull: event.registrationFull, maxTeams: event.maxTeams }
               : item;
           })
         );
@@ -393,7 +404,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
 
   const filteredBundles = useMemo(
     () => filterAdminRegistrations(bundles, filters),
-    [bundles, searchQuery, statusFilter, eventFilter, lunchFilter, dateFrom, dateTo, sortOrder]
+    [bundles, searchQuery, statusFilter, eventFilter, lunchFilter, whatsappFilter, dateFrom, dateTo, sortOrder]
   );
 
   useEffect(() => {
@@ -445,47 +456,145 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
 
   const kpis = useMemo(() => {
     let pending = 0;
+    let reupload = 0;
+    let waitlisted = 0;
     let verified = 0;
-    let rejected = 0;
     let verifiedRevenue = 0;
-    let totalVeg = 0;
-    let totalNonVeg = 0;
     let checkedInMembers = 0;
     let checkedInTeams = 0;
-    for (const b of bundles) {
-      if (b.registration.status === 'pending' || b.registration.status === 'reupload_required') {
-        pending += 1;
-      } else if (b.registration.status === 'verified') {
+    let active = 0;
+    let participants = 0;
+    let whatsappMissing = 0;
+    let verifiedVeg = 0;
+    let verifiedNonVeg = 0;
+    const seats = new Map<string, { active: number; verified: number }>();
+    for (const { registration: r, members } of bundles) {
+      if (r.status === 'rejected') continue;
+      active += 1;
+      participants += members.length;
+      if (!r.details?.whatsappJoinedAt) whatsappMissing += 1;
+      const seat = seats.get(r.eventId) || { active: 0, verified: 0 };
+      seat.active += 1;
+      if (r.status === 'pending') pending += 1;
+      else if (r.status === 'reupload_required') reupload += 1;
+      else if (r.status === 'waitlisted') waitlisted += 1;
+      else if (r.status === 'verified') {
         verified += 1;
-        verifiedRevenue += b.registration.totalFee;
-        totalVeg += b.registration.vegCount;
-        totalNonVeg += b.registration.nonVegCount;
-        const teamCheckedIn = b.members.filter((m) => Boolean(m.attendance)).length;
-        if (teamCheckedIn > 0) {
-          checkedInMembers += teamCheckedIn;
-          checkedInTeams += 1;
-        }
-      } else if (b.registration.status === 'rejected') {
-        rejected += 1;
+        seat.verified += 1;
+        verifiedRevenue += r.totalFee;
+        verifiedVeg += r.vegCount;
+        verifiedNonVeg += r.nonVegCount;
+        const present = members.filter((m) => Boolean(m.attendance)).length;
+        checkedInMembers += present;
+        if (present) checkedInTeams += 1;
       }
+      seats.set(r.eventId, seat);
     }
     return {
-      total: bundles.length,
-      pending,
-      verified,
-      rejected,
-      verifiedRevenue,
-      totalVeg,
-      totalNonVeg,
-      checkedInMembers,
-      checkedInTeams,
+      total: bundles.length, rejected: bundles.length - active, active, pending, reupload, waitlisted, verified, verifiedRevenue,
+      checkedInMembers, checkedInTeams, participants, whatsappMissing, verifiedVeg, verifiedNonVeg, seats,
     };
   }, [bundles]);
+
+  // Payment columns only matter when a track charges a fee or a team has already paid.
+  const hasPaid = events.some((e) => e.baseFee > 0 || e.lunchFee > 0) || bundles.some((b) => b.registration.totalFee > 0);
+  const bulkApprovable = bundles.filter(
+    ({ registration: r }) => checkedIds.has(r.id) && r.status === 'pending' && r.totalFee <= 0
+  );
+
+  function clearFilters() {
+    setSearchQuery('');
+    setEventFilter('all');
+    setStatusFilter('all');
+    setLunchFilter('all');
+    setWhatsappFilter('all');
+    setDateFrom('');
+    setDateTo('');
+    setSortOrder('newest');
+  }
+
+  function showOnly(patch: { status?: string; whatsapp?: string }) {
+    clearFilters();
+    if (patch.status) setStatusFilter(patch.status);
+    if (patch.whatsapp) setWhatsappFilter(patch.whatsapp);
+    setTab('queue');
+  }
+
+  async function handleWhatsapp(joined: boolean) {
+    if (!selectedBundle || savingWhatsapp) return;
+    const { id, teamCode } = selectedBundle.registration;
+    setSavingWhatsapp(true);
+    setDecisionNote(null);
+    overviewSequence.current += 1;
+    try {
+      const res = await fetchAdmin(`/api/admin/registrations/${id}/whatsapp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ joined }),
+      });
+      const { registration } = await res.json();
+      overviewSequence.current += 1;
+      setBundles((current) => current.map((item) => (item.registration.id === id ? { ...item, registration } : item)));
+      setActionMsg(`${teamCode}: WhatsApp group marked as ${joined ? 'joined' : 'not joined'}.`);
+    } catch (error) {
+      setActionMsg(error instanceof Error ? error.message : 'WhatsApp status was not saved.');
+    } finally {
+      setSavingWhatsapp(false);
+    }
+  }
+
+  async function approveSelected() {
+    if (!bulkApprovable.length || bulkApproving) return;
+    const missing = bulkApprovable.filter((b) => !b.registration.details?.whatsappJoinedAt).length;
+    const confirmed = window.confirm(
+      `Approve ${bulkApprovable.length} team(s)? Each team leader is emailed when SMTP is set up.` +
+        (missing ? `\n\n${missing} of them have not confirmed the WhatsApp group. Their QR pass on the website stays locked until they do.` : '')
+    );
+    if (!confirmed) return;
+    setBulkApproving(true);
+    const failed: string[] = [];
+    // One at a time so slots are assigned in order.
+    for (const { registration } of [...bulkApprovable].reverse()) {
+      try {
+        await fetchAdmin(`/api/admin/registrations/${registration.id}/decision`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ decision: 'approve' }),
+        });
+      } catch (error) {
+        if (!activeToken.current) break;
+        failed.push(`${registration.teamCode} (${error instanceof Error ? error.message : 'failed'})`);
+      }
+    }
+    setBulkApproving(false);
+    if (!activeToken.current) return;
+    setCheckedIds(new Set());
+    setActionMsg(
+      `Approved ${bulkApprovable.length - failed.length} of ${bulkApprovable.length} team(s).` +
+        (failed.length ? ` Not approved: ${failed.join(', ')}` : '')
+    );
+    await fetchOverview();
+    onEventsUpdated();
+  }
+
+  async function copyWhatsappNumbers() {
+    const numbers = new Set(
+      filteredBundles.flatMap((b) =>
+        b.members.map((m) => m.profile?.whatsappPhone || (m.slotRole === 'LEAD' ? b.registration.leaderPhone : '')).filter(Boolean)
+      )
+    );
+    try {
+      await navigator.clipboard.writeText([...numbers].map((n) => `+91${n}`).join('\n'));
+      setActionMsg(`Copied ${numbers.size} WhatsApp numbers from the teams shown.`);
+    } catch {
+      setActionMsg('The browser blocked copying. Use the Excel export instead.');
+    }
+  }
 
   async function handleDecision(decision: 'approve' | 'reject' | 'reupload_required') {
     if (!selectedBundle || processingDecision) return;
     if (decision !== 'approve' && !rejectReason.trim()) {
-      setDecisionNote({ tone: 'error', text: 'Enter a reason before rejecting or requesting a new payment proof.' });
+      setDecisionNote({ tone: 'error', text: 'Enter a reason before rejecting or asking for changes.' });
       return;
     }
     const target = selectedBundle;
@@ -678,7 +787,21 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
     if (savingRegistrationFor) return;
     setSavingRegistrationFor(event.id);
     try {
-      await handleEventFieldUpdate(event.id, { isOpen: !event.isOpen });
+      const wantOpen = !event.isOpen;
+      await handleEventFieldUpdate(event.id, { isOpen: wantOpen });
+      // Read it back the way a visitor does, so the message reports what the website really shows.
+      const live = await fetch('/api/events', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const shown = (live?.events as CampusEvent[] | undefined)?.find((e) => e.id === event.id);
+      const blocked = wantOpen && shown && !shown.isOpen && registrationDeadlinePassed(shown);
+      setActionMsg(
+        !shown
+          ? `${event.trackTitle}: the website could not be checked. Open System check.`
+          : blocked
+            ? `${event.trackTitle}: still closed because the deadline (${shown.registrationDeadline}) has passed. Change the date in Tracks & settings.`
+            : shown.isOpen === wantOpen
+              ? `${event.trackTitle}: checked on the website, registration is ${wantOpen ? 'open' : 'closed'}.`
+              : `${event.trackTitle}: not changed. The website still shows registration as ${shown.isOpen ? 'open' : 'closed'}.`
+      );
     } finally {
       setSavingRegistrationFor(null);
     }
@@ -702,7 +825,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
           subtitle: newEvtSubtitle,
           maxTeams: newEvtMaxTeams,
           baseFee: newEvtBaseFee,
-          lunchFee: 100,
+          lunchFee: 0,
           prizePoolTotal: newEvtPrize,
           venueLabel: newEvtVenue,
           eventDateLabel: newEvtDate,
@@ -734,7 +857,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
       'Team Name',
       'Project Title',
       ...DETAIL_FIELDS.map(field => field.label),
-      'Rules version', 'Rules acknowledged at',
+      'Rules version', 'Rules acknowledged at', 'WhatsApp group confirmed at',
       'College',
       'Leader Phone',
       'Leader Email',
@@ -755,7 +878,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
       b.registration.teamName,
       b.registration.projectTitle || '',
       ...DETAIL_FIELDS.map(field => b.registration.details?.[field.key] || ''),
-      b.registration.details?.rulesVersion || '', b.registration.details?.acceptedAt || '',
+      b.registration.details?.rulesVersion || '', b.registration.details?.acceptedAt || '', b.registration.details?.whatsappJoinedAt || '',
       b.registration.collegeName,
       b.registration.leaderPhone,
       b.registration.leaderEmail,
@@ -866,33 +989,17 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
             <div className="break-all text-xs font-medium text-slate-500">
               {EVENT_BRAND} Administration · {adminEmail}
             </div>
-            <h1 className="event-page-heading mt-1 text-2xl font-bold text-slate-900">Payment Verification &amp; Operations Desk</h1>
+            <h1 className="event-page-heading mt-1 text-2xl font-bold text-slate-900">Registration desk</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void fetchOverview()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
-            </button>
-            <button
-              type="button"
-              onClick={exportCsv}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              Print Summary
             </button>
             <button
               type="button"
@@ -918,23 +1025,28 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     {event.trackTitle} — {event.title}
                   </h2>
                   <p role="status" className="mt-1 text-xs font-medium text-slate-700">
-                    {!event.isOpen ? 'Closed manually' : event.registrationFull ? 'Closed automatically · All slots full' : 'Open · Automatic mode'}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
                     {!event.isOpen
-                      ? 'Enable automatic registration to accept teams when slots are available.'
-                      : `Closes automatically at ${event.maxTeams} active teams.`}
+                      ? 'Closed manually'
+                      : registrationDeadlinePassed(event)
+                        ? `Closed · deadline was ${event.registrationDeadline}`
+                        : event.registrationFull
+                          ? 'Closed automatically · all slots full'
+                          : `Open until ${event.registrationDeadline}`}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                    {kpis.seats.get(event.id)?.active ?? 0} of {event.maxTeams} team slots taken ·{' '}
+                    {kpis.seats.get(event.id)?.verified ?? 0} approved
                   </p>
                 </div>
                 <button
                   type="button"
                   disabled={Boolean(savingRegistrationFor)}
                   onClick={() => void changeRegistrationMode(event)}
-                  className={`min-h-10 rounded-md px-3.5 text-xs font-semibold text-white disabled:opacity-50 ${
-                    event.isOpen ? 'bg-red-700 hover:bg-red-800' : 'bg-slate-900 hover:bg-slate-800'
+                  className={`min-h-10 rounded-md px-3.5 text-xs font-semibold disabled:opacity-50 ${
+                    event.isOpen ? 'border border-red-300 bg-white text-red-700 hover:bg-red-50' : 'bg-slate-900 text-white hover:bg-slate-800'
                   }`}
                 >
-                  {savingRegistrationFor === event.id ? 'Saving…' : event.isOpen ? 'Close registration' : 'Enable automatic registration'}
+                  {savingRegistrationFor === event.id ? 'Saving…' : event.isOpen ? 'Close registration' : 'Open registration'}
                 </button>
               </section>
             ))}
@@ -950,17 +1062,21 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
 
         <div className="no-print mt-5 flex flex-wrap items-center gap-x-1 border-b border-slate-200">
           {([
-            ['queue', 'Verification Queue'],
+            ['queue', kpis.pending > 0 ? `Review (${kpis.pending})` : 'Review'],
+            ['rosters', 'Teams & participants'],
             ['check-in', kpis.checkedInMembers > 0 ? `Check-in (${kpis.checkedInMembers})` : 'Check-in'],
             ['volunteers', 'Volunteers'],
-            ['rosters', 'Team Rosters & Meals'],
-            ['events', 'Tracks & UPI QR Setup'],
+            ['announcements', 'Announcements'],
+            ['events', 'Tracks & settings'],
+            ['system', 'System check'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
               aria-pressed={tab === key}
               onClick={() => {
+                setAnnouncementDraft(null);
+                setActionMsg('');
                 if (tab === 'check-in' && key !== 'check-in') void fetchOverview(token);
                 setTab(key);
               }}
@@ -973,63 +1089,54 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
           ))}
         </div>
 
-        {tab !== 'volunteers' && tab !== 'check-in' && (
-          <>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button
-                disabled={exporting || loading}
-                onClick={() => void exportReport('xlsx')}
-                className="rounded-md bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-              >
-                {exporting ? 'Preparing report…' : 'Export Excel (.xlsx)'}
-              </button>
-              <button
-                disabled={exporting || loading}
-                onClick={() => void exportReport('pdf')}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-              >
-                Export PDF
-              </button>
-              <span className="text-xs text-slate-500">Exports use the filters below.</span>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <div className="rounded-lg border border-slate-200 bg-white p-3.5">
-                <div className="text-xs text-slate-500">Total Registrations</div>
-                <div className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">{kpis.total}</div>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-white p-3.5">
-                <div className="text-xs text-slate-500">Pending Review</div>
-                <div className="mt-1 font-mono text-xl font-bold text-amber-600 tabular-nums">{kpis.pending}</div>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-white p-3.5">
-                <div className="text-xs text-slate-500">Verified Teams</div>
-                <div className="mt-1 font-mono text-xl font-bold text-emerald-700 tabular-nums">{kpis.verified}</div>
-                {kpis.checkedInMembers > 0 && (
-                  <div className="mt-0.5 text-[11px] font-medium text-emerald-700">
-                    {kpis.checkedInMembers} members · {kpis.checkedInTeams} teams checked in
-                  </div>
-                )}
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-white p-3.5">
-                <div className="text-xs text-slate-500">Verified Collections</div>
-                <div className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
-                  ₹{kpis.verifiedRevenue.toLocaleString('en-IN')}
-                </div>
-              </div>
-              <div className="col-span-2 rounded-lg border border-slate-200 bg-white p-3.5 lg:col-span-1">
-                <div className="text-xs text-slate-500">Verified Meals (V / NV)</div>
-                <div className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
-                  {kpis.totalVeg} Veg · {kpis.totalNonVeg} NV
-                </div>
-              </div>
-            </div>
-
-            {actionMsg && (
+        {actionMsg && (
               <div role="status" aria-live="polite" className="no-print mt-4 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-medium text-slate-800">
                 {actionMsg}
               </div>
             )}
+
+        {(tab === 'queue' || tab === 'rosters') && (
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[
+                {
+                  label: 'All teams', value: kpis.total, tone: 'text-slate-900', apply: () => showOnly({}),
+                  on: statusFilter === 'all' && whatsappFilter === 'all',
+                  note: `${kpis.participants} active participants${kpis.rejected ? ` · ${kpis.rejected} rejected` : ''}`,
+                },
+                {
+                  label: 'To review', value: kpis.pending, tone: 'text-amber-700', apply: () => showOnly({ status: 'pending' }),
+                  on: statusFilter === 'pending',
+                  note: [kpis.waitlisted && `${kpis.waitlisted} waitlisted`, kpis.reupload && `${kpis.reupload} re-upload`].filter(Boolean).join(' · ') || 'Waiting for a decision',
+                },
+                {
+                  label: 'Approved', value: kpis.verified, tone: 'text-emerald-700', apply: () => showOnly({ status: 'verified' }),
+                  on: statusFilter === 'verified',
+                  note: `${kpis.checkedInMembers} members from ${kpis.checkedInTeams} teams checked in`,
+                },
+                {
+                  label: 'WhatsApp not joined', value: kpis.whatsappMissing, tone: 'text-amber-700', apply: () => showOnly({ whatsapp: 'missing' }),
+                  on: whatsappFilter === 'missing',
+                  note: `${kpis.active - kpis.whatsappMissing} of ${kpis.active} active teams confirmed`,
+                },
+              ].map((card) => (
+                <button
+                  key={card.label}
+                  type="button"
+                  aria-pressed={card.on}
+                  onClick={card.apply}
+                  className={`rounded-lg border bg-white p-3.5 text-left hover:border-slate-500 ${card.on ? 'border-slate-900' : 'border-slate-200'}`}
+                >
+                  <span className="block text-xs font-medium text-slate-600">{card.label}</span>
+                  <span className={`mt-1 block text-2xl font-bold tabular-nums ${card.tone}`}>{card.value}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{card.note}</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-600 tabular-nums">
+              Approved meals: {kpis.verifiedVeg} veg, {kpis.verifiedNonVeg} non-veg
+              {hasPaid && ` · Approved collections: ₹${kpis.verifiedRevenue.toLocaleString('en-IN')}`}
+            </p>
 
             <fieldset aria-label="Registration filters" disabled={processingDecision} className="no-print mt-5 min-w-0 rounded-lg border border-slate-200 bg-white p-4">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -1040,7 +1147,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     aria-label="Search registrations"
-                    placeholder="Search team, project, college, email, phone or UTR"
+                    placeholder="Search team, project, college, email or phone"
                     className="min-h-10 w-full min-w-0 rounded border border-slate-300 py-2 pr-3 pl-8 text-xs focus:border-slate-900 focus:outline-none"
                   />
                   <button
@@ -1075,6 +1182,11 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     <option value="yes">Lunch opted in</option>
                     <option value="no">No lunch</option>
                   </select>
+                  <select aria-label="Filter by WhatsApp group" value={whatsappFilter} onChange={(e) => setWhatsappFilter(e.target.value)} className="min-h-10 rounded border border-slate-300 p-2 text-xs">
+                    <option value="all">WhatsApp: all teams</option>
+                    <option value="joined">WhatsApp: joined</option>
+                    <option value="missing">WhatsApp: not joined</option>
+                  </select>
                   <label className="flex items-center gap-2 text-xs text-slate-600">
                     From
                     <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="min-h-10 min-w-0 flex-1 rounded border border-slate-300 p-2" />
@@ -1091,22 +1203,29 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <span role="status">Showing {filteredBundles.length} of {bundles.length} teams · dates in IST</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setEventFilter('all');
-                    setStatusFilter('all');
-                    setLunchFilter('all');
-                    setDateFrom('');
-                    setDateTo('');
-                    setSortOrder('newest');
-                  }}
-                  className="min-h-9 px-2 font-medium text-slate-900 hover:underline"
-                >
-                  Clear filters
-                </button>
+                <span role="status">Showing {filteredBundles.length} of {bundles.length} teams · dates in IST · exports use these filters</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={clearFilters} className="min-h-9 px-2 font-medium text-slate-900 hover:underline">
+                    Clear filters
+                  </button>
+                  {([
+                    [exporting ? 'Preparing…' : 'Excel', Download, () => void exportReport('xlsx')],
+                    ['PDF', Download, () => void exportReport('pdf')],
+                    ['CSV', Download, exportCsv],
+                    ['Print', Printer, () => window.print()],
+                    ['Copy WhatsApp numbers', Copy, () => void copyWhatsappNumbers()],
+                  ] as const).map(([label, Icon, run]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      disabled={exporting || loading || !filteredBundles.length}
+                      onClick={run}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </fieldset>
           </>
@@ -1127,7 +1246,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
           <div className="mt-6 grid gap-6 lg:grid-cols-12">
             <div ref={queueRef} className="min-w-0 scroll-mt-20 rounded-lg border border-slate-200 bg-white lg:col-span-7">
               <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5">
-                <h2 className="text-sm font-semibold text-slate-900">Payment review</h2>
+                <h2 className="text-sm font-semibold text-slate-900">Teams to review</h2>
                 <div role="group" aria-label="Quick review filters" className="flex gap-1.5">
                   {([['pending', 'Pending'], ['verified', 'Approved']] as const).map(([status, label]) => (
                     <button
@@ -1156,17 +1275,26 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
               </div>
 
               {checkedIds.size > 0 && (
-                <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800">
                   <span>{checkedIds.size} selected</span>
                   <span className="flex gap-2">
-                    <button type="button" onClick={() => setCheckedIds(new Set())} className="rounded border border-red-200 bg-white px-2.5 py-1 font-medium hover:bg-red-100">
+                    <button type="button" onClick={() => setCheckedIds(new Set())} className="min-h-9 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-100">
                       Clear selection
                     </button>
                     <button
                       type="button"
-                      disabled={deleting}
+                      disabled={bulkApproving || deleting || !bulkApprovable.length}
+                      title={bulkApprovable.length ? undefined : 'Select pending teams on a free track. Paid teams need an individual payment check.'}
+                      onClick={() => void approveSelected()}
+                      className="min-h-9 rounded bg-emerald-700 px-2.5 py-1 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                    >
+                      {bulkApproving ? 'Approving…' : `Approve pending (${bulkApprovable.length})`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleting || bulkApproving}
                       onClick={() => void deleteRecords([...checkedIds])}
-                      className="rounded bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                      className="min-h-9 rounded border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                     >
                       {deleting ? 'Deleting…' : `Delete selected (${checkedIds.size})`}
                     </button>
@@ -1175,7 +1303,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
               )}
 
               {filteredBundles.length === 0 ? (
-                <div className="p-10 text-center text-xs text-slate-500">No registrations match the current filters.</div>
+                <div className="p-10 text-center text-xs text-slate-500">{bundles.length ? 'No teams match these filters.' : 'No teams have registered yet.'}</div>
               ) : (
                 <div role="region" aria-label="Registration queue" tabIndex={0} className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -1193,8 +1321,8 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         </th>
                         <th className="px-3 py-2.5 font-medium">Team ID</th>
                         <th className="px-3 py-2.5 font-medium">Team &amp; Track</th>
-                        <th className="hidden px-3 py-2.5 font-medium sm:table-cell">UTR Ref</th>
-                        <th className="hidden px-3 py-2.5 text-right font-medium sm:table-cell">Amount</th>
+                        <th className="hidden px-3 py-2.5 font-medium sm:table-cell">WhatsApp</th>
+                        {hasPaid && <th className="hidden px-3 py-2.5 font-medium sm:table-cell">Payment</th>}
                         <th className="px-3 py-2.5 font-medium">Status</th>
                       </tr>
                     </thead>
@@ -1234,22 +1362,25 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                             </td>
                             <td className="px-2 py-2.5 sm:px-3">
                               <div className="font-medium text-slate-900">{b.registration.teamName}</div>
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-xs text-slate-500">
                                 {b.event.trackTitle} · {b.registration.collegeName}
                               </div>
-                              <div className="mt-0.5 font-mono text-[11px] text-slate-700 sm:hidden">
-                                ₹{b.registration.totalFee} · {utr}
+                              <div className="mt-1 sm:hidden">
+                                WhatsApp: <WhatsAppBadge joinedAt={b.registration.details?.whatsappJoinedAt} />
+                                {b.registration.totalFee > 0 && <span className="ml-2">₹{b.registration.totalFee}</span>}
                               </div>
                             </td>
-                            <td className="hidden px-3 py-2.5 font-mono text-[11px] whitespace-nowrap text-slate-700 sm:table-cell">
-                              {utr}
+                            <td className="hidden px-3 py-2.5 sm:table-cell">
+                              <WhatsAppBadge joinedAt={b.registration.details?.whatsappJoinedAt} />
                             </td>
-                            <td className="hidden px-3 py-2.5 text-right font-mono font-semibold whitespace-nowrap tabular-nums sm:table-cell">
-                              ₹{b.registration.totalFee}
-                            </td>
+                            {hasPaid && (
+                              <td className="hidden px-3 py-2.5 whitespace-nowrap text-slate-700 tabular-nums sm:table-cell">
+                                {b.registration.totalFee > 0 ? `₹${b.registration.totalFee} · ${utr}` : 'Free'}
+                              </td>
+                            )}
                             <td className="px-3 py-2.5 sm:whitespace-nowrap">
                               <span
-                                className={`inline-block rounded px-2 py-0.5 text-[11px] font-semibold uppercase sm:whitespace-nowrap ${
+                                className={`inline-block rounded px-2 py-0.5 text-xs font-semibold uppercase sm:whitespace-nowrap ${
                                   b.registration.status === 'verified'
                                     ? 'bg-emerald-50 text-emerald-700'
                                     : b.registration.status === 'pending'
@@ -1307,8 +1438,8 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
               )}
               {!selectedBundle ? (
                 <div className="flex h-full min-h-[320px] flex-col items-center justify-center text-center text-xs text-slate-500">
-                  Select a team row from the queue to inspect the uploaded payment screenshot, verify UTR uniqueness, and
-                  approve or reject.
+                  Select a team row from the queue to check its details{hasPaid ? ', payment proof' : ''} and WhatsApp
+                  status, then approve or reject it.
                 </div>
               ) : (
                 <div>
@@ -1343,7 +1474,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       <button
                         type="button"
                         onClick={() => void handleResendEmail(selectedBundle.registration.id)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded border border-slate-300 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex min-h-9 items-center gap-1 rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                       >
                         <Mail className="h-3 w-3" />
                         Resend Email
@@ -1352,7 +1483,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         type="button"
                         disabled={deleting}
                         onClick={() => void deleteRecords([selectedBundle.registration.id])}
-                        className="inline-flex min-h-9 items-center gap-1 rounded border border-red-300 px-2.5 py-1.5 text-[11px] font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        className="inline-flex min-h-9 items-center gap-1 rounded border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                       >
                         <Trash2 className="h-3 w-3" />
                         Delete
@@ -1360,28 +1491,61 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     </div>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-3 gap-2 rounded bg-slate-50 p-3 text-xs">
+                  <div className="mt-3 rounded border border-slate-200 p-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900">
+                        WhatsApp group <WhatsAppBadge joinedAt={selectedBundle.registration.details?.whatsappJoinedAt} />
+                      </span>
+                      <span className="no-print flex flex-wrap gap-1.5">
+                        {!selectedBundle.registration.details?.whatsappJoinedAt && (
+                          <a
+                            href={whatsappReminderUrl(selectedBundle.registration)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-9 items-center gap-1 rounded border border-slate-300 px-2.5 font-medium text-slate-800 hover:bg-slate-50"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> Send reminder
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          disabled={savingWhatsapp}
+                          onClick={() => void handleWhatsapp(!selectedBundle.registration.details?.whatsappJoinedAt)}
+                          className="min-h-9 rounded border border-slate-300 px-2.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          {savingWhatsapp ? 'Saving…' : selectedBundle.registration.details?.whatsappJoinedAt ? 'Mark not joined' : 'Mark joined'}
+                        </button>
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-slate-600">
+                      {selectedBundle.registration.details?.whatsappJoinedAt
+                        ? 'Confirmed by the leader or an organiser. If the number is not in the group, mark it as not joined.'
+                        : 'The QR pass on the website stays locked until this is confirmed.'}
+                    </p>
+                  </div>
+
+                  {selectedBundle.registration.totalFee > 0 && <div className="mt-3 grid grid-cols-3 gap-2 rounded bg-slate-50 p-3 text-xs">
                     <div>
-                      <div className="text-[11px] text-slate-500">Expected Fee</div>
+                      <div className="text-xs text-slate-500">Expected Fee</div>
                       <div className="font-mono font-bold text-slate-900 tabular-nums">
                         ₹{selectedBundle.registration.totalFee}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-slate-500">UTR Reference</div>
+                      <div className="text-xs text-slate-500">UTR Reference</div>
                       <div className="font-mono font-semibold break-all text-slate-900">
                         {selectedBundle.proofs[0]?.utrNumber || '—'}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-slate-500">Meals</div>
+                      <div className="text-xs text-slate-500">Meals</div>
                       <div className="font-mono text-slate-800 tabular-nums">
                         {selectedBundle.registration.vegCount}V / {selectedBundle.registration.nonVegCount}NV
                       </div>
                     </div>
-                  </div>
+                  </div>}
 
-                  <div className="mt-3 rounded border border-slate-200 p-3 text-[11px]">
+                  <div className="mt-3 rounded border border-slate-200 p-3 text-xs">
                     <div className="flex flex-wrap justify-between gap-1 text-slate-500">
                       <span>
                         {selectedBundle.event.title} · {selectedBundle.registration.collegeName}
@@ -1415,14 +1579,15 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                             {m.memberRole} · {m.participantId}
                           </span>
                           {m.attendance && (
-                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
                               Checked in ({m.attendance.checkedInBy})
                             </span>
                           )}
-                          <span className="basis-full text-slate-500">
+                          <div className="basis-full text-slate-500">
                             {[m.collegeOverride, m.academicLevel].filter(Boolean).join(' · ')}
-                            {m.profile && <dl className="mt-2 grid gap-1 text-xs">{PROFILE_COLUMNS.map(([key,label]) => <div key={key}><dt className="inline font-semibold">{label} </dt><dd className="inline">{m.profile?.[key] || 'Not provided'}</dd></div>)}</dl>}
-                          </span>
+                            {m.wantsLunch && ` · ${m.dietType === 'NON_VEG' ? 'Non-veg' : 'Veg'} meal`}
+                            <MemberProfile profile={m.profile} />
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -1433,12 +1598,11 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
 
                   {selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0 ? (
                     <div className="mt-4 rounded border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-800">
-                      <strong>Free registration</strong> — no payment or screenshot to check. Review the team details and
-                      approve or reject.
+                      <strong>Free registration</strong> · no payment to check.
                     </div>
                   ) : (
                   <div className="mt-4">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-slate-600">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                       <span>Payment Screenshot ({selectedBundle.proofs[0]?.upiApp || 'UPI'})</span>
                       {selectedBundle.latestProofUrl && (
                         <button type="button" onClick={() => setZoomImage((z) => !z)} className="text-slate-900 underline">
@@ -1470,9 +1634,25 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
                       aria-label="Reason or note for the team"
-                      placeholder="Reason / Note (required if rejecting or requesting re-upload)"
+                      placeholder="Reason for the team (required to reject)"
                       className="min-h-10 w-full rounded border border-slate-300 px-3 py-2 text-xs focus:border-slate-900 focus:outline-none"
                     />
+                    <div role="group" aria-label="Common reasons" className="flex flex-wrap gap-1.5">
+                      {[
+                        'College ID or student details could not be verified.',
+                        'Duplicate registration for this team.',
+                        'Team details are incomplete. Please register again.',
+                      ].map((reason) => (
+                        <button
+                          key={reason}
+                          type="button"
+                          onClick={() => setRejectReason(reason)}
+                          className="min-h-8 rounded border border-slate-300 px-2 text-left text-xs text-slate-700 hover:bg-slate-50"
+                        >
+                          {reason.split('.')[0]}
+                        </button>
+                      ))}
+                    </div>
                     {decisionNote && (
                       <p
                         role={decisionNote.tone === 'error' ? 'alert' : 'status'}
@@ -1488,12 +1668,12 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     <div className={`admin-review-actions grid gap-2 ${selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
                       <button
                         type="button"
-                        disabled={processingDecision}
+                        disabled={processingDecision || bulkApproving || selectedBundle.registration.status === 'verified'}
                         onClick={() => void handleDecision('approve')}
                         className="inline-flex min-h-10 items-center justify-center gap-1 rounded bg-emerald-700 px-2 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        {processingDecision ? 'Saving…' : 'Approve'}
+                        {processingDecision ? 'Saving…' : selectedBundle.registration.status === 'verified' ? 'Approved' : 'Approve'}
                       </button>
                       {!(selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0) && (
                       <button
@@ -1507,7 +1687,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       )}
                       <button
                         type="button"
-                        disabled={processingDecision}
+                        disabled={processingDecision || bulkApproving || selectedBundle.registration.status === 'rejected'}
                         onClick={() => void handleDecision('reject')}
                         className="inline-flex min-h-10 items-center justify-center gap-1 rounded bg-red-600 px-2 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                       >
@@ -1533,7 +1713,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="font-mono font-bold text-slate-900">{b.registration.teamCode}</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         {b.registration.slotNumber
                           ? `${b.registration.groupName} · ${b.registration.slotNumber}`
                           : b.registration.status.replace(/_/g, ' ')}
@@ -1550,20 +1730,23 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   </div>
                   <div className="mt-2 font-semibold text-slate-900">{b.registration.teamName}</div>
                   {b.registration.projectTitle && <div className="text-slate-700">{b.registration.projectTitle}</div>}
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-xs text-slate-500">
                     {b.event.trackTitle} · {b.registration.collegeName}
                   </div>
-                  <ul className="mt-2 space-y-1 rounded bg-slate-50 p-2 text-[11px]">
+                  <ul className="mt-2 space-y-1 rounded bg-slate-50 p-2 text-xs">
                     {b.members.map((m) => (
                       <li key={m.id}>
                         <span className="font-mono font-semibold text-slate-700">[{m.slotRole}]</span> {m.fullName} ·{' '}
                         <strong>{m.memberRole}</strong> · <span className="font-mono">{m.participantId}</span>
                         <div className="text-slate-500">{[m.collegeOverride, m.academicLevel].filter(Boolean).join(' · ')}
-                            {m.profile && <dl className="mt-2 grid gap-1 text-xs">{PROFILE_COLUMNS.map(([key,label]) => <div key={key}><dt className="inline font-semibold">{label} </dt><dd className="inline">{m.profile?.[key] || 'Not provided'}</dd></div>)}</dl>}</div>
+                            <MemberProfile profile={m.profile} /></div>
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-2 font-mono text-[11px] text-slate-700">
+                  <div className="mt-2 text-xs">
+                    WhatsApp: <WhatsAppBadge joinedAt={b.registration.details?.whatsappJoinedAt} />
+                  </div>
+                  <div className="mt-2 font-mono text-xs text-slate-700">
                     Meals: {b.registration.vegCount} Veg / {b.registration.nonVegCount} NV
                   </div>
                 </li>
@@ -1588,41 +1771,44 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     <tr key={b.registration.id} className="align-top">
                       <td className="px-4 py-3">
                         <div className="font-mono font-bold text-slate-900">{b.registration.teamCode}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {b.registration.slotNumber ? `${b.registration.groupName} · ${b.registration.slotNumber}` : b.registration.status}
                         </div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-slate-900">{b.registration.teamName}</div>
-                        {b.registration.projectTitle && <div className="text-[11px] text-slate-700">{b.registration.projectTitle}</div>}
-                        <div className="text-[11px] text-slate-500">
+                        {b.registration.projectTitle && <div className="text-xs text-slate-700">{b.registration.projectTitle}</div>}
+                        <div className="text-xs text-slate-500">
                           {b.event.trackTitle} · {b.registration.collegeName}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-[11px]">
+                      <td className="px-4 py-3 font-mono text-xs">
                         <div>{b.registration.leaderPhone}</div>
                         <div className="font-sans text-slate-500">{b.registration.leaderEmail}</div>
+                        <div className="mt-1.5 font-sans">
+                          WhatsApp: <WhatsAppBadge joinedAt={b.registration.details?.whatsappJoinedAt} />
+                        </div>
                       </td>
                       <td className="px-4 py-3">
-                        <ul className="space-y-0.5 text-[11px]">
+                        <ul className="space-y-0.5 text-xs">
                           {b.members.map((m) => (
                             <li key={m.id}>
                               <span className="font-mono font-semibold text-slate-700">[{m.slotRole}]</span> {m.fullName} ·{' '}
                               <strong>{m.memberRole}</strong> · <span className="font-mono">{m.participantId}</span>
                               {m.attendance && (
-                                <span className="ml-1.5 inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                <span className="ml-1.5 inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
                                   Checked in ({m.attendance.checkedInBy})
                                 </span>
                               )}
                               <div className="text-slate-500">
                                 {[m.collegeOverride, m.academicLevel].filter(Boolean).join(' · ')}
-                            {m.profile && <dl className="mt-2 grid gap-1 text-xs">{PROFILE_COLUMNS.map(([key,label]) => <div key={key}><dt className="inline font-semibold">{label} </dt><dd className="inline">{m.profile?.[key] || 'Not provided'}</dd></div>)}</dl>}
+                            <MemberProfile profile={m.profile} />
                               </div>
                             </li>
                           ))}
                         </ul>
                       </td>
-                      <td className="px-4 py-3 font-mono text-[11px] tabular-nums">
+                      <td className="px-4 py-3 font-mono text-xs tabular-nums">
                         {b.registration.vegCount} Veg / {b.registration.nonVegCount} NV
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -1643,8 +1829,24 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
           </div>
         )}
 
+        {tab === 'announcements' && (
+          <AdminAnnouncements request={fetchAdmin} events={events} smtpConfigured={smtpConfigured} draft={announcementDraft} />
+        )}
+        {tab === 'system' && <AdminSystemCheck request={fetchAdmin} />}
+
         {tab === 'events' && (
           <div className="mt-6 space-y-6">
+            <AdminStatementControl
+              request={fetchAdmin}
+              onChanged={onEventsUpdated}
+              onAnnounce={() => {
+                setAnnouncementDraft({
+                  title: 'Problem statements are now open',
+                  message: 'Both problem statements are now available on the website. Open the Problem statements section, read your chosen challenge in full and start planning with your team.',
+                });
+                setTab('announcements');
+              }}
+            />
             <div className="grid gap-6 md:grid-cols-2">
               {events.map((evt) => (
                 <div key={evt.id} className="rounded-lg border border-slate-200 bg-white p-5">
@@ -1655,7 +1857,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     </div>
                     {hasRegistrationCapacityLimit(evt.slug) ? (
                       <span className="rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                        {!evt.isOpen || evt.registrationFull ? 'Closed' : 'Open'}
+                        {!evt.isOpen || evt.registrationFull || registrationDeadlinePassed(evt) ? 'Closed' : 'Open'}
                       </span>
                     ) : (
                       <button
@@ -1671,8 +1873,27 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   </div>
 
                   <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
+                    <label className="text-xs text-slate-600 sm:col-span-2">
+                      Registration closes
+                      <input
+                        type="text"
+                        defaultValue={evt.registrationDeadline}
+                        onBlur={(e) => {
+                          const value = e.target.value.trim();
+                          if (value) void handleEventFieldUpdate(evt.id, { registrationDeadline: value });
+                        }}
+                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                      />
+                      <span className="mt-1 block text-slate-500">
+                        {registrationDeadlineTime(evt.registrationDeadline) === null
+                          ? 'No full date found, so registration will not close by date. Use a date such as 15 January 2027.'
+                          : registrationDeadlinePassed(evt)
+                            ? 'This date has passed, so registration is closed. Change the date to reopen it.'
+                            : 'Registration closes by itself at the end of this day (IST).'}
+                      </span>
+                    </label>
                     <div>
-                      <label className="block text-[11px] text-slate-500">Official UPI ID (VPA)</label>
+                      <label className="block text-xs text-slate-500">Official UPI ID (VPA)</label>
                       <input
                         type="text"
                         defaultValue={evt.upiVpa}
@@ -1684,7 +1905,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500">UPI Payee Name</label>
+                      <label className="block text-xs text-slate-500">UPI Payee Name</label>
                       <input
                         type="text"
                         defaultValue={evt.upiPayeeName}
@@ -1693,7 +1914,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500">Entry Fee per Team (₹)</label>
+                      <label className="block text-xs text-slate-500">Entry Fee per Team (₹)</label>
                       <input
                         type="number"
                         min={0}
@@ -1708,7 +1929,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500">Lunch Add-on per Team (₹)</label>
+                      <label className="block text-xs text-slate-500">Lunch Add-on per Team (₹)</label>
                       <input
                         type="number"
                         min={0}
@@ -1723,7 +1944,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500">Venue Label</label>
+                      <label className="block text-xs text-slate-500">Venue Label</label>
                       <input
                         type="text"
                         defaultValue={evt.venueLabel}
@@ -1732,7 +1953,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500">Event Date Label</label>
+                      <label className="block text-xs text-slate-500">Event Date Label</label>
                       <input
                         type="text"
                         defaultValue={evt.eventDateLabel}
@@ -1741,7 +1962,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500">Max Teams</label>
+                      <label className="block text-xs text-slate-500">Max Teams</label>
                       <input
                         type="number"
                         defaultValue={evt.maxTeams}
@@ -1775,7 +1996,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       <div>
                         <div>{evt.qrImageUrl ? 'Static UPI QR Uploaded' : 'No Static QR Image Uploaded'}</div>
                         {evt.qrImageUrl ? (
-                          <div className="mt-1 flex gap-3 text-[11px] font-medium">
+                          <div className="mt-1 flex gap-3 text-xs font-medium">
                             <a href={evt.qrImageUrl} target="_blank" rel="noreferrer" className="text-slate-900 underline">
                               View full size
                             </a>
@@ -1784,8 +2005,8 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                             </button>
                           </div>
                         ) : (
-                          <div className="mt-1 text-[11px] text-slate-500">
-                            {evt.upiVpa ? 'Teams see a QR generated from the UPI VPA.' : 'Upload a QR or set a UPI VPA so teams can pay.'}
+                          <div className="mt-1 text-xs text-slate-500">
+                            {evt.upiVpa ? 'Teams see a QR generated from the UPI VPA.' : 'Not needed while the entry fee is ₹0. For a paid track, upload a QR or set a UPI ID.'}
                           </div>
                         )}
                       </div>
@@ -1812,14 +2033,14 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   </div>
 
                   {evt.qrImageUrl && brokenQrPreview[evt.id] === evt.qrImageUrl && (
-                    <p role="alert" className="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">
+                    <p role="alert" className="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                       The QR image URL failed to load. Check storage bucket visibility and upload again.
                     </p>
                   )}
                   {qrNotice[evt.id] && (
                     <p
                       role="status"
-                      className={`mt-3 rounded border px-3 py-2 text-[11px] ${
+                      className={`mt-3 rounded border px-3 py-2 text-xs ${
                         qrNotice[evt.id].tone === 'ok'
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                           : 'border-red-200 bg-red-50 text-red-700'
@@ -1840,7 +2061,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     </button>
                     {qrPreviewFor === evt.id && (
                       <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                        <p className="text-[11px] text-slate-600">
+                        <p className="text-xs text-slate-600">
                           As shown on the registration payment step (base fee, no lunch).
                         </p>
                         <PaymentQrPanel
@@ -1872,62 +2093,78 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                 Add New Hackathon Track / Campus Event
               </h3>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <input
+                <label className="text-xs text-slate-600">
+                  Track Title (e.g. Open Innovation)
+                  <input
                   type="text"
                   value={newEvtTitle}
                   onChange={(e) => setNewEvtTitle(e.target.value)}
-                  placeholder="Track Title (e.g. Open Innovation)"
-                  className="rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
                 />
-                <input
+                </label>
+                <label className="text-xs text-slate-600">
+                  Label (e.g. Problem Statement 3)
+                  <input
                   type="text"
                   value={newEvtTrack}
                   onChange={(e) => setNewEvtTrack(e.target.value)}
-                  placeholder="Label (e.g. Problem Statement 3)"
-                  className="rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
                 />
-                <input
+                </label>
+                <label className="text-xs text-slate-600">
+                  Short Subtitle
+                  <input
                   type="text"
                   value={newEvtSubtitle}
                   onChange={(e) => setNewEvtSubtitle(e.target.value)}
-                  placeholder="Short Subtitle"
-                  className="rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
                 />
-                <input
+                </label>
+                <label className="text-xs text-slate-600">
+                  Base Fee (₹)
+                  <input
                   type="number"
                   value={newEvtBaseFee}
                   onChange={(e) => setNewEvtBaseFee(Number(e.target.value))}
-                  placeholder="Base Fee (₹)"
-                  className="rounded border border-slate-300 px-3 py-2 font-mono text-xs"
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-xs"
                 />
-                <input
+                </label>
+                <label className="text-xs text-slate-600">
+                  Max Teams
+                  <input
                   type="number"
                   value={newEvtMaxTeams}
                   onChange={(e) => setNewEvtMaxTeams(Number(e.target.value))}
-                  placeholder="Max Teams"
-                  className="rounded border border-slate-300 px-3 py-2 font-mono text-xs"
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-xs"
                 />
-                <input
+                </label>
+                <label className="text-xs text-slate-600">
+                  Prize Pool (₹)
+                  <input
                   type="number"
                   value={newEvtPrize}
                   onChange={(e) => setNewEvtPrize(Number(e.target.value))}
-                  placeholder="Prize Pool (₹)"
-                  className="rounded border border-slate-300 px-3 py-2 font-mono text-xs"
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-xs"
                 />
-                <input
+                </label>
+                <label className="text-xs text-slate-600">
+                  Event Dates
+                  <input
                   type="text"
                   value={newEvtDate}
                   onChange={(e) => setNewEvtDate(e.target.value)}
-                  placeholder="Event Dates"
-                  className="rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
                 />
-                <input
+                </label>
+                <label className="text-xs text-slate-600">
+                  Campus Venue
+                  <input
                   type="text"
                   value={newEvtVenue}
                   onChange={(e) => setNewEvtVenue(e.target.value)}
-                  placeholder="Campus Venue"
-                  className="rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
                 />
+                </label>
               </div>
               <button
                 type="submit"

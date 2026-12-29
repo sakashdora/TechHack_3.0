@@ -106,6 +106,22 @@ export async function trackBundle(teamCode: string, leaderPhone: string): Promis
   return rows[0] ? loadBundle(pool, rows[0]) : null;
 }
 
+/** Keeps the first confirmation time. `joined: false` clears it (organiser correction). */
+export async function setWhatsappJoined(registrationId: string, joined: boolean): Promise<StoredRegistration | null> {
+  if (!UUID.test(registrationId)) return null;
+  const pool = await db();
+  const { rows } = await pool.query(
+    joined
+      ? `update registrations set updated_at = now(),
+           registration_details = jsonb_build_object('whatsappJoinedAt', $2::text) || registration_details
+         where id = $1 returning *`
+      : `update registrations set updated_at = now(), registration_details = registration_details - 'whatsappJoinedAt'
+         where id = $1 returning *`,
+    joined ? [registrationId, new Date().toISOString()] : [registrationId]
+  );
+  return rows[0] ? mapSupabaseRegistration(rows[0]) : null;
+}
+
 // ---------------------------------------------------------------- events
 
 export async function listEvents(): Promise<CampusEvent[]> {
@@ -532,12 +548,12 @@ export async function decide(input: {
     const updated = approve
       ? await c.query(
           `update registrations set status = 'verified', slot_number = $2, group_name = $3, rejection_reason = null,
-             updated_at = now(), last_email_status = 'pending_send', last_email_at = null where id = $1 returning *`,
+             updated_at = now(), last_email_status = 'none', last_email_at = null where id = $1 returning *`,
           [reg.id, slot!.slotNumber, slot!.groupName]
         )
       : await c.query(
           `update registrations set status = $2, rejection_reason = $3, slot_number = null, group_name = null,
-             updated_at = now(), last_email_status = 'pending_send', last_email_at = null where id = $1 returning *`,
+             updated_at = now(), last_email_status = 'none', last_email_at = null where id = $1 returning *`,
           [reg.id, nextStatus, reasonText]
         );
 

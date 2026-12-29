@@ -44,7 +44,7 @@
 .heritage-assessment-question {
   max-width: 24ch;
   margin-top: .25rem;
-  font-family: "Anek Latin", var(--font-sans);
+  font-family: var(--font-sans);
   font-size: clamp(1.45rem, 3vw, 2.1rem);
   font-weight: 650;
   line-height: 1.05;

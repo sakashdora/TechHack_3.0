@@ -7,16 +7,16 @@
 
 .sealed-steps { display: grid; gap: .6rem; margin: 0 0 .9rem; padding: 0; list-style: none; }
 .sealed-steps li { display: grid; grid-template-columns: 7.2rem 1fr; align-items: baseline; gap: .1rem 1rem; padding: .95rem calc(var(--hole) * 2); font-size: 1.02rem; line-height: 1.4; }
-.sealed-steps time { font-family: var(--font-display); font-size: 1.25rem; font-weight: 650; }
+.sealed-steps time { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
 
 .sealed-bundle { position: relative; }
 .sealed-cover { z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; min-height: 8.5rem; padding: 1.3rem calc(var(--hole) * 2); }
 .sealed-cover p { margin: 0; }
-.sealed-cover strong { display: block; font-family: var(--font-display); font-size: clamp(1.5rem, 5cqi, 2.3rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.sealed-cover strong { display: block; font-family: var(--font-display); font-size: clamp(1.5rem, 5cqi, 2.3rem); font-weight: 700; line-height: 1.15; }
 .sealed-cover span { display: block; max-width: 34ch; margin-top: .4rem; font-size: 1.05rem; line-height: 1.45; }
 .sealed-cover time { font-weight: 750; white-space: nowrap; }
 .sealed-count { flex: none; text-align: center; font-weight: 700; }
-.sealed-count b { display: block; font-family: var(--font-display); font-size: clamp(3rem, 11cqi, 4.8rem); font-weight: 600; line-height: .9; letter-spacing: -.04em; font-variant-numeric: lining-nums; }
+.sealed-count b { display: block; font-family: var(--font-display); font-size: clamp(3rem, 11cqi, 4.8rem); font-weight: 700; line-height: 1.15; font-variant-numeric: lining-nums; }
 .sealed-bundle > i { height: 15px; margin-top: 2px; }
 .sealed-bundle > i:nth-of-type(2) { margin-inline: 3px -2px; }
 .sealed-bundle > i:nth-of-type(3) { margin-inline: -2px 4px; }

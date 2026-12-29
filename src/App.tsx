@@ -21,6 +21,8 @@ const TrackStatusView = lazy(() =>
   import('./components/TrackStatusView').then((module) => ({ default: module.TrackStatusView }))
 );
 
+const TeamView = lazy(() => import('./components/TeamView').then((module) => ({ default: module.TeamView })));
+
 function parseLocationRoute(): AppRoute {
   const path = window.location.pathname;
   const search = new URLSearchParams(window.location.search);
@@ -32,6 +34,9 @@ function parseLocationRoute(): AppRoute {
   }
   if (path === '/track' || path === '/track/') {
     return { page: 'track', prefillCode: search.get('code') || undefined };
+  }
+  if (path === '/team' || path === '/team/') {
+    return { page: 'team' };
   }
   if (path === '/admin' || path === '/admin/') {
     return { page: 'admin' };
@@ -62,7 +67,8 @@ export default function App() {
       if (res.ok) {
         const json = await res.json();
         if (Array.isArray(json.events) && json.events.length > 0) {
-          setEvents(json.events);
+          // Same data keeps the same object, so the regular refresh does not re-render the page.
+          setEvents((current) => (JSON.stringify(current) === JSON.stringify(json.events) ? current : json.events));
           return json.events as CampusEvent[];
         }
       }
@@ -78,6 +84,17 @@ export default function App() {
   useEffect(() => {
     void refreshEvents();
   }, [eventRouteSlug, refreshEvents]);
+
+  // Open pages pick up unlocked statements and closed registration without a reload.
+  useEffect(() => {
+    const refresh = () => document.visibilityState === 'visible' && void refreshEvents();
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [refreshEvents]);
 
   useEffect(() => {
     const onPopState = () => startTransition(() => setRoute(parseLocationRoute()));
@@ -95,6 +112,7 @@ export default function App() {
       event: `${name || 'Problem Statement'} | ${suffix}`,
       register: `Team Registration${name ? ' — ' + name : ''} | ${suffix}`,
       track: `Track Registration | ${suffix}`,
+      team: `Organisers and Coordinators | ${suffix}`,
       admin: `Admin Desk | ${suffix}`,
       volunteer: `Check-in Desk | ${suffix}`,
     };
@@ -103,6 +121,7 @@ export default function App() {
       event: event?.subtitle || 'The two heritage challenges, prizes and judging criteria for Srusti TechHack 3.0 at SAMT Bhubaneswar.',
       register: `Register your team of 3–5 student members for ${name || 'Srusti TechHack 3.0'} at SAMT Bhubaneswar.`,
       track: 'Check your Srusti TechHack 3.0 team verification status and download your campus check-in QR pass.',
+      team: 'Meet the convener, coordinators and student organisers of Srusti TechHack 3.0 at SAMT Bhubaneswar.',
       admin: 'Organizer administration desk for Srusti TechHack 3.0.',
       volunteer: 'Volunteer QR check-in desk for Srusti TechHack 3.0.',
     };
@@ -111,6 +130,7 @@ export default function App() {
       event: 'slug' in route ? `/events/${route.slug}` : '/events/genbridge',
       register: 'slug' in route ? `/register/${route.slug}` : '/register/genbridge',
       track: '/track',
+      team: '/team',
       admin: '/admin',
       volunteer: '/volunteer',
     };
@@ -156,7 +176,7 @@ export default function App() {
 
     // Emit route-specific BreadcrumbList JSON-LD on public sub-routes; remove on home/staff views.
     const existingLd = document.head.querySelector<HTMLScriptElement>('script[data-route-schema="1"]');
-    if (route.page === 'event' || route.page === 'register' || route.page === 'track') {
+    if (route.page === 'event' || route.page === 'register' || route.page === 'track' || route.page === 'team') {
       const crumbs: Array<{ name: string; item: string }> = [{ name: 'Srusti TechHack 3.0', item: `${siteOrigin}/` }];
       if (route.page === 'event' || route.page === 'register') {
         const slug = route.slug;
@@ -165,6 +185,8 @@ export default function App() {
         if (route.page === 'register') {
           crumbs.push({ name: 'Team Registration', item: `${siteOrigin}/register/${slug}` });
         }
+      } else if (route.page === 'team') {
+        crumbs.push({ name: 'Organisers and Coordinators', item: `${siteOrigin}/team` });
       } else {
         crumbs.push({ name: 'Track Status', item: `${siteOrigin}/track` });
       }
@@ -200,7 +222,7 @@ export default function App() {
 
   useSmoothScroll(route.page !== 'admin' && route.page !== 'volunteer');
 
-  const publicPage = route.page === 'home' || route.page === 'event' || route.page === 'register' || route.page === 'track';
+  const publicPage = route.page !== 'admin' && route.page !== 'volunteer';
 
   const defaultSlug = events[0]?.slug || 'genbridge';
   const activeEvent =
@@ -246,6 +268,7 @@ export default function App() {
               </main>
             ))}
           {route.page === 'track' && <TrackStatusView prefillCode={route.prefillCode} onNavigate={navigate} />}
+          {route.page === 'team' && <TeamView />}
           {route.page === 'admin' && <AdminDashboardView onEventsUpdated={refreshEvents} onNavigate={navigate} />}
           {route.page === 'volunteer' && <VolunteerDashboardView onNavigate={navigate} />}
           </div>

@@ -28,7 +28,7 @@ const academySocials = [
 const eventLinks = [
   ['prizes', 'Prizes and judging'],
   ['journey', 'How it works'],
-  ['info-desk', 'Dates and contacts'],
+  ['info-desk', 'Dates and venue'],
   ['story', 'Story'],
   ['faq', 'FAQ'],
 ];
@@ -111,6 +111,7 @@ export function SiteFooter({ events, isHome, onNavigate }: SiteFooterProps) {
               {eventLinks.map(([id, label]) => (
                 <li key={id}><a href={`/#${id}`} onClick={goToSection(id)}>{label}</a></li>
               ))}
+              <li><a {...spaLinkProps({ page: 'team' }, onNavigate)}>Coordinators</a></li>
             </ul>
           </nav>
 

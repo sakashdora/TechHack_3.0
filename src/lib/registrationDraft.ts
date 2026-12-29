@@ -26,6 +26,7 @@ export interface RegistrationDraft {
 
 const DRAFT_KEY = 'samt_techhack_draft_v2';
 const LAST_TEAM_KEY = 'samt_techhack_last_team_code';
+const PENDING_JOIN_KEY = 'samt_techhack_pending_whatsapp';
 const DRAFT_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
 function isDraft(value: unknown): value is RegistrationDraft {
@@ -81,6 +82,52 @@ export function saveDraft(draft: Omit<RegistrationDraft, 'version' | 'savedAt'>)
 export function clearDraft(): void {
   try {
     localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+/** A submitted team that still has to join the WhatsApp group. Kept so a reload returns to that step. */
+export interface PendingJoin {
+  eventSlug: string;
+  teamCode: string;
+  teamName: string;
+  leaderName: string;
+  leaderPhone: string;
+  memberCount: number;
+  totalFee: number;
+  status: string;
+  emailNote: string;
+}
+
+export function loadPendingJoin(eventSlug: string): PendingJoin | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_JOIN_KEY) || 'null') as PendingJoin | null;
+    const valid =
+      p &&
+      p.eventSlug === eventSlug &&
+      [p.teamCode, p.teamName, p.leaderName, p.leaderPhone, p.status, p.emailNote].every((v) => typeof v === 'string') &&
+      typeof p.memberCount === 'number' &&
+      typeof p.totalFee === 'number';
+    return valid ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePendingJoin(pending: PendingJoin): void {
+  try {
+    localStorage.setItem(PENDING_JOIN_KEY, JSON.stringify(pending));
+  } catch {
+    // Track Status still asks for the confirmation.
+  }
+}
+
+/** With a team code, clears only that team's reminder. */
+export function clearPendingJoin(teamCode?: string): void {
+  try {
+    if (teamCode && JSON.parse(localStorage.getItem(PENDING_JOIN_KEY) || 'null')?.teamCode !== teamCode) return;
+    localStorage.removeItem(PENDING_JOIN_KEY);
   } catch {
     // Nothing to clear.
   }
