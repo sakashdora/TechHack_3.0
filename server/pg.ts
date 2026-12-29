@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { FULL_EVENTS } from './problemStatements.js';
 
@@ -223,8 +224,10 @@ alter table announcement_deliveries
 `;
 
 let readyPromise: Promise<void> | null = null;
+const schemaRevision = createHash('sha256').update(SCHEMA_SQL).update(JSON.stringify(FULL_EVENTS)).digest('hex');
+const schemaRevisionKey = `schema_revision:${schemaRevision}`;
 
-/** Creates tables (idempotent) and seeds the default tracks once per process. */
+/** Ensures this schema revision is applied before the process serves database requests. */
 export function ensureDatabaseReady(): Promise<void> {
   if (!readyPromise) {
     readyPromise = migrate().catch((err) => {
@@ -238,8 +241,17 @@ export function ensureDatabaseReady(): Promise<void> {
 async function migrate(): Promise<void> {
   const client = await getPool().connect();
   try {
-    await client.query('select pg_advisory_lock(727001)');
-    try {
+    await client.query('begin');
+    await client.query("set local lock_timeout = '8s'");
+    await client.query("set local statement_timeout = '20s'");
+    // Transaction poolers preserve the connection until commit. Use the two-key
+    // namespace so stale session locks from previous deployments cannot block it.
+    await client.query('select pg_advisory_xact_lock(727001, 1)');
+    const settings = await client.query("select to_regclass('app_settings') is not null as present");
+    const applied = settings.rows[0].present
+      ? await client.query('select 1 from app_settings where key = $1', [schemaRevisionKey])
+      : null;
+    if (!applied?.rowCount) {
       await client.query(SCHEMA_SQL);
       for (const evt of FULL_EVENTS) {
         await client.query(
@@ -255,9 +267,12 @@ async function migrate(): Promise<void> {
           ]
         );
       }
-    } finally {
-      await client.query('select pg_advisory_unlock(727001)');
+      await client.query("insert into app_settings (key, value) values ($1, 'true'::jsonb)", [schemaRevisionKey]);
     }
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
   } finally {
     client.release();
   }
