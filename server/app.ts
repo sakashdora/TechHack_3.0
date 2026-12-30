@@ -82,6 +82,14 @@ async function requireAdmin(req: AdminRequest, res: Response, next: NextFunction
   return next();
 }
 
+/**
+ * Lets Vercel's edge answer public reads (?cdn=1) for a few seconds, so visitors do not wait for a function or the database.
+ * Browsers still store nothing, and requests without the flag always reach the server.
+ */
+function allowEdgeCache(req: Request, res: Response) {
+  if (req.query.cdn === '1') res.setHeader('Vercel-CDN-Cache-Control', 'max-age=15, stale-while-revalidate=60');
+}
+
 export function createApiApp(): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -139,10 +147,11 @@ export function createApiApp(): Express {
     }
   });
 
-  app.get('/api/events', async (_req, res) => {
+  app.get('/api/events', async (req, res) => {
     try {
       const [events, mode] = await Promise.all([listPublicEvents(), getStatementMode()]);
       res.setHeader('Cache-Control', 'no-store');
+      allowEdgeCache(req, res);
       res.json({ events: events.map((event) => closeAfterDeadline(publicEvent(event, Date.now(), mode))) });
     } catch (err) {
       const { code, message } = (err ?? {}) as { code?: string; message?: string };
@@ -169,9 +178,11 @@ export function createApiApp(): Express {
     return res.sendFile(path.resolve('server/files/srusti-techhack-3-problem-statements.pdf'), { cacheControl: false });
   });
 
-  app.get('/api/announcements', async (_req, res) => {
+  app.get('/api/announcements', async (req, res) => {
     try {
-      return res.json({ announcements: await listPublicAnnouncements() });
+      const announcements = await listPublicAnnouncements();
+      allowEdgeCache(req, res);
+      return res.json({ announcements });
     } catch {
       return res.status(500).json({ error: 'Announcements are unavailable right now.' });
     }

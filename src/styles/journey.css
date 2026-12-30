@@ -1,0 +1,70 @@
+/* ───────── How it works (home): the brochure's lion travels the steps ───────── */
+.journey { --lime: #b9d30b; background: var(--ink); color: var(--sand); }
+.journey-stage { padding: clamp(2.5rem, 4.5vw, 4rem) max(var(--pad-x), calc((100% - 84rem) / 2)); }
+.home .journey .display { font-size: clamp(2.1rem, 4vw, 3.5rem); }
+.journey-art { display: flex; align-items: flex-end; height: 13rem; }
+.journey-art img { width: auto; max-width: 100%; max-height: 100%; }
+.journey-art[data-print] img { border: 6px solid var(--paper); border-radius: 3px; box-shadow: 0 18px 28px -16px rgb(0 0 0 / .8); rotate: -2.5deg; }
+.journey-n { color: var(--lime); font-family: var(--font-display); font-size: 3.6rem; font-weight: 700; line-height: 1; }
+.journey-text h3 { font-family: var(--font-display); font-size: clamp(1.45rem, 2vw, 1.9rem); font-weight: 700; line-height: 1.2; }
+.journey-text p { margin-top: .3rem; color: #d9d5ec; font-size: 1.05rem; line-height: 1.5; }
+
+/* Plain row: reduced motion, and windows too short to pin. */
+.journey ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.75rem; margin-top: 1.5rem; }
+.journey-n { display: block; margin-top: 1rem; }
+.journey-cord, .journey-lion { display: none; }
+
+/* ───────── The trip ───────── */
+@media (min-width: 900px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .journey {
+    --edge: max(var(--pad-x), calc((100vw - 84rem) / 2));
+    --step: 21rem;                                  /* width of one step */
+    --lion: min(24rem, 46svh);
+    --gap: calc(var(--step) + var(--lion) + 1rem);  /* from one step to the next: room for the lion to stand between them */
+    --from: calc(var(--edge) + var(--step));        /* where the cord meets the lion on screen, first and last */
+    --to: calc(100vw - var(--edge) - var(--lion) * .8);
+    --wave: 1.4rem;
+    --road: 60svh;
+    height: 210svh;
+  }
+  .journey-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 0; }
+  .journey .display { position: absolute; top: calc(var(--nav-h) + 1.25rem); left: var(--edge); z-index: 3; }
+  .journey-world { position: absolute; inset: 0; transform: translateX(calc(var(--p, 0) * (var(--to) - var(--from) - 4 * var(--gap)))); will-change: transform; }
+
+  .journey-cord { position: absolute; display: block; top: calc(var(--road) - var(--wave)); left: var(--from); width: calc(4 * var(--gap)); height: calc(2 * var(--wave)); overflow: visible; fill: none; stroke: var(--lime); stroke-width: 7; stroke-linecap: round; clip-path: inset(-3rem calc((1 - var(--p, 0)) * 100%) -3rem -100vw); }
+  .journey-cord--ahead { stroke: rgb(248 239 220 / .28); stroke-width: 3; stroke-dasharray: 2 12; clip-path: none; }
+
+  .journey ol { display: block; margin: 0; }
+  .journey li {
+    /* 0 while the lion is on its way, 1 once it gets here. */
+    --on: clamp(0, (var(--p, 0) - var(--i) * .25) * 9 + 1, 1);
+    position: absolute; top: 0; left: calc(var(--from) + var(--i) * var(--gap) - var(--step)); width: calc(var(--step) - 2.5rem); height: 100%;
+  }
+  .journey-art { position: absolute; bottom: calc(100% - var(--road) + .4rem); left: 0; width: 100%; height: min(15rem, 30svh); transform-origin: 40% 100%; transform: translateY(calc((1 - var(--on)) * 1.2rem)) scale(calc(.78 + .22 * var(--on))); opacity: calc(.3 + .7 * var(--on)); filter: grayscale(calc(1 - var(--on))); }
+  .journey-n { position: absolute; top: calc(var(--road) + var(--wave) + 1.1rem); margin: 0; opacity: calc(.4 + .6 * var(--on)); }
+  .journey-text { position: absolute; top: calc(var(--road) + var(--wave) + 1rem); left: 3.4rem; right: 0; opacity: calc(.55 + .45 * var(--on)); }
+
+  /* The cord leaves the picture 19% from its left edge, at the very bottom: that point rides the curve. */
+  .journey-lion { position: absolute; display: block; top: calc(var(--road) - var(--lion)); left: calc(var(--from) - var(--lion) * .19); z-index: 2; width: var(--lion); transform-origin: 19% 100%; transform: translate(calc(var(--p, 0) * 4 * var(--gap)), calc(sin(var(--p, 0) * 720deg) * var(--wave))) rotate(calc(cos(var(--p, 0) * 720deg) * 2.5deg)); will-change: transform; }
+  .journey-lion img { display: block; width: 100%; height: auto; transform-origin: 19% 100%; animation: lion-nod .62s ease-in-out infinite alternate; }
+}
+/* Nodding along to whatever is in the headphones. */
+@keyframes lion-nod { to { rotate: 1.6deg; } }
+
+/* ───────── Phones and tablets: the lion rides down the rail ───────── */
+@media (max-width: 899px) {
+  .journey-world { position: relative; display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 1rem; margin-top: 1.25rem; }
+  .journey ol { display: grid; grid-column: 2; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; margin: 0; }
+  .journey li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .8rem; padding-bottom: 1.1rem; border-bottom: 1px solid rgb(248 239 220 / .18); }
+  .journey li:last-child { padding-bottom: 0; border: 0; }
+  .journey-art { grid-column: 1 / -1; height: 7rem; margin-bottom: .6rem; }
+  .journey-n { margin: 0; font-size: 2.6rem; }
+  .journey-text p { font-size: 1rem; }
+  /* A cord down the rail, drawn as far as the lion has come. */
+  .journey-world::before { content: ""; grid-area: 1 / 1; justify-self: center; width: 0; border-left: 3px dotted rgb(248 239 220 / .28); }
+  .journey-lion { position: relative; display: block; grid-area: 1 / 1; overflow: clip; }
+  .journey-lion img { position: sticky; top: 45svh; display: block; width: 100%; height: auto; }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .journey-lion img { animation: lion-nod .62s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+}

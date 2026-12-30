@@ -1,6 +1,7 @@
 import { ParticipantProfileFields } from './ParticipantProfileFields';
-import { ACADEMIC_PROGRAMS } from '../lib/participantProfile';
-import { Check, Trash2, Utensils } from 'lucide-react';
+import { ACADEMIC_PROGRAMS, emptyParticipantProfile } from '../lib/participantProfile';
+import { ArrowRight, Check, Copy, Lock, Pencil, Trash2, UserRound } from 'lucide-react';
+import { useState } from 'react';
 import { CollegePicker } from './CollegePicker';
 import {
   MAX_ACADEMIC_LEVEL_LENGTH,
@@ -13,9 +14,17 @@ interface RegistrationMemberCardProps {
   member: MemberInput;
   label: string;
   complete: boolean;
+  /** Only the open member shows its fields; the others show one line. */
+  open: boolean;
+  /** The member to finish first, while this one is locked. */
+  waitingFor?: string;
+  saveLabel: string;
+  onOpen: () => void;
+  onSave: () => void;
   removable: boolean;
   errors: Record<string, string>;
-  leaderCollege?: string;
+  /** The team leader, whose college and course the other members can share. */
+  teamLeader?: MemberInput;
   onChange: (patch: Partial<MemberInput>) => void;
   onRemove?: () => void;
 }
@@ -27,9 +36,14 @@ export function RegistrationMemberCard({
   member,
   label,
   complete,
+  open,
+  waitingFor,
+  saveLabel,
+  onOpen,
+  onSave,
   removable,
   errors,
-  leaderCollege = '',
+  teamLeader,
   onChange,
   onRemove,
 }: RegistrationMemberCardProps) {
@@ -40,19 +54,54 @@ export function RegistrationMemberCard({
   const idError = errors[`${prefix}_participantId`];
   const levelError = errors[`${prefix}_academicLevel`];
   const otherLevelError = errors[`${prefix}_otherAcademicLevel`];
-  const dietError = errors[`${prefix}_dietType`];
   const collegeError = errors[`${prefix}_collegeOverride`];
   const collegeId = `${prefix}-college`;
   const college = member.collegeOverride ?? '';
-  const offerLeaderCollege = !leader && leaderCollege.trim() !== '' && college.trim() !== leaderCollege.trim();
+  const leaderCollege = teamLeader?.collegeOverride?.trim() ?? '';
+  const [otherCollege, setOtherCollege] = useState(college.trim() !== '');
+  const shared = teamLeader?.profile;
+  const offerCopy =
+    !leader && shared && Boolean(teamLeader.academicLevel && shared.department && shared.yearSemester && shared.state && shared.city) &&
+    !(member.academicLevel && member.profile?.department && member.profile.yearSemester && member.profile.city);
+
+  function copyFromLeader() {
+    if (!teamLeader || !shared) return;
+    const { department, yearSemester, state, city, otherCity } = shared;
+    onChange({
+      academicLevel: teamLeader.academicLevel,
+      otherAcademicLevel: teamLeader.otherAcademicLevel,
+      profile: { ...emptyParticipantProfile(), ...member.profile, department, yearSemester, state, city, otherCity },
+    });
+  }
+
+  if (!open) {
+    const StateIcon = complete ? Check : waitingFor ? Lock : UserRound;
+    return (
+      <section className="reg-member-row" data-state={complete ? 'ready' : waitingFor ? 'locked' : 'next'} aria-labelledby={`${prefix}-title`}>
+        <span className="reg-member-state"><StateIcon size={20} aria-hidden="true" /></span>
+        <div>
+          <h3 id={`${prefix}-title`}>{label}</h3>
+          <p>{complete ? `${member.fullName}, ${member.memberRole}` : waitingFor ? `Opens after you fill in ${waitingFor}` : 'Not filled in yet'}</p>
+        </div>
+        {removable && onRemove && (
+          <button type="button" onClick={onRemove} aria-label={`Remove ${label}`}><Trash2 size={16} aria-hidden="true" /> Remove</button>
+        )}
+        {!waitingFor && (
+          <button type="button" onClick={onOpen} aria-label={`${complete ? 'Edit' : 'Fill in'} ${label}`}>
+            <Pencil size={16} aria-hidden="true" /> {complete ? 'Edit' : 'Fill in'}
+          </button>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section
-      className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+      className="reg-member-open rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
       aria-labelledby={`${prefix}-title`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <h3 id={`${prefix}-title`} className="text-base font-bold text-slate-900">
+        <h3 id={`${prefix}-title`} tabIndex={-1} className="text-base font-bold text-slate-900">
           {label}
         </h3>
         <div className="flex items-center gap-3">
@@ -65,7 +114,7 @@ export function RegistrationMemberCard({
             <button
               type="button"
               onClick={onRemove}
-              className="inline-flex min-h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-red-700"
+              className="inline-flex min-h-10 items-center gap-1 rounded-md border border-slate-200 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-red-700"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
             </button>
@@ -73,10 +122,21 @@ export function RegistrationMemberCard({
         </div>
       </div>
 
+      {leader && (
+        <p className="mt-3 text-sm text-slate-600">
+          {member.fullName}, {leaderCollege}
+        </p>
+      )}
+      {offerCopy && (
+        <button type="button" className="reg-copy-leader" onClick={copyFromLeader}>
+          <Copy className="h-4 w-4" aria-hidden="true" /> Use the leader’s course, year and city
+        </button>
+      )}
+
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
+        {!leader && <div>
           <label htmlFor={`${prefix}-fullName`} className="block text-xs font-medium text-slate-700">
-            {leader ? 'Team leader’s full name *' : 'Full name *'}
+            Full name *
           </label>
           <input
             id={`${prefix}-fullName`}
@@ -89,7 +149,7 @@ export function RegistrationMemberCard({
             className={inputClass}
           />
           {fullNameError && <p className="mt-1 text-xs text-red-600">{fullNameError}</p>}
-        </div>
+        </div>}
 
         <div>
           <label htmlFor={`${prefix}-role`} className="block text-xs font-medium text-slate-700">
@@ -165,75 +225,55 @@ export function RegistrationMemberCard({
           </div>
         )}
 
-        <div className="sm:col-span-2">
-          <label htmlFor={collegeId} className="block text-xs font-medium text-slate-700">
-            College / institution name *
-          </label>
-          <CollegePicker
-            id={collegeId}
-            value={college}
-            onChange={(value) => onChange({ collegeOverride: value })}
-            maxLength={MAX_COLLEGE_NAME_LENGTH}
-            invalid={Boolean(collegeError)}
-            errorId={`${collegeId}-error`}
-            inputClassName={inputClass}
-          />
-          {offerLeaderCollege && (
-            <button
-              type="button"
-              className="mt-1.5 text-xs font-medium text-slate-700 underline hover:text-slate-900"
-              onClick={() => onChange({ collegeOverride: leaderCollege })}
-            >
-              Same as team leader: {leaderCollege}
-            </button>
-          )}
-          {collegeError && (
-            <p id={`${collegeId}-error`} className="mt-1 text-xs text-red-600">
-              {collegeError}
-            </p>
-          )}
-        </div>
+        {!leader && (
+          <div className="sm:col-span-2">
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={otherCollege}
+                onChange={(e) => {
+                  setOtherCollege(e.target.checked);
+                  if (!e.target.checked) onChange({ collegeOverride: '' });
+                }}
+                className="h-4 w-4 accent-slate-900"
+              />
+              Studies at a different college from the leader
+            </label>
+            {otherCollege && (
+              <div className="mt-2">
+                <label htmlFor={collegeId} className="block text-xs font-medium text-slate-700">
+                  College / institution name
+                </label>
+                <CollegePicker
+                  id={collegeId}
+                  value={college}
+                  onChange={(value) => onChange({ collegeOverride: value })}
+                  maxLength={MAX_COLLEGE_NAME_LENGTH}
+                  invalid={Boolean(collegeError)}
+                  errorId={`${collegeId}-error`}
+                  inputClassName={inputClass}
+                />
+                {!college.trim() && <p className="mt-1 text-xs text-slate-600">If left empty, {leaderCollege} is used.</p>}
+                {collegeError && (
+                  <p id={`${collegeId}-error`} className="mt-1 text-xs text-red-600">
+                    {collegeError}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <ParticipantProfileFields
         value={member.profile}
         prefix={prefix}
         errors={errors}
+        leader={leader}
         onChange={(profile) => onChange({ profile })}
       />
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-        <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={member.wantsLunch}
-            onChange={(e) => onChange({ wantsLunch: e.target.checked })}
-            className="h-4 w-4 accent-slate-900"
-          />
-          <Utensils className="h-4 w-4 text-slate-400" aria-hidden="true" />
-          Add optional lunch
-        </label>
-        {member.wantsLunch && (
-          <fieldset className="flex flex-wrap items-center gap-3">
-            <legend className="sr-only">Meal preference</legend>
-            {(['VEG', 'NON_VEG'] as const).map((diet) => (
-              <label
-                key={diet}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
-              >
-                <input
-                  type="radio"
-                  name={`${prefix}-diet`}
-                  checked={member.dietType === diet}
-                  onChange={() => onChange({ dietType: diet })}
-                  className="accent-slate-900"
-                />
-                <span>{diet === 'VEG' ? 'Veg' : 'Non-veg'}</span>
-              </label>
-            ))}
-            {dietError && <p className="text-xs text-red-600">{dietError}</p>}
-          </fieldset>
-        )}
+      <div className="reg-member-save">
+        <button type="button" className="reg-next" onClick={onSave}>{saveLabel} <ArrowRight size={16} aria-hidden="true" /></button>
       </div>
     </section>
   );

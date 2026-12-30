@@ -1,59 +1,49 @@
-import { ArrowRight, ArrowUpRight, CalendarPlus } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
-import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react';
-import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, DEFAULT_VENUE, EVENT_BRAND, HACKATHON_DATE_LABEL, HACKATHON_START } from '../../lib/academy';
+import {
+  ArrowRight, ArrowUpRight, Calendar, CalendarPlus, Flag, Laptop, Layers3, MapPin, Megaphone, MessageCircle, Phone, Radio, Users,
+} from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ACADEMY_ADDRESS, ACADEMY_MAP_URL, DEFAULT_VENUE, EVENT_BRAND, HACKATHON_DATE_LABEL } from '../../lib/academy';
 import { KEY_DATES, WHATSAPP_GROUP_URL } from '../../lib/eventInfo';
 import { spaLinkProps, type AppRoute } from '../Navbar';
-import { SplitText } from '../ui/SplitText';
+import heritageLine from '../../assets/heritage-line.webp';
+import { PanelWave } from './PanelWave';
 import '../../styles/info-desk.css';
+
+/** One per KEY_DATES entry, in the same order. */
+const DATE_ICONS = [Users, Megaphone, Layers3, Laptop, Flag];
+
+const UpdatesQr = lazy(() => import('./UpdatesQr'));
+
+function UpdatesQrPanel() {
+  const box = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const target = box.current;
+    if (!target) return;
+    if (!('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setVisible(true);
+      observer.disconnect();
+    }, { rootMargin: '200px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="idk-qr" ref={box}>
+      {visible && <Suspense fallback={null}><UpdatesQr /></Suspense>}
+    </div>
+  );
+}
 
 interface InfoDeskProps {
   venueLabel: string;
+  dateLabel: string;
+  registrationClose: number | null;
   onNavigate: (next: AppRoute) => void;
-}
-
-const START = new Date(HACKATHON_START);
-
-/** Card that rises in with the page's reveal system and lights up under the pointer. */
-function glow(event: PointerEvent<HTMLElement>) {
-  const box = event.currentTarget.getBoundingClientRect();
-  event.currentTarget.style.setProperty('--x', `${event.clientX - box.left}px`);
-  event.currentTarget.style.setProperty('--y', `${event.clientY - box.top}px`);
-}
-
-const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
-
-/** Its own component so the one-second tick does not re-render the whole section. */
-function Countdown() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const left = Math.max(0, Math.floor((START.getTime() - now) / 1000));
-  const two = (n: number) => String(n).padStart(2, '0');
-  const days = Math.floor(left / 86400);
-
-  return (
-    <div className="idk-ring">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="46" className="idk-ring-track" />
-        <circle cx="50" cy="50" r="46" className="idk-ring-sweep" pathLength={100} style={{ strokeDashoffset: 100 - ((left % 60) / 60) * 100 }} />
-      </svg>
-      {left ? (
-        <p>
-          <b>{days}</b>
-          <span>{days === 1 ? 'day to go' : 'days to go'}</span>
-          <span className="idk-clock" aria-hidden="true">
-            {two(Math.floor(left / 3600) % 24)}:{two(Math.floor(left / 60) % 60)}:{two(left % 60)}
-          </span>
-        </p>
-      ) : (
-        <p><span>The event has started</span></p>
-      )}
-    </div>
-  );
 }
 
 function downloadInvite(venue: string) {
@@ -82,74 +72,88 @@ function downloadInvite(venue: string) {
   URL.revokeObjectURL(link.href);
 }
 
-export function InfoDesk({ venueLabel, onNavigate }: InfoDeskProps) {
+export function InfoDesk({ venueLabel, dateLabel, registrationClose, onNavigate }: InfoDeskProps) {
   const venue = venueLabel || DEFAULT_VENUE;
+  const scheduled = dateLabel === HACKATHON_DATE_LABEL;
+  const deadlines = KEY_DATES.map((date, index) => {
+    if (index !== 0 || registrationClose === null) return date;
+    // The registration endpoint closes at the following midnight in IST.
+    const lastDay = new Date(registrationClose + 330 * 60_000 - 1);
+    return {
+      ...date,
+      iso: lastDay.toISOString().slice(0, 10),
+      label: lastDay.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+    };
+  }).filter((date) => scheduled || date.iso !== '2027-02-04' && date.iso !== '2027-02-05')
+    .sort((a, b) => a.iso.localeCompare(b.iso));
 
   return (
     <section id="info-desk" className="info-desk" aria-labelledby="info-desk-heading">
       <div className="info-desk-inner">
-        <header className="info-desk-header" data-reveal>
-          <h2 id="info-desk-heading" className="display">
-            <SplitText text="Information Desk" accent={['Desk']} />
-          </h2>
-          <a className="idk-text-link" {...spaLinkProps({ page: 'team' }, onNavigate)}>
-            Meet the organisers and coordinators <ArrowRight size={16} aria-hidden="true" />
+        <header className="idk-header">
+          <div>
+            <p className="idk-label idk-label--line">Event information</p>
+            <h2 id="info-desk-heading" className="display">Information <em>desk</em></h2>
+            <p>Key dates, venue and official updates in one place.</p>
+          </div>
+          <a className="idk-btn idk-btn--blue" {...spaLinkProps({ page: 'team' }, onNavigate)}>
+            <Users size={20} aria-hidden="true" /> Meet the organizers <ArrowRight size={18} aria-hidden="true" />
           </a>
         </header>
 
-        <div className="idk-grid">
-          <article className="idk-card idk-card--dark idk-date" data-reveal onPointerMove={glow}>
-            <h3>{HACKATHON_DATE_LABEL}</h3>
-            <Countdown />
-            <p>Reporting time: 8:00 AM IST, Thursday 4 February.</p>
-            <button type="button" className="idk-btn" onClick={() => downloadInvite(venue)}>
-              <CalendarPlus size={16} aria-hidden="true" /> Add to calendar
-            </button>
-          </article>
-
-          <article className="idk-card idk-venue" data-reveal style={delay(110)} onPointerMove={glow}>
-            <div>
-              <h3>{venue}</h3>
-              {venue !== ACADEMY_ADDRESS && <p className="idk-muted">{ACADEMY_ADDRESS}</p>}
-              <a className="idk-btn" href={ACADEMY_MAP_URL} target="_blank" rel="noopener noreferrer">
-                Open in Google Maps <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
-            </div>
-            <svg className="idk-map" viewBox="0 0 300 200" role="img" aria-label="Illustration of a route to the campus, not a real map">
-              <path className="idk-road" d="M-10 160H310M70-10V210M210-10V210M-10 60H310" />
-              <path className="idk-route" pathLength={100} d="M20 160H70V60H210V105" />
-              <circle className="idk-pulse" cx="210" cy="108" r="22" />
-              <circle className="idk-pulse idk-pulse--late" cx="210" cy="108" r="22" />
-              <circle cx="210" cy="108" r="10" fill="var(--ink)" />
-              <circle cx="210" cy="108" r="4" fill="#f06a27" />
-              <text x="222" y="130">SAMT</text>
-            </svg>
-          </article>
-
-          <article className="idk-card idk-dates" data-reveal onPointerMove={glow}>
-            <h3>Key dates, 2027</h3>
-            <ol>
-              {KEY_DATES.map(({ iso, label, text }) => (
-                <li key={iso}>
-                  <time dateTime={iso}>{label}</time>
+        <div className="idk-grid" data-reveal>
+          <ol className="idk-dates">
+            {deadlines.map(({ iso, label, text }) => {
+              const Icon = DATE_ICONS[KEY_DATES.findIndex((date) => date.text === text)] ?? Calendar;
+              return (
+                <li key={text}>
+                  <time dateTime={iso}><Calendar size={20} aria-hidden="true" /> {label}</time>
+                  <Icon className="idk-date-icon" size={28} strokeWidth={1.75} aria-hidden="true" />
                   <span>{text}</span>
                 </li>
-              ))}
-            </ol>
-          </article>
+              );
+            })}
+          </ol>
 
-          <article className="idk-card idk-card--dark idk-updates" data-reveal style={delay(110)} onPointerMove={glow}>
-            <h3>Get official updates</h3>
-            <p>Scan to join the TechHack 3.0 WhatsApp group.</p>
-            <div className="idk-qr">
-              <QRCodeSVG value={WHATSAPP_GROUP_URL} size={184} level="M" marginSize={4} title="QR code: join the Srusti TechHack 3.0 WhatsApp group" />
+          <div className="idk-event">
+            <div className="idk-fact">
+              <Calendar size={34} strokeWidth={1.75} aria-hidden="true" />
+              <p className="idk-label">Event date</p>
+              <h3>{dateLabel}</h3>
+              {scheduled && <p>Report by 8:00 AM IST, Thursday 4 February.</p>}
             </div>
-            <a className="idk-btn" href={WHATSAPP_GROUP_URL} target="_blank" rel="noopener noreferrer">
-              Join on WhatsApp <ArrowUpRight size={15} aria-hidden="true" />
-            </a>
-          </article>
+            <div className="idk-fact">
+              <MapPin size={34} strokeWidth={1.75} aria-hidden="true" />
+              <p className="idk-label">Venue</p>
+              <p><strong>{venue}</strong></p>
+              {venue !== ACADEMY_ADDRESS && <p>{ACADEMY_ADDRESS}</p>}
+            </div>
+            <div className="idk-actions">
+              {scheduled && <button type="button" className="idk-btn idk-btn--fill" onClick={() => downloadInvite(venue)}>
+                <CalendarPlus size={20} aria-hidden="true" /> Add to calendar
+              </button>}
+              <a className="idk-btn" href={ACADEMY_MAP_URL} target="_blank" rel="noopener noreferrer">
+                <MapPin size={20} aria-hidden="true" /> Open in Google Maps <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
 
+          <div className="idk-updates">
+            <div className="idk-fact">
+              <Radio size={38} strokeWidth={1.75} aria-hidden="true" />
+              <h3><span className="idk-label">Get official</span> Updates</h3>
+            </div>
+            <div className="idk-join">
+              <UpdatesQrPanel />
+              <a href={WHATSAPP_GROUP_URL} target="_blank" rel="noopener noreferrer">
+                <span className="idk-whatsapp" aria-hidden="true"><MessageCircle size={42} strokeWidth={1.6} /><Phone size={17} /></span>
+                <span>Join on WhatsApp <ArrowUpRight size={18} aria-hidden="true" /></span>
+              </a>
+            </div>
+          </div>
         </div>
+        <img className="idk-heritage" src={heritageLine} alt="" width={1100} height={323} loading="lazy" decoding="async" />
+        <PanelWave />
       </div>
     </section>
   );

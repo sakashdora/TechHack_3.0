@@ -52,7 +52,7 @@ export function PaymentQrPanel({ event, feeSummary, upiIntentUri, className = ''
       <button
         type="button"
         onClick={copyVpa}
-        className="rounded border border-slate-300 px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+        className="rounded-sm border border-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
       >
         {copied ? 'Copied' : 'Copy'}
       </button>
@@ -86,11 +86,11 @@ export function PaymentQrPanel({ event, feeSummary, upiIntentUri, className = ''
                 alt={`Official UPI QR for ${event.title}`}
                 referrerPolicy="no-referrer"
                 onError={() => setFailedQrUrl(event.qrImageUrl)}
-                className="mx-auto h-auto max-h-[24rem] w-full max-w-[16rem] rounded object-contain"
+                className="mx-auto h-auto max-h-[24rem] w-full max-w-[16rem] rounded-sm object-contain"
               />
             </a>
             {vpaLine}
-            <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-700">
+            <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-700">
               <a href={event.qrImageUrl} target="_blank" rel="noreferrer" className="underline hover:text-slate-900">
                 View full size
               </a>
@@ -98,7 +98,7 @@ export function PaymentQrPanel({ event, feeSummary, upiIntentUri, className = ''
                 Save QR image
               </button>
             </div>
-            <p className="mt-2 max-w-xs text-center text-[11px] text-slate-500">
+            <p className="mt-2 max-w-xs text-center text-xs text-slate-500">
               Paying from this phone? Save the QR, then choose “Scan from gallery” in your UPI app.
             </p>
           </>
@@ -115,7 +115,7 @@ export function PaymentQrPanel({ event, feeSummary, upiIntentUri, className = ''
             <p className="mt-3 text-xs font-semibold text-slate-800">
               {qrLoadFailed ? 'Official QR Could Not Be Loaded' : 'Payment Details Coming Soon'}
             </p>
-            <p className="mt-1 max-w-xs text-[11px] text-slate-500">
+            <p className="mt-1 max-w-xs text-xs text-slate-500">
               {qrLoadFailed
                 ? 'Refresh the page to try again, or contact the organizing desk.'
                 : 'The official payment QR has not been published yet. Please check back shortly.'}
@@ -132,13 +132,13 @@ export function PaymentQrPanel({ event, feeSummary, upiIntentUri, className = ''
           >
             Open in UPI App (₹{feeSummary.totalFee})
           </a>
-          <p className="mt-1.5 text-center text-[11px] text-slate-500">
+          <p className="mt-1.5 text-center text-xs text-slate-500">
             Opens your UPI app with the amount filled in. If it declines, save the QR and scan from gallery.
           </p>
         </>
       )}
 
-      <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+      <p className="mt-3 text-xs leading-relaxed text-slate-500">
         After paying, note the 12-digit UTR / UPI Reference from your receipt and take a screenshot showing both the
         amount and UTR.
       </p>
@@ -148,10 +148,10 @@ export function PaymentQrPanel({ event, feeSummary, upiIntentUri, className = ''
           <span>Base Team Fee</span>
           <span className="font-mono tabular-nums">₹{feeSummary.baseFee}</span>
         </div>
-        <div className="flex justify-between">
+        {feeSummary.lunchCount > 0 && <div className="flex justify-between">
           <span>Team lunch · {feeSummary.lunchCount} meals</span>
           <span className="font-mono tabular-nums">₹{feeSummary.lunchTotal}</span>
-        </div>
+        </div>}
         <div className="flex justify-between border-t border-slate-100 pt-2 font-semibold text-slate-900">
           <span>Total Exact Payment</span>
           <span className="font-mono tabular-nums">₹{feeSummary.totalFee}</span>

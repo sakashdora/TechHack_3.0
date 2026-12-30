@@ -450,7 +450,7 @@ test('free tracks register without payment, UTR or screenshot', async () => {
       memberRole: index === 0 ? 'Team Leader' : 'Developer',
       participantId: 'FREE0' + index,
       academicLevel: 'MCA',
-      collegeOverride: 'Free College',
+      collegeOverride: index === 0 ? 'Free College' : index === 1 ? '' : 'Other College',
       wantsLunch: index === 0,
       dietType: index === 0 ? 'VEG' : 'NONE',
     }));
@@ -463,6 +463,8 @@ test('free tracks register without payment, UTR or screenshot', async () => {
     assert.equal(bundle.registration.totalFee, 0);
     assert.equal(bundle.registration.status, 'pending');
     assert.equal(bundle.registration.lunchCount, 1);
+    // A teammate without a college of their own gets the leader's.
+    assert.deepEqual(bundle.members.map((m) => m.collegeOverride), ['Free College', 'Free College', 'Other College']);
     assert.equal(bundle.proofs.length, 0);
     const approved = await decideRegistrationPayment({ registrationId: bundle.registration.id, decision: 'approve', actorEmail: 'admin@example.test', actorId: null });
     assert.equal(approved.registration.status, 'verified');

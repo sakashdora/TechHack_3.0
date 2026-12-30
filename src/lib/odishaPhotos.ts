@@ -4,8 +4,8 @@ import whitetemple from '../assets/whitetemple.webp';
 import shrine from '../assets/shrine.webp';
 import peacock from '../assets/peacock.webp';
 import river from '../assets/river.webp';
-import raghurajpurPhoto from '../assets/genbridge-raghurajpur-photo.webp';
-import konarkWheelPhoto from '../assets/finale-wheel-real.jpg';
+import raghurajpurPhoto from '../assets/genbridge-raghurajpur-960.webp';
+import konarkWheelPhoto from '../assets/heritage-wheel-960.webp';
 
 /**
  * Real photographs of Odisha's heritage from Wikimedia Commons (served with CORS, so WebGL can use them).
@@ -62,14 +62,14 @@ export const GENBRIDGE_PHOTO = {
   src: raghurajpurPhoto,
   photo: photoByFile('Raghurajpur Artist'),
   caption: 'Pattachitra painting in Raghurajpur, Odisha',
-  width: 1200,
-  height: 900,
+  width: 960,
+  height: 720,
 };
 
 export const HERITAGE_PHOTO = {
   src: konarkWheelPhoto,
   photo: photoByFile('Stone wheel engraved'),
   caption: 'Carved chariot wheel at Konark Sun Temple, Odisha',
-  width: 1280,
-  height: 934,
+  width: 960,
+  height: 701,
 };

@@ -11,9 +11,9 @@ export type AdminFetch = (url: string, init?: RequestInit) => Promise<Response>;
 const EMPTY: AnnouncementInput = {
   title: '', message: '', audience: 'active', track: 'all', recipients: 'leaders', sendEmail: true, showOnSite: true,
 };
-const btn = 'min-h-10 rounded border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50';
-const primary = 'min-h-10 rounded bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50';
-const field = 'mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
+const btn = 'min-h-10 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50';
+const primary = 'min-h-10 rounded-md bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50';
+const field = 'mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
 
 interface Preview { subject: string; from: string; html: string; recipients: Array<{ email: string; teamCode: string }> }
 
@@ -136,11 +136,11 @@ export function AdminAnnouncements({ request, events, smtpConfigured, draft }: {
             Message
             <textarea required rows={7} maxLength={MAX_ANNOUNCEMENT_MESSAGE} value={form.message} onChange={(e) => change({ message: e.target.value })} className={field} />
           </label>
-          <label className="flex min-h-9 items-center gap-2 text-sm">
+          <label className="flex min-h-10 items-center gap-2 text-sm">
             <input type="checkbox" checked={form.showOnSite} onChange={(e) => change({ showOnSite: e.target.checked })} />
             Show on the website (home page and Track status, visible to everyone)
           </label>
-          <label className="flex min-h-9 items-center gap-2 text-sm">
+          <label className="flex min-h-10 items-center gap-2 text-sm">
             <input type="checkbox" disabled={!smtpConfigured} checked={form.sendEmail} onChange={(e) => change({ sendEmail: e.target.checked })} />
             Email the teams
           </label>
@@ -172,7 +172,7 @@ export function AdminAnnouncements({ request, events, smtpConfigured, draft }: {
           <button type="submit" className={`${primary} w-fit`}>{busy === 'preview' ? 'Preparing…' : 'Preview before publishing'}</button>
         </fieldset>
         {notice && (
-          <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded border px-3 py-2 text-xs ${notice.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
+          <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-sm border px-3 py-2 text-xs ${notice.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
             {notice.text}
           </p>
         )}
@@ -185,7 +185,7 @@ export function AdminAnnouncements({ request, events, smtpConfigured, draft }: {
         ) : (
           <div className="mt-3 grid gap-4 text-xs text-slate-700">
             {form.showOnSite && (
-              <div className="rounded border border-slate-200 p-3">
+              <div className="rounded-sm border border-slate-200 p-3">
                 <p className="font-semibold text-slate-900">On the website</p>
                 <AnnouncementList items={[{ id: 'preview', title: form.title, message: form.message.trim(), createdAt: new Date().toISOString() }]} />
               </div>
@@ -198,7 +198,7 @@ export function AdminAnnouncements({ request, events, smtpConfigured, draft }: {
                   <summary className="cursor-pointer font-semibold">To: {preview.recipients.length} address(es)</summary>
                   <ul className="mt-1 max-h-40 overflow-y-auto">{preview.recipients.map((r) => <li key={r.email} className="break-all">{r.teamCode} · {r.email}</li>)}</ul>
                 </details>
-                <iframe title="Email preview" sandbox="allow-same-origin" srcDoc={preview.html} className="mt-2 h-[30rem] w-full rounded border border-slate-200" />
+                <iframe title="Email preview" sandbox="allow-same-origin" srcDoc={preview.html} className="mt-2 h-[30rem] w-full rounded-sm border border-slate-200" />
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                   <label className="min-w-0 flex-1">
                     Send a test to
@@ -277,7 +277,7 @@ export function AdminAnnouncements({ request, events, smtpConfigured, draft }: {
                     </div>
                   </div>
                   {details?.id === a.id && (
-                    <ul className="mt-3 max-h-72 overflow-y-auto rounded bg-slate-50 p-3">
+                    <ul className="mt-3 max-h-72 overflow-y-auto rounded-sm bg-slate-50 p-3">
                       {details.rows.map((d) => (
                         <li key={d.email} className="py-1 break-all">
                           <strong className={d.status === 'sent' ? 'text-emerald-700' : d.status === 'failed' ? 'text-red-700' : 'text-amber-800'}>

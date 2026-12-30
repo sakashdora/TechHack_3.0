@@ -156,7 +156,7 @@ export function CheckInScanner({ busy, onRead }: { busy: boolean; onRead: (value
             />
             <div aria-hidden="true" className="pointer-events-none z-10 aspect-square h-3/4 rounded-lg border-2 border-white/75" />
             {!cameraReady && (
-              <p role="status" className="relative z-10 rounded bg-slate-950/75 px-3 py-1.5 text-xs font-medium text-white">
+              <p role="status" className="relative z-10 rounded-sm bg-slate-950/75 px-3 py-1.5 text-xs font-medium text-white">
                 Starting camera…
               </p>
             )}

@@ -35,6 +35,7 @@ import { CheckInDesk } from './CheckInDesk';
 import type { AppRoute } from './Navbar';
 import { PaymentQrPanel } from './PaymentQrPanel';
 import { VolunteerAccounts } from './VolunteerAccounts';
+import '../styles/desk.css';
 
 const proofImageCache = new Map<string, string>();
 const proofImageLoading = new Map<string, Promise<string>>();
@@ -103,7 +104,7 @@ function ProtectedProofImage({ url, token, zoom }: { url: string; token: string;
         Unable to load the proof. Select the team again to retry.
       </p>
     ) : (
-      <div role="status" aria-label="Loading payment proof" className="mx-auto h-40 w-full max-w-xs animate-pulse rounded bg-slate-200" />
+      <div role="status" aria-label="Loading payment proof" className="mx-auto h-40 w-full max-w-xs animate-pulse rounded-sm bg-slate-200" />
     );
   }
   return (
@@ -111,7 +112,7 @@ function ProtectedProofImage({ url, token, zoom }: { url: string; token: string;
       src={source}
       alt="Uploaded UPI Payment Proof"
       decoding="async"
-      className={zoom ? 'mx-auto max-h-[600px] w-full rounded object-contain' : 'mx-auto max-h-60 rounded object-contain'}
+      className={zoom ? 'mx-auto max-h-[600px] w-full rounded-sm object-contain' : 'mx-auto max-h-60 rounded-sm object-contain'}
     />
   );
 }
@@ -498,6 +499,8 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
 
   // Payment columns only matter when a track charges a fee or a team has already paid.
   const hasPaid = events.some((e) => e.baseFee > 0 || e.lunchFee > 0) || bundles.some((b) => b.registration.totalFee > 0);
+  /** The form does not offer lunch at the moment; earlier teams may have asked for it. */
+  const hasMeals = bundles.some((b) => b.registration.lunchCount > 0);
   const bulkApprovable = bundles.filter(
     ({ registration: r }) => checkedIds.has(r.id) && r.status === 'pending' && r.totalFee <= 0
   );
@@ -907,14 +910,14 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
 
   if (!token) {
     return (
-      <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 sm:py-16">
+      <main className="desk desk-login min-h-screen px-4 py-10 text-slate-900 sm:py-16">
         <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-900 text-white">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="event-page-heading text-lg font-bold text-slate-900">{EVENT_BRAND} Staff Sign-In</h1>
+              <h1 className="event-page-heading text-lg font-bold text-slate-900">Staff sign-in</h1>
               <p className="text-xs text-slate-500">Use your admin email/passcode or volunteer ID.</p>
             </div>
           </div>
@@ -934,7 +937,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                 onChange={(e) => setLoginEmail(e.target.value)}
                 placeholder="Email or volunteer ID"
                 required
-                className="mt-1 min-h-11 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                className="mt-1 min-h-12 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               />
             </div>
 
@@ -951,7 +954,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   onChange={(e) => setLoginPass(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="min-h-11 w-full rounded-md border border-slate-300 px-3 py-2 pr-11 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="min-h-12 w-full rounded-md border border-slate-300 px-3 py-2 pr-11 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                 />
                 <button
                   type="button"
@@ -965,13 +968,13 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
             </div>
 
             {loginError && (
-              <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{loginError}</div>
+              <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{loginError}</div>
             )}
 
             <button
               type="submit"
               disabled={loggingIn}
-              className="min-h-11 w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="min-h-12 w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
               {loggingIn ? 'Signing in…' : 'Sign in'}
             </button>
@@ -982,35 +985,61 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="no-print flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
-          <div>
-            <div className="break-all text-xs font-medium text-slate-500">
-              {EVENT_BRAND} Administration · {adminEmail}
-            </div>
-            <h1 className="event-page-heading mt-1 text-2xl font-bold text-slate-900">Registration desk</h1>
+    <main className="desk min-h-screen bg-slate-50 text-slate-900">
+      <header className="desk-bar no-print">
+        <div className="desk-bar-inner">
+          <div className="desk-title">
+            <h1 className="event-page-heading">Registration desk</h1>
+            <p>{adminEmail}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void fetchOverview()}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="desk-bar-btn"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               Refresh
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800"
+              className="desk-bar-btn"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Sign out
             </button>
           </div>
         </div>
+        <div className="desk-tabs">
+          {([
+            ['queue', kpis.pending > 0 ? `Review (${kpis.pending})` : 'Review'],
+            ['rosters', 'Teams & participants'],
+            ['check-in', kpis.checkedInMembers > 0 ? `Check-in (${kpis.checkedInMembers})` : 'Check-in'],
+            ['volunteers', 'Volunteers'],
+            ['announcements', 'Announcements'],
+            ['events', 'Tracks & settings'],
+            ['system', 'System check'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={tab === key}
+              onClick={() => {
+                setAnnouncementDraft(null);
+                setActionMsg('');
+                if (tab === 'check-in' && key !== 'check-in') void fetchOverview(token);
+                setTab(key);
+              }}
+              className="desk-tab"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </header>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
 
         {showRegistrationControls && (
           <div className="no-print mt-4 grid gap-3 lg:grid-cols-2">
@@ -1042,7 +1071,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="button"
                   disabled={Boolean(savingRegistrationFor)}
                   onClick={() => void changeRegistrationMode(event)}
-                  className={`min-h-10 rounded-md px-3.5 text-xs font-semibold disabled:opacity-50 ${
+                  className={`min-h-10 rounded-md px-4 text-xs font-semibold disabled:opacity-50 ${
                     event.isOpen ? 'border border-red-300 bg-white text-red-700 hover:bg-red-50' : 'bg-slate-900 text-white hover:bg-slate-800'
                   }`}
                 >
@@ -1059,35 +1088,6 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
             and download passes from Track Status.
           </p>
         )}
-
-        <div className="no-print mt-5 flex flex-wrap items-center gap-x-1 border-b border-slate-200">
-          {([
-            ['queue', kpis.pending > 0 ? `Review (${kpis.pending})` : 'Review'],
-            ['rosters', 'Teams & participants'],
-            ['check-in', kpis.checkedInMembers > 0 ? `Check-in (${kpis.checkedInMembers})` : 'Check-in'],
-            ['volunteers', 'Volunteers'],
-            ['announcements', 'Announcements'],
-            ['events', 'Tracks & settings'],
-            ['system', 'System check'],
-          ] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={tab === key}
-              onClick={() => {
-                setAnnouncementDraft(null);
-                setActionMsg('');
-                if (tab === 'check-in' && key !== 'check-in') void fetchOverview(token);
-                setTab(key);
-              }}
-              className={`min-h-10 rounded-t-md border-b-2 px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${
-                tab === key ? 'border-slate-900 bg-white text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
 
         {actionMsg && (
               <div role="status" aria-live="polite" className="no-print mt-4 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-medium text-slate-800">
@@ -1125,18 +1125,20 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="button"
                   aria-pressed={card.on}
                   onClick={card.apply}
-                  className={`rounded-lg border bg-white p-3.5 text-left hover:border-slate-500 ${card.on ? 'border-slate-900' : 'border-slate-200'}`}
+                  className="desk-count"
                 >
-                  <span className="block text-xs font-medium text-slate-600">{card.label}</span>
-                  <span className={`mt-1 block text-2xl font-bold tabular-nums ${card.tone}`}>{card.value}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{card.note}</span>
+                  <span className="text-sm font-semibold text-slate-700">{card.label}</span>
+                  <span className={`desk-count-n tabular-nums ${card.tone}`}>{card.value}</span>
+                  <span className="text-xs text-slate-500">{card.note}</span>
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-slate-600 tabular-nums">
-              Approved meals: {kpis.verifiedVeg} veg, {kpis.verifiedNonVeg} non-veg
-              {hasPaid && ` · Approved collections: ₹${kpis.verifiedRevenue.toLocaleString('en-IN')}`}
-            </p>
+            {(hasPaid || hasMeals) && <p className="mt-2 text-xs text-slate-600 tabular-nums">
+              {[
+                hasMeals && `Approved meals: ${kpis.verifiedVeg} veg, ${kpis.verifiedNonVeg} non-veg`,
+                hasPaid && `Approved collections: ₹${kpis.verifiedRevenue.toLocaleString('en-IN')}`,
+              ].filter(Boolean).join(' · ')}
+            </p>}
 
             <fieldset aria-label="Registration filters" disabled={processingDecision} className="no-print mt-5 min-w-0 rounded-lg border border-slate-200 bg-white p-4">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -1148,20 +1150,20 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     onChange={(e) => setSearchQuery(e.target.value)}
                     aria-label="Search registrations"
                     placeholder="Search team, project, college, email or phone"
-                    className="min-h-10 w-full min-w-0 rounded border border-slate-300 py-2 pr-3 pl-8 text-xs focus:border-slate-900 focus:outline-none"
+                    className="min-h-10 w-full min-w-0 rounded-md border border-slate-300 py-2 pr-3 pl-8 text-xs focus:border-slate-900 focus:outline-none"
                   />
                   <button
                     type="button"
                     aria-expanded={showFilters}
                     aria-controls="admin-more-filters"
                     onClick={() => setShowFilters((open) => !open)}
-                    className="min-h-10 shrink-0 rounded border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:hidden"
+                    className="min-h-10 shrink-0 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:hidden"
                   >
                     {showFilters ? 'Hide filters' : 'Filters'}
                   </button>
                 </div>
                 <div id="admin-more-filters" className={`${showFilters ? 'grid' : 'hidden'} gap-2 sm:contents`}>
-                  <select aria-label="Filter by track" value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className="min-h-10 rounded border border-slate-300 p-2 text-xs">
+                  <select aria-label="Filter by track" value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className="min-h-10 rounded-md border border-slate-300 p-2 text-xs">
                     <option value="all">All Tracks</option>
                     {events.map((e) => (
                       <option key={e.id} value={e.id}>
@@ -1169,7 +1171,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       </option>
                     ))}
                   </select>
-                  <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-h-10 rounded border border-slate-300 p-2 text-xs">
+                  <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-h-10 rounded-md border border-slate-300 p-2 text-xs">
                     <option value="all">All Statuses</option>
                     <option value="pending">Pending</option>
                     <option value="verified">Approved</option>
@@ -1177,25 +1179,25 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     <option value="waitlisted">Waitlisted</option>
                     <option value="rejected">Rejected</option>
                   </select>
-                  <select aria-label="Filter by lunch" value={lunchFilter} onChange={(e) => setLunchFilter(e.target.value)} className="min-h-10 rounded border border-slate-300 p-2 text-xs">
+                  {hasMeals && <select aria-label="Filter by lunch" value={lunchFilter} onChange={(e) => setLunchFilter(e.target.value)} className="min-h-10 rounded-md border border-slate-300 p-2 text-xs">
                     <option value="all">All lunch preferences</option>
                     <option value="yes">Lunch opted in</option>
                     <option value="no">No lunch</option>
-                  </select>
-                  <select aria-label="Filter by WhatsApp group" value={whatsappFilter} onChange={(e) => setWhatsappFilter(e.target.value)} className="min-h-10 rounded border border-slate-300 p-2 text-xs">
+                  </select>}
+                  <select aria-label="Filter by WhatsApp group" value={whatsappFilter} onChange={(e) => setWhatsappFilter(e.target.value)} className="min-h-10 rounded-md border border-slate-300 p-2 text-xs">
                     <option value="all">WhatsApp: all teams</option>
                     <option value="joined">WhatsApp: joined</option>
                     <option value="missing">WhatsApp: not joined</option>
                   </select>
                   <label className="flex items-center gap-2 text-xs text-slate-600">
                     From
-                    <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="min-h-10 min-w-0 flex-1 rounded border border-slate-300 p-2" />
+                    <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="min-h-10 min-w-0 flex-1 rounded-md border border-slate-300 p-2" />
                   </label>
                   <label className="flex items-center gap-2 text-xs text-slate-600">
                     To
-                    <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="min-h-10 min-w-0 flex-1 rounded border border-slate-300 p-2" />
+                    <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="min-h-10 min-w-0 flex-1 rounded-md border border-slate-300 p-2" />
                   </label>
-                  <select aria-label="Sort registrations" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="min-h-10 rounded border border-slate-300 p-2 text-xs">
+                  <select aria-label="Sort registrations" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="min-h-10 rounded-md border border-slate-300 p-2 text-xs">
                     <option value="newest">Newest first</option>
                     <option value="oldest">Oldest first</option>
                     <option value="team">Team name A–Z</option>
@@ -1205,7 +1207,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <span role="status">Showing {filteredBundles.length} of {bundles.length} teams · dates in IST · exports use these filters</span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={clearFilters} className="min-h-9 px-2 font-medium text-slate-900 hover:underline">
+                  <button type="button" onClick={clearFilters} className="min-h-10 px-2 font-medium text-slate-900 hover:underline">
                     Clear filters
                   </button>
                   {([
@@ -1220,7 +1222,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       type="button"
                       disabled={exporting || loading || !filteredBundles.length}
                       onClick={run}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
                     </button>
@@ -1262,7 +1264,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                           selectRegistration(first?.registration.id ?? null);
                         }
                       }}
-                      className={`rounded border px-3 py-1 text-xs font-semibold ${
+                      className={`min-h-10 rounded-md border px-3 py-1 text-xs font-semibold ${
                         statusFilter === status
                           ? 'border-slate-900 bg-slate-900 text-white'
                           : 'border-slate-300 text-slate-700 hover:bg-slate-50'
@@ -1278,7 +1280,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                 <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800">
                   <span>{checkedIds.size} selected</span>
                   <span className="flex gap-2">
-                    <button type="button" onClick={() => setCheckedIds(new Set())} className="min-h-9 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-100">
+                    <button type="button" onClick={() => setCheckedIds(new Set())} className="min-h-10 rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-100">
                       Clear selection
                     </button>
                     <button
@@ -1286,7 +1288,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       disabled={bulkApproving || deleting || !bulkApprovable.length}
                       title={bulkApprovable.length ? undefined : 'Select pending teams on a free track. Paid teams need an individual payment check.'}
                       onClick={() => void approveSelected()}
-                      className="min-h-9 rounded bg-emerald-700 px-2.5 py-1 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                      className="min-h-10 rounded-md bg-emerald-700 px-2.5 py-1 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
                     >
                       {bulkApproving ? 'Approving…' : `Approve pending (${bulkApprovable.length})`}
                     </button>
@@ -1294,7 +1296,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       type="button"
                       disabled={deleting || bulkApproving}
                       onClick={() => void deleteRecords([...checkedIds])}
-                      className="min-h-9 rounded border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      className="min-h-10 rounded-md border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                     >
                       {deleting ? 'Deleting…' : `Delete selected (${checkedIds.size})`}
                     </button>
@@ -1380,7 +1382,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                             )}
                             <td className="px-3 py-2.5 sm:whitespace-nowrap">
                               <span
-                                className={`inline-block rounded px-2 py-0.5 text-xs font-semibold uppercase sm:whitespace-nowrap ${
+                                className={`inline-block rounded-sm px-2 py-0.5 text-xs font-semibold uppercase sm:whitespace-nowrap ${
                                   b.registration.status === 'verified'
                                     ? 'bg-emerald-50 text-emerald-700'
                                     : b.registration.status === 'pending'
@@ -1413,7 +1415,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
               }`}
             >
               {lastApproval && (
-                <div className="no-print mb-4 grid gap-2 rounded border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+                <div className="no-print mb-4 grid gap-2 rounded-sm border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
                   <p ref={approvalNotice} tabIndex={-1} role="status" className="font-semibold">
                     {lastApproval.text}
                   </p>
@@ -1430,7 +1432,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       setStatusFilter('verified');
                       selectRegistration(lastApproval.id);
                     }}
-                    className="w-fit rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-semibold hover:bg-emerald-100 disabled:opacity-50"
+                    className="w-fit rounded-sm border border-emerald-300 bg-white px-2.5 py-1.5 font-semibold hover:bg-emerald-100 disabled:opacity-50"
                   >
                     View approved registration
                   </button>
@@ -1446,7 +1448,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   <button
                     type="button"
                     onClick={() => queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                    className="no-print mb-3 inline-flex min-h-9 items-center text-xs font-semibold text-slate-700 hover:underline lg:hidden"
+                    className="no-print mb-3 inline-flex min-h-10 items-center text-xs font-semibold text-slate-700 hover:underline lg:hidden"
                   >
                     ← Back to team list
                   </button>
@@ -1474,7 +1476,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       <button
                         type="button"
                         onClick={() => void handleResendEmail(selectedBundle.registration.id)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex min-h-10 items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                       >
                         <Mail className="h-3 w-3" />
                         Resend Email
@@ -1483,7 +1485,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         type="button"
                         disabled={deleting}
                         onClick={() => void deleteRecords([selectedBundle.registration.id])}
-                        className="inline-flex min-h-9 items-center gap-1 rounded border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center gap-1 rounded-md border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                       >
                         <Trash2 className="h-3 w-3" />
                         Delete
@@ -1491,7 +1493,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     </div>
                   </div>
 
-                  <div className="mt-3 rounded border border-slate-200 p-3 text-xs">
+                  <div className="mt-3 rounded-sm border border-slate-200 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-slate-900">
                         WhatsApp group <WhatsAppBadge joinedAt={selectedBundle.registration.details?.whatsappJoinedAt} />
@@ -1502,7 +1504,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                             href={whatsappReminderUrl(selectedBundle.registration)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-9 items-center gap-1 rounded border border-slate-300 px-2.5 font-medium text-slate-800 hover:bg-slate-50"
+                            className="inline-flex min-h-10 items-center gap-1 rounded-md border border-slate-300 px-2.5 font-medium text-slate-800 hover:bg-slate-50"
                           >
                             <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> Send reminder
                           </a>
@@ -1511,7 +1513,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                           type="button"
                           disabled={savingWhatsapp}
                           onClick={() => void handleWhatsapp(!selectedBundle.registration.details?.whatsappJoinedAt)}
-                          className="min-h-9 rounded border border-slate-300 px-2.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                          className="min-h-10 rounded-md border border-slate-300 px-2.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
                         >
                           {savingWhatsapp ? 'Saving…' : selectedBundle.registration.details?.whatsappJoinedAt ? 'Mark not joined' : 'Mark joined'}
                         </button>
@@ -1524,7 +1526,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     </p>
                   </div>
 
-                  {selectedBundle.registration.totalFee > 0 && <div className="mt-3 grid grid-cols-3 gap-2 rounded bg-slate-50 p-3 text-xs">
+                  {selectedBundle.registration.totalFee > 0 && <div className="mt-3 grid grid-cols-3 gap-2 rounded-sm bg-slate-50 p-3 text-xs">
                     <div>
                       <div className="text-xs text-slate-500">Expected Fee</div>
                       <div className="font-mono font-bold text-slate-900 tabular-nums">
@@ -1545,7 +1547,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     </div>
                   </div>}
 
-                  <div className="mt-3 rounded border border-slate-200 p-3 text-xs">
+                  <div className="mt-3 rounded-sm border border-slate-200 p-3 text-xs">
                     <div className="flex flex-wrap justify-between gap-1 text-slate-500">
                       <span>
                         {selectedBundle.event.title} · {selectedBundle.registration.collegeName}
@@ -1579,7 +1581,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                             {m.memberRole} · {m.participantId}
                           </span>
                           {m.attendance && (
-                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
+                            <span className="rounded-sm bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
                               Checked in ({m.attendance.checkedInBy})
                             </span>
                           )}
@@ -1597,7 +1599,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   </div>
 
                   {selectedBundle.registration.totalFee <= 0 && selectedBundle.proofs.length === 0 ? (
-                    <div className="mt-4 rounded border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-800">
+                    <div className="mt-4 rounded-sm border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-800">
                       <strong>Free registration</strong> · no payment to check.
                     </div>
                   ) : (
@@ -1612,7 +1614,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     </div>
 
                     {selectedBundle.latestProofUrl ? (
-                      <div className="mt-1.5 overflow-auto rounded border border-slate-200 bg-slate-100 p-2 text-center">
+                      <div className="mt-1.5 overflow-auto rounded-sm border border-slate-200 bg-slate-100 p-2 text-center">
                         <ProtectedProofImage
                           key={selectedBundle.latestProofUrl}
                           url={selectedBundle.latestProofUrl}
@@ -1621,7 +1623,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         />
                       </div>
                     ) : (
-                      <div className="mt-1.5 rounded border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-400">
+                      <div className="mt-1.5 rounded-sm border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-400">
                         No screenshot attached.
                       </div>
                     )}
@@ -1635,7 +1637,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       onChange={(e) => setRejectReason(e.target.value)}
                       aria-label="Reason or note for the team"
                       placeholder="Reason for the team (required to reject)"
-                      className="min-h-10 w-full rounded border border-slate-300 px-3 py-2 text-xs focus:border-slate-900 focus:outline-none"
+                      className="min-h-10 w-full rounded-md border border-slate-300 px-3 py-2 text-xs focus:border-slate-900 focus:outline-none"
                     />
                     <div role="group" aria-label="Common reasons" className="flex flex-wrap gap-1.5">
                       {[
@@ -1647,7 +1649,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                           key={reason}
                           type="button"
                           onClick={() => setRejectReason(reason)}
-                          className="min-h-8 rounded border border-slate-300 px-2 text-left text-xs text-slate-700 hover:bg-slate-50"
+                          className="min-h-10 rounded-md border border-slate-300 px-2 text-left text-xs text-slate-700 hover:bg-slate-50"
                         >
                           {reason.split('.')[0]}
                         </button>
@@ -1656,7 +1658,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     {decisionNote && (
                       <p
                         role={decisionNote.tone === 'error' ? 'alert' : 'status'}
-                        className={`rounded border px-3 py-2 text-xs ${
+                        className={`rounded-sm border px-3 py-2 text-xs ${
                           decisionNote.tone === 'ok'
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                             : 'border-red-200 bg-red-50 text-red-700'
@@ -1670,7 +1672,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         type="button"
                         disabled={processingDecision || bulkApproving || selectedBundle.registration.status === 'verified'}
                         onClick={() => void handleDecision('approve')}
-                        className="inline-flex min-h-10 items-center justify-center gap-1 rounded bg-emerald-700 px-2 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center justify-center gap-1 rounded-md bg-emerald-700 px-2 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {processingDecision ? 'Saving…' : selectedBundle.registration.status === 'verified' ? 'Approved' : 'Approve'}
@@ -1680,7 +1682,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         type="button"
                         disabled={processingDecision}
                         onClick={() => void handleDecision('reupload_required')}
-                        className="min-h-10 rounded border border-amber-400 bg-amber-50 px-2 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                        className="min-h-10 rounded-md border border-amber-400 bg-amber-50 px-2 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                       >
                         Re-upload
                       </button>
@@ -1689,7 +1691,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         type="button"
                         disabled={processingDecision || bulkApproving || selectedBundle.registration.status === 'rejected'}
                         onClick={() => void handleDecision('reject')}
-                        className="inline-flex min-h-10 items-center justify-center gap-1 rounded bg-red-600 px-2 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center justify-center gap-1 rounded-md bg-red-600 px-2 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         Reject
@@ -1723,7 +1725,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       type="button"
                       disabled={deleting}
                       onClick={() => void deleteRecords([b.registration.id])}
-                      className="inline-flex min-h-8 items-center gap-1 rounded border border-red-200 px-2.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center gap-1 rounded-md border border-red-200 px-2.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Delete
                     </button>
@@ -1733,7 +1735,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   <div className="text-xs text-slate-500">
                     {b.event.trackTitle} · {b.registration.collegeName}
                   </div>
-                  <ul className="mt-2 space-y-1 rounded bg-slate-50 p-2 text-xs">
+                  <ul className="mt-2 space-y-1 rounded-sm bg-slate-50 p-2 text-xs">
                     {b.members.map((m) => (
                       <li key={m.id}>
                         <span className="font-mono font-semibold text-slate-700">[{m.slotRole}]</span> {m.fullName} ·{' '}
@@ -1746,9 +1748,9 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   <div className="mt-2 text-xs">
                     WhatsApp: <WhatsAppBadge joinedAt={b.registration.details?.whatsappJoinedAt} />
                   </div>
-                  <div className="mt-2 font-mono text-xs text-slate-700">
+                  {hasMeals && <div className="mt-2 font-mono text-xs text-slate-700">
                     Meals: {b.registration.vegCount} Veg / {b.registration.nonVegCount} NV
-                  </div>
+                  </div>}
                 </li>
               ))}
             </ul>
@@ -1760,7 +1762,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                     <th className="px-4 py-3 font-medium">Team / Project / College</th>
                     <th className="px-4 py-3 font-medium">Leader Contact</th>
                     <th className="px-4 py-3 font-medium">Members (Name · Role · ID)</th>
-                    <th className="px-4 py-3 font-medium">Meals</th>
+                    {hasMeals && <th className="px-4 py-3 font-medium">Meals</th>}
                     <th className="px-4 py-3 font-medium">
                       <span className="sr-only">Actions</span>
                     </th>
@@ -1796,7 +1798,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                               <span className="font-mono font-semibold text-slate-700">[{m.slotRole}]</span> {m.fullName} ·{' '}
                               <strong>{m.memberRole}</strong> · <span className="font-mono">{m.participantId}</span>
                               {m.attendance && (
-                                <span className="ml-1.5 inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
+                                <span className="ml-1.5 inline-block rounded-sm bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
                                   Checked in ({m.attendance.checkedInBy})
                                 </span>
                               )}
@@ -1808,15 +1810,15 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                           ))}
                         </ul>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs tabular-nums">
+                      {hasMeals && <td className="px-4 py-3 font-mono text-xs tabular-nums">
                         {b.registration.vegCount} Veg / {b.registration.nonVegCount} NV
-                      </td>
+                      </td>}
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"
                           disabled={deleting}
                           onClick={() => void deleteRecords([b.registration.id])}
-                          className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-1 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-sm border border-red-200 px-2 py-1 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" /> Delete
                         </button>
@@ -1856,14 +1858,14 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       <h3 className="text-base font-bold text-slate-900">{evt.title}</h3>
                     </div>
                     {hasRegistrationCapacityLimit(evt.slug) ? (
-                      <span className="rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                      <span className="rounded-sm bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                         {!evt.isOpen || evt.registrationFull || registrationDeadlinePassed(evt) ? 'Closed' : 'Open'}
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => void handleEventFieldUpdate(evt.id, { isOpen: !evt.isOpen })}
-                        className={`rounded px-2.5 py-1 text-xs font-semibold ${
+                        className={`rounded-sm px-2.5 py-1 text-xs font-semibold ${
                           evt.isOpen ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
                         }`}
                       >
@@ -1882,7 +1884,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                           const value = e.target.value.trim();
                           if (value) void handleEventFieldUpdate(evt.id, { registrationDeadline: value });
                         }}
-                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                        className="mt-1 w-full rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
                       />
                       <span className="mt-1 block text-slate-500">
                         {registrationDeadlineTime(evt.registrationDeadline) === null
@@ -1901,7 +1903,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         placeholder="collegename@sbi"
                         autoComplete="off"
                         spellCheck={false}
-                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+                        className="mt-1 w-full rounded-sm border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
                       />
                     </div>
                     <div>
@@ -1910,7 +1912,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         type="text"
                         defaultValue={evt.upiPayeeName}
                         onBlur={(e) => void handleEventFieldUpdate(evt.id, { upiPayeeName: e.target.value.trim() })}
-                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                        className="mt-1 w-full rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs"
                       />
                     </div>
                     <div>
@@ -1925,7 +1927,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                             void handleEventFieldUpdate(evt.id, { baseFee: value });
                           }
                         }}
-                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+                        className="mt-1 w-full rounded-sm border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
                       />
                     </div>
                     <div>
@@ -1940,7 +1942,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                             void handleEventFieldUpdate(evt.id, { lunchFee: value });
                           }
                         }}
-                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+                        className="mt-1 w-full rounded-sm border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
                       />
                     </div>
                     <div>
@@ -1949,7 +1951,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         type="text"
                         defaultValue={evt.venueLabel}
                         onBlur={(e) => void handleEventFieldUpdate(evt.id, { venueLabel: e.target.value })}
-                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                        className="mt-1 w-full rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs"
                       />
                     </div>
                     <div>
@@ -1958,7 +1960,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         type="text"
                         defaultValue={evt.eventDateLabel}
                         onBlur={(e) => void handleEventFieldUpdate(evt.id, { eventDateLabel: e.target.value })}
-                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                        className="mt-1 w-full rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs"
                       />
                     </div>
                     <div>
@@ -1969,7 +1971,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                         onBlur={(e) =>
                           void handleEventFieldUpdate(evt.id, { maxTeams: Number(e.target.value) || 30 })
                         }
-                        className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+                        className="mt-1 w-full rounded-sm border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
                       />
                     </div>
                   </div>
@@ -1981,7 +1983,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                           href={evt.qrImageUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 rounded border border-slate-200 bg-white p-1"
+                          className="shrink-0 rounded-sm border border-slate-200 bg-white p-1"
                         >
                           <img
                             src={evt.qrImageUrl}
@@ -2012,7 +2014,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                       </div>
                     </div>
                     <label
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 ${
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 ${
                         uploadingQrFor ? 'pointer-events-none opacity-50' : ''
                       }`}
                     >
@@ -2033,14 +2035,14 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   </div>
 
                   {evt.qrImageUrl && brokenQrPreview[evt.id] === evt.qrImageUrl && (
-                    <p role="alert" className="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    <p role="alert" className="mt-3 rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                       The QR image URL failed to load. Check storage bucket visibility and upload again.
                     </p>
                   )}
                   {qrNotice[evt.id] && (
                     <p
                       role="status"
-                      className={`mt-3 rounded border px-3 py-2 text-xs ${
+                      className={`mt-3 rounded-sm border px-3 py-2 text-xs ${
                         qrNotice[evt.id].tone === 'ok'
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                           : 'border-red-200 bg-red-50 text-red-700'
@@ -2099,7 +2101,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="text"
                   value={newEvtTitle}
                   onChange={(e) => setNewEvtTitle(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-sm border border-slate-300 px-3 py-2 text-xs"
                 />
                 </label>
                 <label className="text-xs text-slate-600">
@@ -2108,7 +2110,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="text"
                   value={newEvtTrack}
                   onChange={(e) => setNewEvtTrack(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-sm border border-slate-300 px-3 py-2 text-xs"
                 />
                 </label>
                 <label className="text-xs text-slate-600">
@@ -2117,7 +2119,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="text"
                   value={newEvtSubtitle}
                   onChange={(e) => setNewEvtSubtitle(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-sm border border-slate-300 px-3 py-2 text-xs"
                 />
                 </label>
                 <label className="text-xs text-slate-600">
@@ -2126,7 +2128,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="number"
                   value={newEvtBaseFee}
                   onChange={(e) => setNewEvtBaseFee(Number(e.target.value))}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-xs"
+                  className="mt-1 w-full rounded-sm border border-slate-300 px-3 py-2 font-mono text-xs"
                 />
                 </label>
                 <label className="text-xs text-slate-600">
@@ -2135,7 +2137,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="number"
                   value={newEvtMaxTeams}
                   onChange={(e) => setNewEvtMaxTeams(Number(e.target.value))}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-xs"
+                  className="mt-1 w-full rounded-sm border border-slate-300 px-3 py-2 font-mono text-xs"
                 />
                 </label>
                 <label className="text-xs text-slate-600">
@@ -2144,7 +2146,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="number"
                   value={newEvtPrize}
                   onChange={(e) => setNewEvtPrize(Number(e.target.value))}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-xs"
+                  className="mt-1 w-full rounded-sm border border-slate-300 px-3 py-2 font-mono text-xs"
                 />
                 </label>
                 <label className="text-xs text-slate-600">
@@ -2153,7 +2155,7 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="text"
                   value={newEvtDate}
                   onChange={(e) => setNewEvtDate(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-sm border border-slate-300 px-3 py-2 text-xs"
                 />
                 </label>
                 <label className="text-xs text-slate-600">
@@ -2162,14 +2164,14 @@ export function AdminDashboardView({ onEventsUpdated, onNavigate }: AdminDashboa
                   type="text"
                   value={newEvtVenue}
                   onChange={(e) => setNewEvtVenue(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-sm border border-slate-300 px-3 py-2 text-xs"
                 />
                 </label>
               </div>
               <button
                 type="submit"
                 disabled={creatingEvent}
-                className="mt-4 rounded bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                className="mt-4 rounded-sm bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
               >
                 {creatingEvent ? 'Publishing…' : 'Publish New Track'}
               </button>

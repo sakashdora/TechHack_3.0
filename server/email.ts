@@ -176,7 +176,7 @@ function rosterDetails(member: CheckInMember): string[] {
     member.participantId,
     member.collegeOverride || '—',
     member.academicLevel,
-    member.wantsLunch ? (member.dietType === 'VEG' ? 'Veg lunch' : 'Non-veg lunch') : 'No lunch',
+    member.wantsLunch ? (member.dietType === 'VEG' ? 'Veg lunch' : 'Non-veg lunch') : '',
   ].filter(Boolean);
 }
 
@@ -199,7 +199,7 @@ export async function createCheckInQr(params: TeamConfirmationEmailParams, appUr
     `Team: ${oneLine(params.teamName)}`,
     ...eventDetails(params).map(([label, value]) => `${label}: ${oneLine(value)}`),
     oneLine(seat),
-    'Roster (name | Role | Student ID | College | Program | Lunch)',
+    `Roster (name | Role | Student ID | College | Program${params.members.some((member) => member.wantsLunch) ? ' | Lunch' : ''})`,
     ...roster,
   ].join('\n');
 
@@ -449,8 +449,7 @@ export function buildTeamConfirmationEmail(
   const trackUrl = statusUrl(params, appUrl);
   const replyToEmail = (process.env.SMTP_REPLY_TO || '').trim() || CONTACT_EMAIL;
   const directionsUrl = (!params.venueLabel || params.venueLabel === DEFAULT_VENUE) ? ACADEMY_MAP_URL : undefined;
-  const mealSummary =
-    params.lunchCount > 0 ? `${params.lunchCount} (${params.vegCount} veg · ${params.nonVegCount} non-veg)` : 'None selected';
+  const mealSummary = `${params.lunchCount} (${params.vegCount} veg · ${params.nonVegCount} non-veg)`;
   const free = isFreeTeam(params);
   const askToJoin = !params.whatsappJoined && (params.status === 'pending' || params.status === 'verified');
   const logistics = eventDetails(params, Boolean(slot));
@@ -461,7 +460,7 @@ export function buildTeamConfirmationEmail(
         ['Submitted fee', `₹${params.totalFee.toLocaleString('en-IN')}`],
         ['UPI reference (UTR)', params.utrNumber || '—'],
       ];
-  registrationDetails.push(['Optional meals', mealSummary]);
+  if (params.lunchCount > 0) registrationDetails.push(['Optional meals', mealSummary]);
 
   const html = renderEmailShell(
     `${message.title}${checkIn ? ' · Your campus check-in QR is inside.' : ' · Check your registration details.'}`,
@@ -489,7 +488,7 @@ export function buildTeamConfirmationEmail(
           <p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:${MAIL.muted};">Use this Team ID and your team leader’s registered mobile number.</p>
         </td></tr>` : ''}
         ${renderEmailDetails('Event details', logistics, directionsUrl)}
-        ${!slot ? renderEmailDetails(free ? 'Registration details' : 'Payment and meal details', registrationDetails) : ''}
+        ${!slot ? renderEmailDetails(free ? 'Registration details' : 'Payment details', registrationDetails) : ''}
         ${checkIn ? renderCheckInPass(checkIn, trackUrl, params.teamCode) : renderLinkQr(trackUrl, 'Scan to open Track Status')}
 `,
     includeBranding,

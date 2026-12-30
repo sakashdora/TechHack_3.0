@@ -6,6 +6,7 @@ import { VOLUNTEER_ID_KEY, VOLUNTEER_TOKEN_KEY } from '../lib/checkIn';
 import { CheckInDesk } from './CheckInDesk';
 import { deskInput, deskPrimary, deskSecondary } from './CheckInScanner';
 import type { AppRoute } from './Navbar';
+import '../styles/desk.css';
 
 const STORAGE_TOKEN_KEY = 'samt_techhack_admin_token';
 const STORAGE_EMAIL_KEY = 'samt_techhack_admin_email';
@@ -61,7 +62,7 @@ export default function VolunteerDashboardView({ onNavigate }: { onNavigate: (ro
 
   if (!token) {
     return (
-      <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900">
+      <main className="desk desk-login min-h-screen px-4 py-10 text-slate-900 sm:py-16">
         <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-900 text-white">
@@ -88,7 +89,7 @@ export default function VolunteerDashboardView({ onNavigate }: { onNavigate: (ro
                 onChange={(event) => setInputId(event.target.value)}
                 placeholder="desk-01"
                 required
-                className={`${deskInput} mt-1`}
+                className={`${deskInput} mt-1 min-h-12`}
               />
             </div>
 
@@ -105,13 +106,13 @@ export default function VolunteerDashboardView({ onNavigate }: { onNavigate: (ro
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="••••••••"
                   required
-                  className={`${deskInput} pr-11`}
+                  className={`${deskInput} min-h-12 pr-11`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((show) => !show)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-slate-800"
+                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-500 hover:text-slate-800"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
@@ -119,21 +120,21 @@ export default function VolunteerDashboardView({ onNavigate }: { onNavigate: (ro
             </div>
 
             {error && (
-              <div role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <div role="alert" className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                 {error}
               </div>
             )}
 
-            <button type="submit" disabled={signingIn} className={`${deskPrimary} w-full`}>
+            <button type="submit" disabled={signingIn} className={`${deskPrimary} min-h-12 w-full`}>
               {signingIn ? 'Signing in…' : 'Open check-in desk'}
             </button>
           </form>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
-            <button type="button" onClick={() => onNavigate({ page: 'home' })} className="min-h-9 font-medium hover:text-slate-900 hover:underline">
+            <button type="button" onClick={() => onNavigate({ page: 'home', hash: 'tracks' })} className="min-h-10 font-medium hover:text-slate-900 hover:underline">
               ← Back to Tracks
             </button>
-            <button type="button" onClick={() => onNavigate({ page: 'admin' })} className="min-h-9 font-medium text-slate-900 hover:underline">
+            <button type="button" onClick={() => onNavigate({ page: 'admin' })} className="min-h-10 font-medium text-slate-900 hover:underline">
               Admin sign-in
             </button>
           </div>
@@ -143,24 +144,19 @@ export default function VolunteerDashboardView({ onNavigate }: { onNavigate: (ro
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-900 text-white">
-              <ScanLine className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="event-page-heading text-xl font-bold text-slate-950 sm:text-2xl">{EVENT_BRAND} Check-in</h1>
-              <p className="mt-0.5 text-sm text-slate-600">
-                Signed in as <span className="font-mono font-semibold text-slate-800">{loginId}</span>
-              </p>
-            </div>
+    <main className="desk min-h-screen bg-slate-50 text-slate-900">
+      <header className="desk-bar">
+        <div className="desk-bar-inner">
+          <div className="desk-title">
+            <h1 className="event-page-heading">Check-in</h1>
+            <p>Signed in as {loginId}</p>
           </div>
-          <button type="button" onClick={() => signOut(false)} className={`${deskSecondary} w-full min-[420px]:w-auto`}>
+          <button type="button" onClick={() => signOut(false)} className="desk-bar-btn">
             <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
           </button>
-        </header>
+        </div>
+      </header>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <CheckInDesk token={token} onSessionExpired={() => signOut(true)} />
       </div>
     </main>

@@ -1,0 +1,52 @@
+/* Home without boxes: sections run edge to edge, and spacing and thin lines do the grouping.
+   Problem statements keep their cards and panel (motion.css). */
+.home.landing { --edge: max(var(--content-gutter), calc((100% - var(--container-max)) / 2)); }
+.home.landing :is(.landing-heritage, .landing-prizes) { max-width: none; padding-inline: 0; }
+
+.home.landing .landing-event-strip .hero-countdown { padding: 0; border: 0; border-radius: 0; background: none; }
+
+.home.landing .landing-heritage { margin-top: 0; }
+.home.landing .landing-heritage-band { padding-left: var(--edge); border: 0; border-radius: 0; box-shadow: none; }
+.home.landing .landing-heritage-copy { padding-left: 0; }
+.home.landing .landing-heritage-copy h2 { padding-left: 0; border-left: 0; }
+
+.home.landing .landing-evaluation .panel-wave { width: 100%; }
+
+.home.landing .landing-prize-grid { padding: clamp(var(--space-10), 5vw, var(--space-20)) var(--edge); border: 0; border-radius: 0; }
+.home.landing .landing-prize-grid li { padding: var(--space-2); border: 0; border-radius: 0; background: none; }
+.home.landing .landing-prize-grid li strong { font-size: var(--fs-section); }
+.home.landing .landing-prize-grid li:first-child strong { color: #ffd37a; }
+.home.landing .landing-evaluation { margin-top: 0; padding: clamp(var(--space-10), 5vw, var(--space-20)) var(--edge) clamp(var(--space-24), 9vw, 9rem); border: 0; border-radius: 0; }
+
+.home.landing .info-desk { padding: 0; }
+
+/* Steps sit on a line instead of in cards. */
+.home.landing .landing-journey h2 { margin-bottom: var(--space-8); }
+.home.landing .landing-journey ol { gap: var(--space-10) 0; }
+.home.landing .landing-journey li { position: relative; padding: 0 var(--space-8) 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.home.landing .landing-journey li::after { position: absolute; top: 1.45rem; right: .8rem; left: 6.2rem; height: 2px; background: linear-gradient(90deg, var(--primary), var(--brand-mint)); content: ""; }
+.home.landing .landing-journey .landing-step { width: 3rem; height: 3rem; border-radius: 50%; }
+.home.landing .landing-journey h3 { margin-top: var(--space-1); font-size: var(--fs-md); }
+.home.landing .landing-journey li p { font-size: var(--fs-base); }
+
+.home.landing .landing-guidelines { padding-left: 0; border-left: 0; }
+.home.landing .status-card { margin-top: var(--space-7); padding: var(--space-6) 0 0; border: 0; border-top: 1px solid var(--line-blue); border-radius: 0; background: none; color: var(--ink); }
+.home.landing .status-card > svg { color: var(--primary); }
+.home.landing .status-card p { color: #425575; }
+.home.landing .status-card .landing-button { background: var(--brand-navy); color: #fff; }
+.home.landing .status-card .landing-button:hover { background: var(--primary-hover); }
+.home.landing .faq-list details { margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line-blue); border-radius: 0; background: none; }
+
+@media (max-width: 900px) { .home.landing .landing-journey ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 740px) {
+  .home.landing .landing-heritage-band { padding-left: 0; }
+  .home.landing .landing-heritage-copy { padding-inline: var(--content-gutter); }
+}
+@media (max-width: 600px) {
+  .home.landing .landing-journey ol { grid-template-columns: minmax(0, 1fr); gap: 0; margin-left: 0; padding-left: 0; border-left: 0; }
+  .home.landing .landing-journey li { padding: 0 0 var(--space-8) var(--space-16); }
+  .home.landing .landing-journey li::after { top: 3rem; right: auto; bottom: 0; left: 1.45rem; width: 2px; height: auto; background: var(--primary); }
+  .home.landing .landing-journey li:last-child::after { display: none; }
+  .home.landing .landing-step-head { position: absolute; top: 0; left: 0; }
+  .home.landing .landing-step-number { display: none; }
+}

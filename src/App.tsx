@@ -5,7 +5,7 @@ import { Navbar, routeToPath, type AppRoute } from './components/Navbar';
 import { SiteFooter } from './components/SiteFooter';
 import './styles/ui.css';
 import { DEFAULT_EVENTS, type CampusEvent } from './lib/defaultEvents';
-import { useSmoothScroll } from './lib/smoothScroll';
+import { jumpToTop, scrollToOffset, scrollToSection, useSectionLinks, useSmoothScroll } from './lib/smoothScroll';
 
 const AdminDashboardView = lazy(() =>
   import('./components/AdminDashboardView').then((module) => ({ default: module.AdminDashboardView }))
@@ -35,7 +35,8 @@ function parseLocationRoute(): AppRoute {
   if (path === '/track' || path === '/track/') {
     return { page: 'track', prefillCode: search.get('code') || undefined };
   }
-  if (path === '/team' || path === '/team/') {
+  // Organizers and coordinators share one page; /coordinators is its old address.
+  if (/^\/(team|coordinators)\/?$/.test(path)) {
     return { page: 'team' };
   }
   if (path === '/admin' || path === '/admin/') {
@@ -49,9 +50,8 @@ function parseLocationRoute(): AppRoute {
 
 function PageLoading() {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 text-sm text-slate-600" role="status">
-      <span className="size-8 animate-spin rounded-full border-2 border-slate-200 border-t-[#c9400c]" aria-hidden="true" />
-      Loading…
+    <div className="page-loading" role="status">
+      <span className="sr-only">Loading</span>
     </div>
   );
 }
@@ -61,9 +61,10 @@ export default function App() {
   const [events, setEvents] = useState<CampusEvent[]>(DEFAULT_EVENTS);
   const [loadingEvents, setLoadingEvents] = useState(true);
 
-  const refreshEvents = useCallback(async () => {
+  const loadEvents = useCallback(async (url: string) => {
     try {
-      const res = await fetch('/api/events', { cache: 'no-store' });
+      // A server that never answers must not leave the page waiting.
+      const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         const json = await res.json();
         if (Array.isArray(json.events) && json.events.length > 0) {
@@ -79,22 +80,25 @@ export default function App() {
     }
     return null;
   }, []);
+  // Page loads and the regular refresh may use the copy at the CDN edge; after a change, ask the server itself.
+  const refreshCached = useCallback(() => loadEvents('/api/events?cdn=1'), [loadEvents]);
+  const refreshEvents = useCallback(() => loadEvents('/api/events'), [loadEvents]);
 
   const eventRouteSlug = route.page === 'event' || route.page === 'register' ? route.slug : null;
   useEffect(() => {
-    void refreshEvents();
-  }, [eventRouteSlug, refreshEvents]);
+    void refreshCached();
+  }, [eventRouteSlug, refreshCached]);
 
   // Open pages pick up unlocked statements and closed registration without a reload.
   useEffect(() => {
-    const refresh = () => document.visibilityState === 'visible' && void refreshEvents();
+    const refresh = () => document.visibilityState === 'visible' && void refreshCached();
     const timer = window.setInterval(refresh, 60_000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [refreshEvents]);
+  }, [refreshCached]);
 
   useEffect(() => {
     const onPopState = () => startTransition(() => setRoute(parseLocationRoute()));
@@ -112,7 +116,7 @@ export default function App() {
       event: `${name || 'Problem Statement'} | ${suffix}`,
       register: `Team Registration${name ? ' — ' + name : ''} | ${suffix}`,
       track: `Track Registration | ${suffix}`,
-      team: `Organisers and Coordinators | ${suffix}`,
+      team: `Organizers and Coordinators | ${suffix}`,
       admin: `Admin Desk | ${suffix}`,
       volunteer: `Check-in Desk | ${suffix}`,
     };
@@ -121,7 +125,7 @@ export default function App() {
       event: event?.subtitle || 'The two heritage challenges, prizes and judging criteria for Srusti TechHack 3.0 at SAMT Bhubaneswar.',
       register: `Register your team of 3–5 student members for ${name || 'Srusti TechHack 3.0'} at SAMT Bhubaneswar.`,
       track: 'Check your Srusti TechHack 3.0 team verification status and download your campus check-in QR pass.',
-      team: 'Meet the convener, coordinators and student organisers of Srusti TechHack 3.0 at SAMT Bhubaneswar.',
+      team: 'Meet the faculty coordinators, student organizers and developers of Srusti TechHack 3.0 at SAMT Bhubaneswar, with phone numbers for questions.',
       admin: 'Organizer administration desk for Srusti TechHack 3.0.',
       volunteer: 'Volunteer QR check-in desk for Srusti TechHack 3.0.',
     };
@@ -186,7 +190,7 @@ export default function App() {
           crumbs.push({ name: 'Team Registration', item: `${siteOrigin}/register/${slug}` });
         }
       } else if (route.page === 'team') {
-        crumbs.push({ name: 'Organisers and Coordinators', item: `${siteOrigin}/team` });
+        crumbs.push({ name: 'Organizers and coordinators', item: `${siteOrigin}/team` });
       } else {
         crumbs.push({ name: 'Track Status', item: `${siteOrigin}/track` });
       }
@@ -212,16 +216,23 @@ export default function App() {
 
   const navigate = useCallback((next: AppRoute) => {
     const nextPath = routeToPath(next);
-    if (window.location.pathname + window.location.search !== nextPath) {
+    const switchingChallenge = next.page === 'register' && window.location.pathname.startsWith('/register/');
+    const { pathname, search, hash } = window.location;
+    const alreadyHome = next.page === 'home' && pathname === '/' && document.getElementById('home-top') !== null;
+    if (pathname + search + hash !== nextPath) {
       window.history.pushState({}, '', nextPath);
     }
     startTransition(() => setRoute(next));
+    if (alreadyHome) {
+      if (!next.hash || !scrollToSection(next.hash)) scrollToOffset(0);
+      return;
+    }
     // Home deep links (/#tracks) are scrolled into place by HomeView once it has rendered.
-    if (!(next.page === 'home' && next.hash)) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    if (!(next.page === 'home' && next.hash) && !switchingChallenge) jumpToTop();
   }, []);
 
+  useSectionLinks();
   useSmoothScroll(route.page !== 'admin' && route.page !== 'volunteer');
-
   const publicPage = route.page !== 'admin' && route.page !== 'volunteer';
 
   const defaultSlug = events[0]?.slug || 'genbridge';
@@ -236,9 +247,9 @@ export default function App() {
 
       <ErrorBoundary key={route.page}>
         <Suspense fallback={<PageLoading />}>
-          {route.page === 'home' && <HomeView events={events} loading={loadingEvents} onNavigate={navigate} />}
+          {route.page === 'home' && <HomeView events={events} onNavigate={navigate} />}
           {route.page !== 'home' && (
-          <div className="route-view" key={'slug' in route ? `${route.page}-${route.slug}` : route.page}>
+          <div className="route-view" key={route.page === 'event' ? `event-${route.slug}` : route.page}>
           {route.page === 'event' && activeEvent && (
             <EventDetailView event={activeEvent} allEvents={events} onNavigate={navigate} />
           )}
@@ -260,7 +271,7 @@ export default function App() {
                   <button
                     type="button"
                     className="mt-5 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-                    onClick={() => navigate({ page: 'home' })}
+                    onClick={() => navigate({ page: 'home', hash: 'tracks' })}
                   >
                     View tracks
                   </button>
@@ -276,7 +287,7 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
 
-      {publicPage && <SiteFooter events={events} isHome={route.page === 'home'} onNavigate={navigate} />}
+      {publicPage && <SiteFooter key={String(route.page === 'register')} compact={route.page === 'register'} events={events} isHome={route.page === 'home'} themed onNavigate={navigate} />}
     </div>
   );
 }

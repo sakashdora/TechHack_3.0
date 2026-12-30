@@ -1,0 +1,37 @@
+/* Staff desks (admin and volunteer check-in): the home page's navy bar over a quiet, light work area. */
+.desk-bar { background: var(--gradient-dark); color: var(--text-inverse); }
+.desk-bar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); max-width: 80rem; margin: 0 auto; padding: var(--space-3) var(--space-4); }
+.desk-title { flex: 1; min-width: 11rem; }
+.desk-title h1 { font-size: var(--fs-lg); line-height: var(--lh-snug); }
+.desk-title p { color: var(--text-inverse-muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.desk-bar-btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-md); padding: var(--space-2) var(--space-4); border: 1px solid var(--line-dark); border-radius: var(--radius-md); font-size: var(--fs-sm); font-weight: 600; transition: background-color .2s, color .2s; }
+.desk-bar-btn:hover { background: #fff; color: var(--brand-navy); }
+
+.desk-tabs { display: flex; gap: var(--space-1); max-width: 80rem; margin: 0 auto; padding: 0 var(--space-4); overflow-x: auto; scrollbar-width: none; }
+.desk-tab { flex: none; min-height: var(--control-lg); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; color: #c9d8ea; font-size: var(--fs-sm); font-weight: 600; transition: background-color .2s, color .2s; }
+.desk-tab:hover { background: rgb(255 255 255 / .1); color: #fff; }
+.desk-tab[aria-pressed="true"] { background: var(--color-slate-50); box-shadow: inset 0 3px var(--brand-mint); color: var(--brand-navy); }
+.desk-bar :focus-visible { outline-color: var(--brand-mint); }
+.desk-tab:focus-visible { outline-offset: -4px; }
+.desk-tab[aria-pressed="true"]:focus-visible { outline-color: var(--primary); }
+
+.desk-count { display: grid; align-content: start; gap: var(--space-px); padding: var(--space-4) var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-md); background: #fff; text-align: left; transition: border-color .2s, box-shadow .2s; }
+.desk-count:hover { border-color: var(--primary); }
+.desk-count[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.desk-count-n { font-family: var(--type-headline); font-size: var(--fs-3xl); font-weight: 700; line-height: var(--lh-tight); }
+
+/* Main actions are blue, as on the public pages. */
+.desk button.bg-slate-900 { background: var(--primary); }
+.desk button.bg-slate-900:not(:disabled):hover { background: var(--primary-hover); }
+.desk :is(input, select, textarea):focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(0 105 217 / .16); }
+.desk :is(input, button)::selection { background: #bfe0ff; }
+
+.desk-login { background: var(--gradient-dark); }
+
+@media (max-width: 640px) {
+  .desk-title { min-width: 8rem; }
+  .desk-title h1 { font-size: var(--fs-md); }
+}
+
+/* Line the bar and tabs up with the page content below. */
+@media (min-width: 640px) { .desk-bar-inner, .desk-tabs { padding-inline: var(--space-6); } }

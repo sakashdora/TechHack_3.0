@@ -1,4 +1,4 @@
-import boitaUrl from '../../assets/boita.webp';
+import boitaUrl from '../../assets/boita-640.webp';
 
 /** Boita Bandana by moonlight, painted live: full moon, temple skyline, sailing boitas and floating lamps. */
 type Ctx = CanvasRenderingContext2D;
@@ -214,8 +214,9 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean): 
   let sky: HTMLCanvasElement, skyG: Ctx, sprite: HTMLCanvasElement, spriteG: Ctx;
   let hulls: HTMLCanvasElement[] = [];
   const boatImage = new Image();
-  boatImage.onload = () => { fitBoats(); draw(); };
+  // Decoded off the main thread, so its arrival never stalls a scroll.
   boatImage.src = boitaUrl;
+  boatImage.decode().then(() => { if (W) { fitBoats(); draw(); } }, () => {});
   let visible = true, frame = 0, last = 0, time = 4;
   const rnd = seeded(91);
   const ripples = Array.from({ length: 90 }, () => ({ x: rnd(), d: rnd(), w: rnd(), p: rnd() * TAU }));
@@ -248,7 +249,7 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean): 
     if (!box.width) return;
     W = box.width;
     H = box.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = Math.min(window.devicePixelRatio || 1, W < 700 ? 1 : 1.5);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     u = Math.max(0.62, Math.min(1.1, W / 1300));
@@ -356,14 +357,26 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean): 
     const dt = Math.min(0.1, (now - (last || now)) / 1000);
     if (now - last < 32 && last) return;
     last = now;
-    if (!visible || isPaused() || calm.matches || !W) return;
+    // The water holds still while the page is moving, so scrolling gets the whole frame.
+    if (!visible || isPaused() || calm.matches || !W || now - scrolled < 120) return;
     time += dt;
     draw();
   }
 
+  let scrolled = -1000;
+  const onScroll = () => { scrolled = performance.now(); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
-  const sight = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+  // Off screen, the loop stops completely.
+  const sight = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting === visible) return;
+    visible = e.isIntersecting;
+    cancelAnimationFrame(frame);
+    last = 0;
+    if (visible) frame = requestAnimationFrame(tick);
+  });
   sight.observe(canvas);
   resize();
   frame = requestAnimationFrame(tick);
@@ -381,6 +394,7 @@ export function mountRiver(canvas: HTMLCanvasElement, isPaused: () => boolean): 
     },
     destroy() {
       cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
       sizes.disconnect();
       sight.disconnect();
     },

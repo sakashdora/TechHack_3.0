@@ -11,8 +11,8 @@ interface TimeParts {
   totalSeconds: number;
 }
 
-function getRemaining(nowMs: number): TimeParts {
-  const totalSeconds = Math.max(0, Math.floor((HACKATHON_TARGET_MS - nowMs) / 1000));
+function getRemaining(target: number, nowMs: number): TimeParts {
+  const totalSeconds = Math.max(0, Math.ceil((target - nowMs) / 1000));
   const days = Math.floor(totalSeconds / 86_400);
   const hours = Math.floor((totalSeconds % 86_400) / 3_600);
   const mins = Math.floor((totalSeconds % 3_600) / 60);
@@ -54,21 +54,24 @@ function RollingDigit({ char }: { char: string }) {
   );
 }
 
-export function HeroCountdown() {
-  const [remaining, setRemaining] = useState<TimeParts>(() => getRemaining(Date.now()));
+export function HeroCountdown({ registrationDeadline }: { registrationDeadline: number | null }) {
+  const target = registrationDeadline ?? HACKATHON_TARGET_MS;
+  const [now, setNow] = useState(Date.now);
+  const remaining = getRemaining(target, now);
+  const title = registrationDeadline === null ? 'Hackathon starts in' : 'Registration closes in';
 
   useEffect(() => {
     let timerId = 0;
     const tick = () => {
       const now = Date.now();
-      setRemaining(getRemaining(now));
+      setNow(now);
+      if (now >= target) return;
       const delay = 1000 - (now % 1000) + 12;
       timerId = window.setTimeout(tick, delay);
     };
-    const initialDelay = 1000 - (Date.now() % 1000) + 12;
-    timerId = window.setTimeout(tick, initialDelay);
+    tick();
     return () => window.clearTimeout(timerId);
-  }, []);
+  }, [target]);
 
   const units = [
     { key: 'days', value: remaining.days, label: 'Days', isSeconds: false },
@@ -77,13 +80,17 @@ export function HeroCountdown() {
     { key: 'secs', value: remaining.secs, label: 'Secs', isSeconds: true },
   ] as const;
 
+  if (remaining.totalSeconds === 0) {
+    return <p className="hero-countdown">{registrationDeadline === null ? 'Hackathon start time has passed' : 'Registration deadline has passed'}</p>;
+  }
+
   return (
     <div
       className="hero-countdown"
       role="region"
-      aria-label={`Countdown to ${HACKATHON_DATE_LABEL}: ${remaining.days} days, ${remaining.hours} hours, ${remaining.mins} minutes`}
+      aria-label={`${registrationDeadline === null ? `Countdown to ${HACKATHON_DATE_LABEL}` : 'Time left to register'}: ${remaining.days} days, ${remaining.hours} hours, ${remaining.mins} minutes`}
     >
-      <p className="hero-countdown-kicker">Countdown to {HACKATHON_DATE_LABEL}</p>
+      <p className="hero-countdown-kicker">{title}</p>
       <div className="hero-countdown-card" aria-hidden="true">
         {units.map((unit, index) => (
           <Fragment key={unit.key}>

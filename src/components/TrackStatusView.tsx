@@ -179,7 +179,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
                 setMatches([]);
               }}
               placeholder="e.g. THGB-001"
-              className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 uppercase focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className="mt-1 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 uppercase focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
             />
           </div>
 
@@ -202,7 +202,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
               aria-describedby="track-phone-hint"
               aria-invalid={phoneState.tone === 'error'}
               placeholder="9876543210"
-              className={`mt-1 min-h-10 w-full rounded-md border bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:outline-none ${digitBorderClass(phoneState.tone)}`}
+              className={`mt-1 min-h-12 w-full rounded-md border bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:outline-none ${digitBorderClass(phoneState.tone)}`}
             />
             <DigitHint id="track-phone-hint" status={phoneState} />
           </div>
@@ -211,7 +211,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               {loading ? 'Checking…' : 'Check Status'}
@@ -228,7 +228,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
               <button
                 type="button"
                 onClick={() => onNavigate({ page: 'register', slug: unfinished.eventSlug })}
-                className="rounded bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-800"
+                className="rounded-sm bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-800"
               >
                 Continue registration
               </button>
@@ -330,14 +330,14 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
           </div>
 
           {data.registration.rejectionReason && (
-            <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">
+            <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-800">
               <strong>Admin Note:</strong> {data.registration.rejectionReason}
             </div>
           )}
 
           {data.registration.status !== 'rejected' &&
             (data.registration.details?.whatsappJoinedAt ? (
-              <p role="status" className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-xs font-medium text-emerald-800">
+              <p role="status" className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
                 WhatsApp group confirmed. Watch the group for official updates.
               </p>
             ) : (
@@ -358,7 +358,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
             ))}
 
           <div className="mt-5 grid gap-3 text-xs sm:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div className="text-slate-500">{data.registration.totalFee > 0 ? 'Fee & UTR' : 'Registration fee'}</div>
               <div className="mt-1 font-mono font-semibold text-slate-900 tabular-nums">
                 {data.registration.totalFee > 0
@@ -366,14 +366,14 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
                   : 'Free'}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+            {data.registration.lunchCount > 0 && <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div className="text-slate-500">Lunch Summary</div>
               <div className="mt-1 font-mono font-semibold text-slate-900 tabular-nums">
                 {data.registration.lunchCount} Meals ({data.registration.vegCount} Veg /{' '}
                 {data.registration.nonVegCount} Non-Veg)
               </div>
-            </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+            </div>}
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div className="text-slate-500">Venue &amp; Schedule</div>
               <div className="mt-1 font-medium text-slate-900">
                 {data.event.venueLabel} · {data.event.eventDateLabel}
@@ -396,7 +396,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
                   <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-slate-700">
                     <dt>Role / Skill</dt><dd>{member.memberRole}</dd>
                     <dt>Student ID</dt><dd className="font-mono">{member.participantId}</dd>
-                    <dt>Meal</dt><dd>{member.wantsLunch ? `Yes (${member.dietType})` : 'No'}</dd>
+                    {data.registration.lunchCount > 0 && <><dt>Meal</dt><dd>{member.wantsLunch ? `Yes (${member.dietType})` : 'No'}</dd></>}
                   </dl>
                 </li>
               ))}
@@ -411,7 +411,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
                   <th className="px-4 py-2.5 font-medium">Member Name</th>
                   <th className="px-4 py-2.5 font-medium">Role / Skill</th>
                   <th className="px-4 py-2.5 font-medium">Student ID</th>
-                  <th className="px-4 py-2.5 font-medium">Meal</th>
+                  {data.registration.lunchCount > 0 && <th className="px-4 py-2.5 font-medium">Meal</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -426,7 +426,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
                     </td>
                     <td className="px-4 py-2.5 text-slate-700">{m.memberRole}</td>
                     <td className="px-4 py-2.5 font-mono tabular-nums text-slate-700">{m.participantId}</td>
-                    <td className="px-4 py-2.5 text-slate-700">{m.wantsLunch ? `Yes (${m.dietType})` : 'No'}</td>
+                    {data.registration.lunchCount > 0 && <td className="px-4 py-2.5 text-slate-700">{m.wantsLunch ? `Yes (${m.dietType})` : 'No'}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -460,21 +460,21 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
                     value={newUtr}
                     onChange={(e) => setNewUtr(cleanUtrInput(e.target.value))}
                     placeholder="New 12-digit UTR"
-                    className={`min-h-10 w-full rounded border bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:outline-none ${digitBorderClass(newUtrState.tone)}`}
+                    className={`min-h-10 w-full rounded-md border bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:outline-none ${digitBorderClass(newUtrState.tone)}`}
                   />
                   <DigitHint id="new-utr-hint" status={newUtrState} />
                 </div>
                 <select
                   value={newUpiApp}
                   onChange={(e) => setNewUpiApp(e.target.value)}
-                  className="min-h-10 rounded border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                  className="min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                 >
                   <option value="Google Pay">Google Pay</option>
                   <option value="PhonePe">PhonePe</option>
                   <option value="Paytm">Paytm</option>
                   <option value="BHIM UPI">BHIM UPI</option>
                 </select>
-                <label className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 hover:border-slate-500">
+                <label className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 hover:border-slate-500">
                   <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 wrap-anywhere">{newFile ? newFile.name : 'Choose Screenshot'}</span>
                   <input
@@ -488,7 +488,7 @@ export function TrackStatusView({ prefillCode, onNavigate }: TrackStatusViewProp
               <button
                 type="submit"
                 disabled={reuploading}
-                className="mt-3 min-h-9 rounded-md bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                className="mt-3 min-h-10 rounded-md bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
               >
                 {reuploading ? 'Uploading…' : 'Re-submit Payment Proof'}
               </button>

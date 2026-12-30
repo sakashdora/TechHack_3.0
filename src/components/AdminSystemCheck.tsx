@@ -90,7 +90,7 @@ export function AdminSystemCheck({ request }: { request: AdminFetch }) {
             Repeats every 30 seconds while this tab is open. No email is sent.
           </p>
         </div>
-        <button type="button" disabled={busy} onClick={() => void check(true)} className="min-h-10 rounded bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => void check(true)} className="min-h-10 rounded-md bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
           {busy ? 'Checking…' : 'Check now'}
         </button>
       </div>
@@ -166,12 +166,12 @@ export function AdminStatementControl({ request, onChanged, onAnnounce }: {
         <h2 id="statement-control" className="text-base font-bold text-slate-900">
           Problem statements {state && <span className={state.released ? 'text-emerald-700' : 'text-amber-800'}>· {state.released ? 'Unlocked' : 'Locked'}</span>}
         </h2>
-        {state?.released && <button type="button" onClick={onAnnounce} className="min-h-10 rounded border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50">Announce to teams</button>}
+        {state?.released && <button type="button" onClick={onAnnounce} className="min-h-10 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50">Announce to teams</button>}
       </div>
       <fieldset disabled={saving || !state} className="mt-3 grid gap-2 md:grid-cols-3">
         <legend className="sr-only">When problem statements open</legend>
         {MODES.map((m) => (
-          <label key={m.key} className={`flex cursor-pointer items-start gap-2.5 rounded border p-3 ${state?.mode === m.key ? 'border-slate-900' : 'border-slate-200'}`}>
+          <label key={m.key} className={`flex cursor-pointer items-start gap-2.5 rounded-sm border p-3 ${state?.mode === m.key ? 'border-slate-900' : 'border-slate-200'}`}>
             <input type="radio" name="statement-mode" checked={state?.mode === m.key} onChange={() => void choose(m.key)} className="mt-1" />
             <span className="text-sm font-semibold text-slate-900">{m.label}<span className="mt-0.5 block text-xs font-normal text-slate-600">{m.hint}</span></span>
           </label>

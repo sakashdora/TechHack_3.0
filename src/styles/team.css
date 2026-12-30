@@ -1,43 +1,112 @@
-/* ════════════ Organisers and coordinators ════════════
-   Follows the brochure's organisers page: Anton section titles, Antonio labels, Lato names. */
-.team { --blue: #1c0fa6; --body: #3f3a66; --rule: #d5d2ee; margin-top: calc(-1 * var(--nav-h)); background: #fff; color: var(--ink); }
+/* ════════════ Organizers ════════════
+   Everyone's pass hangs from the lion's headphone cable, and scrolling turns the circle. The pass colour is the team. */
+.team { --body: #4a4356; --rule: #e6ded5; --lime: #b9d30b; margin-top: calc(-1 * var(--nav-h)); background: var(--paper); color: var(--ink); }
 .team-wrap { max-width: 82rem; margin: 0 auto; padding-inline: clamp(1rem, 4.5vw, 3rem); }
 .team :focus-visible { outline: 3px solid var(--saffron); outline-offset: 3px; }
 
-.team-head { padding: calc(var(--nav-h) + clamp(1.75rem, 4vw, 3rem)) 0 clamp(1.5rem, 3vw, 2.25rem); background: var(--blue); color: #fff; }
-.team-head h1 { font-family: var(--font-display); font-size: clamp(2.6rem, 6vw, 4.75rem); font-weight: 700; line-height: 1.15; text-transform: uppercase; }
-.team-head p { max-width: 80ch; margin-top: .4rem; color: #e8e5ff; font-size: 1.1rem; line-height: 1.6; }
+/* ───────── One pass ─────────
+   Brochure colours: lime for organizers, ivory for students, cobalt for developers. --key is the colour of the link button. */
+.ring li { --card: #fbf6ea; --shade: #e9dfc8; --type: var(--ink); --key: #2b1fae; --on-key: #fff; }
+.ring li[data-kind="faculty"] { --card: #c3dd12; --shade: #a5bf08; --key: var(--ink); --on-key: #d9ef4a; }
+.ring li[data-kind="developer"] { --card: #3a2ccb; --shade: #2417a0; --type: #fff; --key: var(--lime); --on-key: var(--ink); }
+.pass { position: relative; width: 17em; height: 23em; }
+.pass-face, .pass-back { position: absolute; inset: 0; overflow: hidden; border-radius: 1.1em; background: linear-gradient(165deg, var(--card) 35%, var(--shade)); color: var(--type); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35), inset 0 -3px 0 rgb(18 14 61 / .22), 0 1.6em 2em -1.2em rgb(0 0 0 / .7); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pass-face { display: flex; flex-direction: column; padding: 2.1em 1.1em .8em; container-type: inline-size; }
+.pass-face > * { position: relative; }
+.pass-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5em; font-size: .95em; font-weight: 700; }
+.pass-head span:first-child { font-family: var(--font-display); font-size: 1.25em; }
+/* The Konark wheel, engraved into the pass and running off its corner. */
+.pass-face:not([data-photo]) { background: url("../assets/journey/wheel-ink.svg") right -6.5em bottom -4em / 19em no-repeat, linear-gradient(165deg, var(--card) 35%, var(--shade)); }
+.ring li[data-kind="developer"] .pass-face:not([data-photo]) { background-image: url("../assets/journey/wheel-light.svg"), linear-gradient(165deg, var(--card) 35%, var(--shade)); }
+.pass-sheen { display: none; }
+.pass-name { display: flex; flex-direction: column; margin-block: auto; font-family: var(--font-display); font-weight: 700; line-height: 1; text-transform: uppercase; }
+.pass-name small { font-size: 1.5em; text-transform: none; }
+.pass-name span { font-size: min(calc(205cqi / var(--chars)), calc((92cqi - 6cqi * var(--lines)) / var(--lines))); line-height: 1.12; white-space: nowrap; }
+/* With a portrait, the photo takes the space and the name runs on one line under it. */
+.pass-photo { flex: 1; min-height: 0; width: 100%; max-width: none; margin: .5em 0 .55em; border-radius: .6em; object-fit: cover; object-position: 50% 0; }
+.pass-photo ~ .pass-name { flex-direction: row; gap: .22em; margin: 0 0 .1em; font-size: min(calc(200cqi / var(--total)), 15cqi); }
+.pass-photo ~ .pass-name small { display: none; }
+.pass-photo ~ .pass-name span { font-size: 1em; }
+.pass-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 .3em; min-height: 44px; font-size: .92em; font-weight: 700; }
+/* The button looks compact but keeps a 44px touch area. */
+.pass-foot a { position: relative; display: inline-flex; align-items: center; gap: .35em; padding: .4em .7em; border-radius: 9em; background: var(--key); color: var(--on-key); font-size: .95em; font-variant-numeric: tabular-nums; }
+.pass-foot a::after { position: absolute; inset: 50% 0 auto; height: 44px; content: ""; translate: 0 -50%; }
+.pass-foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pass-foot svg { flex: none; width: 1.05em; height: 1.05em; }
+.pass-back { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; font-family: var(--font-display); font-weight: 700; transform: rotateY(180deg); }
+.pass-back strong { font-size: 9em; line-height: 1; }
+.pass-back span { font-size: 1.5em; }
+/* The slot, and the clip that holds the pass on the cable. */
+.pass-clip { position: absolute; top: .9em; left: 50%; z-index: 1; width: 3.6em; height: .6em; border-radius: 9em; background: var(--ink); translate: -50% 0; }
 
-.team-body { display: grid; gap: clamp(2rem, 4vw, 3rem); padding-block: clamp(1.75rem, 3.5vw, 2.75rem) clamp(2.5rem, 5vw, 4rem); }
-.team-body h2 { color: var(--blue); font-family: var(--font-poster); font-size: clamp(1.6rem, 2.6vw, 2.1rem); font-weight: 400; line-height: 1.25; text-transform: uppercase; }
+/* ───────── Plain wall: reduced motion, and windows too short to pin ───────── */
+.ring { background: var(--ink); color: var(--sand); }
+.ring h1 { font-family: var(--font-display); font-weight: 700; line-height: 1.1; }
+.ring-stage { padding: calc(var(--nav-h) + 2rem) max(clamp(1rem, 4.5vw, 3rem), calc((100% - 82rem) / 2)) 3rem; }
+.ring-stage h1 { font-size: clamp(2.4rem, 5vw, 4.5rem); }
+.ring-lion { width: 15rem; height: auto; margin: 1rem auto 0; }
+.ring-turn { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; }
+.pass-cable, .ring-controls { display: none; }
 
-.team-faculty { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem 1.5rem; margin-top: 1rem; }
-.team-faculty li { padding-left: 1rem; border-left: 4px solid var(--saffron); }
-.team-faculty h3 { color: var(--blue); font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
-.team-faculty p { color: var(--body); }
-.team a { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; font-weight: 700; }
-.team a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.team a svg { flex: none; }
-.team-reach { display: flex; flex-wrap: wrap; gap: 0 2rem; margin-top: .9rem; overflow-wrap: anywhere; }
+/* ───────── The circle ───────── */
+@media (min-height: 520px) and (prefers-reduced-motion: no-preference) {
+  .ring {
+    --turn: calc(360deg / var(--n));
+    --r: 60em;
+    height: 340svh;
+  }
+  .ring-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 0; font-size: min(1.78svh, 20px); }
+  .ring-stage h1 { position: absolute; inset: 9em 0 auto; display: flex; justify-content: center; gap: 20.5em; font-size: 1em; }
+  .ring-stage h1 span { flex: 1 1 0; font-size: min(7.4em, 7.4vw); line-height: 1.1; white-space: nowrap; }
+  .ring-stage h1 span:first-child { text-align: right; }
 
-.team-students { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 1.5rem; margin-top: 1rem; }
-.team-students h3 { width: fit-content; padding: .15rem .8rem .2rem; background: var(--gold-2); font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; line-height: 1.45; }
-.team-students ul { margin-top: .4rem; }
-.team-students li { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--rule); font-weight: 700; }
+  .ring-view { position: absolute; inset: 0; perspective: 112em; perspective-origin: 50% 21.3em; }
+  .ring-tilt { position: absolute; top: 21.3em; left: 50%; transform-style: preserve-3d; transform: translateZ(calc(-1 * var(--r))) rotateX(-5deg); }
+  /* Drawn larger because it stands at the centre of the circle, away from the viewer. */
+  .ring-lion { position: absolute; left: 0; bottom: -13em; width: 38em; max-width: none; margin: 0 0 0 -19em; transform: rotateX(5deg); }
+  .ring-turn { position: absolute; display: block; transform-style: preserve-3d; will-change: transform; }
 
-.team-about { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem clamp(2rem, 5vw, 4rem); padding-top: clamp(1.75rem, 3.5vw, 2.5rem); border-top: 1px solid var(--rule); }
-.team-about p { max-width: 65ch; margin-top: .6rem; color: var(--body); line-height: 1.65; }
-.team-about dl { display: grid; gap: .4rem; margin-top: 1rem; }
-.team-about dl div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0 1rem; line-height: 1.55; }
-.team-about dt { font-weight: 700; }
-.team-about dd { color: var(--body); }
+  .ring li {
+    position: absolute; left: -8.5em; width: 17em; cursor: pointer; transform-style: preserve-3d;
+    transform: rotateY(calc(var(--i) * var(--turn))) translateZ(var(--r));
+  }
+  .ring li[data-front="true"] { cursor: auto; }
+  .ring li:not([data-front="true"]) a { pointer-events: none; }
+  .pass-cable { position: absolute; top: -1.6em; left: -1.05em; display: block; width: 19.1em; height: 2.4em; overflow: visible; fill: none; stroke: var(--lime); stroke-width: 5; }
+  /* Swings from the clip while the circle is moving, hangs still when it stops. */
+  .pass { transform-style: preserve-3d; transform-origin: 50% .2em; }
+  .pass-clip { top: -.9em; width: 1.5em; height: 2.6em; border-radius: .35em; background: linear-gradient(90deg, #a7a0b5, #f4f1f8 45%, #a7a0b5); transform: translateZ(1px); }
+  /* Laminate: a band of light crosses each pass as it turns to the front. */
+  .pass-face > .pass-sheen { position: absolute; top: -10%; bottom: -10%; left: -75%; z-index: 1; display: block; width: 55%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .38), transparent); pointer-events: none; transform: translateX(-330%); }
 
-@media (max-width: 1023px) {
-  .team-faculty, .team-students { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .team-about { grid-template-columns: minmax(0, 1fr); }
+  .ring-controls { position: absolute; inset: auto 0 1.4em; display: flex; justify-content: center; align-items: center; gap: .3rem; font-size: 1rem; }
+  .ring-controls button { min-height: 46px; border-radius: 999px; color: var(--sand); font-weight: 700; transition: background-color .2s, color .2s; }
+  .ring-group { padding-inline: clamp(.7rem, 2vw, 1.3rem); }
+  .ring-group:hover, .ring-step:hover:not(:disabled) { background: rgb(248 239 220 / .14); }
+  .ring-controls .ring-group[aria-pressed="true"] { background: var(--sand); color: var(--ink); }
+  .ring-step { display: grid; flex: none; place-items: center; width: 46px; }
+  .ring-step:disabled { opacity: .35; }
 }
+@media (min-height: 520px) and (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .ring-stage h1 { inset: calc(var(--nav-h) + .6rem) 0 auto; display: block; text-align: center; }
+  .ring-stage h1 span { font-size: min(10vw, 3.4rem); }
+  .ring-stage h1 span:first-child { margin-right: .1em; }
+  .ring-lion { width: 32em; margin-left: -16em; }
+}
+
+/* ───────── Contact and institutions ───────── */
+.team-more { padding-block: 1.25rem 2rem; }
+.team-reach { display: flex; flex-wrap: wrap; gap: 0 2rem; margin-bottom: .5rem; overflow-wrap: anywhere; }
+.team-reach a { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; color: #b53408; font-weight: 700; }
+.team-reach a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.team-reach svg { flex: none; }
+.team-more details { border-top: 1px solid var(--rule); }
+.team-more summary { padding: .85rem 0; font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; cursor: pointer; }
+.team-more summary:hover { color: #b53408; }
+.team-more details > :is(p, dl) { max-width: 70ch; padding-bottom: 1rem; color: var(--body); line-height: 1.6; }
+.team-more dl div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 1rem; }
+.team-more dt { color: var(--ink); font-weight: 700; }
+
 @media (max-width: 560px) {
-  .team-faculty { grid-template-columns: minmax(0, 1fr); }
-  .team-students { gap: 1.5rem 1rem; }
-  .team-about dl div { grid-template-columns: minmax(0, 1fr); }
+  .team-more dl div { grid-template-columns: minmax(0, 1fr); margin-bottom: .4rem; }
 }

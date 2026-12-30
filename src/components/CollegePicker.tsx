@@ -158,18 +158,18 @@ export function CollegePicker({
                 onMouseEnter={() => setActive(results.length)}
                 className="sticky bottom-0 cursor-pointer border-t border-slate-200 bg-slate-50 px-3 py-3 text-xs font-semibold text-slate-900"
               >
-                Other (enter college name)
+                Add it manually
               </li>
             </ul>
           )}
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-slate-500">Select your college, or tap Other if not listed.</span>
+          <div className="flex flex-wrap items-center gap-x-3">
+            <span className="text-xs text-slate-600">Can’t find your college?</span>
             <button
               type="button"
               onClick={() => activateOther('')}
-              className="rounded border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              className="min-h-10 text-xs font-semibold text-(--primary) underline underline-offset-4 hover:text-slate-900"
             >
-              Other
+              Add it manually
             </button>
           </div>
         </>

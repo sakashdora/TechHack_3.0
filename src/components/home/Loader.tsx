@@ -1,9 +1,9 @@
 import { X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import heroTemples from '../../assets/hero-odisha-temples.webp';
-import konarkSunWheel from '../../assets/konark-sun-wheel.webp';
+import konarkSunWheel from '../../assets/konark-sun-wheel-720.webp';
 import essplBrand from '../../assets/loader/esspl.webp';
-import logoFull from '../../assets/loader/logo-full.webp';
+import logoFull from '../../assets/loader/logo-full-900.webp';
 import logoHack from '../../assets/loader/logo-hack.webp';
 import logoIt from '../../assets/loader/logo-it.webp';
 import logoSrusti from '../../assets/loader/logo-srusti.webp';
@@ -11,8 +11,9 @@ import logoSwoosh from '../../assets/loader/logo-swoosh.webp';
 import logoTech from '../../assets/loader/logo-tech.webp';
 import logoTower from '../../assets/loader/logo-tower.webp';
 import srustiShield from '../../assets/loader/srusti-shield.webp';
-import temples from '../../assets/loader/temples.webp';
+import temples from '../../assets/loader/temples-1400.webp';
 import loaderTheme from '../../assets/loader/theme.mp3';
+import { finishIntro } from '../../lib/boot';
 import { prefersReducedMotion } from '../../lib/motion';
 import '../../styles/loader.css';
 import { createLoaderAudio } from './loaderAudio';
@@ -22,7 +23,7 @@ import { createLoaderScene } from './loaderScene';
 const SESSION_KEY = 'th3-intro-seen';
 const EXIT_SECONDS = 1;
 /** Longest wait for artwork and music before the intro starts with whatever has arrived. */
-const MAX_WAIT = 3500;
+const MAX_WAIT = 1500;
 const LAST_BEAT = 17;
 
 // The TechHack logo cut into layers, back to front: [name, image, left, top, width] on its 1200 × 676 canvas.
@@ -39,6 +40,12 @@ function shouldPlay(): boolean {
   if (prefersReducedMotion()) return false;
   if (typeof navigator !== 'undefined') {
     if (navigator.webdriver) return false;
+    // Slow connections and low-memory phones go straight to the page.
+    const { connection, deviceMemory } = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+      deviceMemory?: number;
+    };
+    if (connection?.saveData || /2g/.test(connection?.effectiveType ?? '') || (deviceMemory ?? 8) <= 2) return false;
     if (/bot|googlebot|crawler|spider|bingbot|duckduckbot|applebot|twitterbot|facebookexternalhit|linkedinbot|lighthouse|pagespeed/i.test(navigator.userAgent)) {
       return false;
     }
@@ -294,7 +301,7 @@ export function Loader() {
       if (exitAt >= 0 || closed) return;
       exitAt = ambient;
       audio.fadeOut(EXIT_SECONDS * 0.95);
-      page.classList.remove('is-intro'); // the hero underneath starts its own entrance
+      finishIntro(); // the hero underneath starts its own entrance
       try {
         sessionStorage.setItem(SESSION_KEY, '1');
       } catch {
@@ -484,7 +491,7 @@ export function Loader() {
       audio.dispose();
       scene?.dispose();
       dialog.close();
-      page.classList.remove('is-intro');
+      if (exitAt < 0) finishIntro();
     };
   }, [active]);
 

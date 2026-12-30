@@ -3,9 +3,11 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_BRAND } from '../lib/academy';
 import { scrollToSection } from '../lib/smoothScroll';
-import techhackLogo from '../assets/techhack-logo.webp';
+import techhackLogoLight from '../assets/techhack-logo-light-400.webp';
 import srustiBrand from '../assets/srusti-brand.png';
+import srustiBrandLight from '../assets/srusti-brand-light.webp';
 import essplBrand from '../assets/esspl-brand.png';
+import essplWordmarkLight from '../assets/esspl-wordmark-light.png';
 
 export type AppRoute =
   | { page: 'home'; hash?: string }
@@ -29,12 +31,20 @@ interface NavItem {
   href: string;
 }
 
-/** One primary menu on every public page, so the site feels like a single hackathon portal. */
 const primaryItems: NavItem[] = [
   { label: 'Problem statements', hash: 'tracks', href: '/#tracks' },
   { label: 'Prizes', hash: 'prizes', href: '/#prizes' },
-  { label: 'Coordinators', route: { page: 'team' }, href: '/team' },
+  { label: 'Organizers', route: { page: 'team' }, href: '/team' },
   { label: 'Track status', route: { page: 'track' }, href: '/track' },
+];
+
+const homeItems: NavItem[] = [
+  { label: 'Home', hash: 'home-top', href: '/#home-top' },
+  primaryItems[0],
+  { label: 'Guidelines', hash: 'guidelines', href: '/#guidelines' },
+  { label: 'Timeline', hash: 'journey', href: '/#journey' },
+  { label: 'FAQ', hash: 'faq', href: '/#faq' },
+  { label: 'Organizers', route: { page: 'team' }, href: '/team' },
 ];
 
 function isModifiedClick(event: MouseEvent<HTMLAnchorElement>): boolean {
@@ -86,6 +96,7 @@ export function EventBrands() {
 
 export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileMounted, setMobileMounted] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
   const [activeSection, setActiveSection] = useState('');
@@ -97,6 +108,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
   const wasMobileOpen = useRef(false);
 
   const isHome = route.page === 'home';
+  const navigationItems = isHome ? homeItems : primaryItems;
   const registrationRoute: AppRoute = { page: 'register', slug: defaultEventSlug };
   const registrationHref = `/register/${defaultEventSlug}`;
 
@@ -111,7 +123,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
       const y = window.scrollY;
       setScrolled(y > 20);
 
-      if (reduceMotion.matches || mobileOpen) {
+      if (isHome || reduceMotion.matches || mobileOpen) {
         setHiddenOnScroll(false);
         lastScrollY.current = y;
         return;
@@ -138,7 +150,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [mobileOpen]);
+  }, [isHome, mobileOpen]);
 
   // Mobile Sheet: scroll lock, focus trap, Escape handling, and focus restoration
   useEffect(() => {
@@ -206,7 +218,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
       setActiveSection('');
       return;
     }
-    const ids = primaryItems.flatMap((item) => (item.hash ? [item.hash] : []));
+    const ids = homeItems.flatMap((item) => (item.hash ? [item.hash] : []));
     let frame = 0;
 
     const update = () => {
@@ -273,10 +285,11 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
   }
 
   const sheetPortal =
-    typeof document !== 'undefined'
+    mobileMounted && typeof document !== 'undefined'
       ? createPortal(
           <div
             className="nav-sheet-root no-print"
+            data-home="true"
             data-state={mobileOpen ? 'open' : 'closed'}
             aria-hidden={!mobileOpen}
             inert={!mobileOpen ? true : undefined}
@@ -299,9 +312,9 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
                   onClick={(e) => handleRouteNavigation(e, { page: 'home' }, true)}
                 >
                   <img
-                    src={techhackLogo}
-                    width={1200}
-                    height={676}
+                    src={techhackLogoLight}
+                    width={400}
+                    height={225}
                     alt="Srusti TechHack 3.0 — IT Hackathon"
                     className="nav-mark-logo"
                   />
@@ -319,7 +332,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
 
               <div className="nav-sheet-body" data-lenis-prevent>
                 <nav aria-label="Mobile navigation" className="nav-sheet-primary">
-                  {primaryItems.map((item, i) => {
+                  {navigationItems.map((item, i) => {
                     const active = item.hash
                       ? isHome && activeSection === item.hash
                       : Boolean(item.route && route.page === item.route.page);
@@ -367,9 +380,16 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
 
   return (
     <>
+      {isHome && (
+        <a className="landing-skip-link" href="#main-content"
+          onClick={() => document.getElementById('main-content')?.focus({ preventScroll: true })}>
+          Skip to main content
+        </a>
+      )}
       <header
         className="no-print site-nav"
-        data-home={isHome}
+        data-home="true"
+        data-flow={!isHome && route.page !== 'team'}
         data-scrolled={scrolled || !isHome}
         data-hidden={hiddenOnScroll}
         data-open={mobileOpen}
@@ -381,18 +401,15 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
             aria-label={`${EVENT_BRAND} — Go to homepage`}
             onClick={(e) => handleRouteNavigation(e, { page: 'home' })}
           >
-            <img
-              src={techhackLogo}
-              width={1200}
-              height={676}
-              alt="Srusti TechHack 3.0 — IT Hackathon"
-              className="nav-mark-logo"
-              decoding="async"
-            />
+            <img src={techhackLogoLight} width={400} height={225} alt="Srusti TechHack 3.0 — IT Hackathon" className="nav-event-logo" />
+            <span className="nav-partners">
+              <img src={essplWordmarkLight} width={384} height={74} alt="ESSPL" />
+              <img src={srustiBrandLight} width={408} height={87} alt="Srusti Academy of Management and Technology (Autonomous)" />
+            </span>
           </a>
 
           <nav aria-label="Primary" className="site-nav-links">
-            {primaryItems.map((item) => {
+            {navigationItems.map((item) => {
               const active = item.hash
                 ? isHome && activeSection === item.hash
                 : Boolean(item.route && route.page === item.route.page);
@@ -424,7 +441,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
                 isHome ? handleAnchorNavigation(e, 'tracks') : handleRouteNavigation(e, registrationRoute)
               }
             >
-              <span className="nav-register-wide">Register team</span>
+              <span className="nav-register-wide">{isHome ? 'Register now' : 'Register team'}</span>
               <span className="nav-register-short">Register</span>
               <ArrowUpRight size={15} aria-hidden="true" />
             </a>
@@ -435,8 +452,11 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
               ref={menuButtonRef}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
-              aria-controls="mobile-navigation"
-              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-controls={mobileMounted ? 'mobile-navigation' : undefined}
+              onClick={() => {
+                setMobileMounted(true);
+                setMobileOpen((prev) => !prev);
+              }}
             >
               {mobileOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             </button>

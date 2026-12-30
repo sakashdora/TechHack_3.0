@@ -28,7 +28,7 @@ export function Announcements() {
     const load = async () => {
       if (document.visibilityState !== 'visible') return;
       try {
-        const res = await fetch('/api/announcements', { cache: 'no-store' });
+        const res = await fetch('/api/announcements?cdn=1', { cache: 'no-store' });
         const json = await res.json();
         if (active && res.ok && Array.isArray(json.announcements)) setItems(json.announcements);
       } catch {

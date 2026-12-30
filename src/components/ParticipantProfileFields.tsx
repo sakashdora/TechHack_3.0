@@ -1,16 +1,19 @@
 import { INDIA_LOCATIONS } from '../data/indiaLocations';
-import { GENDERS, TSHIRT_SIZES, emptyParticipantProfile, type ParticipantProfile } from '../lib/participantProfile';
+import { GENDERS, emptyParticipantProfile, type ParticipantProfile } from '../lib/participantProfile';
 import { cleanPhoneInput } from '../lib/numericInput';
 
 export function ParticipantProfileFields({
   value,
   prefix,
   errors,
+  leader = false,
   onChange,
 }: {
   value?: ParticipantProfile;
   prefix: string;
   errors: Record<string, string>;
+  /** The leader's phone and email are already entered with the team details. */
+  leader?: boolean;
   onChange: (profile: ParticipantProfile) => void;
 }) {
   const profile = { ...emptyParticipantProfile(), ...value };
@@ -60,7 +63,6 @@ export function ParticipantProfileFields({
             inputMode={type === 'tel' ? 'numeric' : undefined}
             placeholder={placeholder}
             maxLength={type === 'tel' ? 10 : key === 'profileUrl' ? 500 : 120}
-            readOnly={key === 'whatsappPhone' && profile.whatsappSame}
           />
         )}
         {error && (
@@ -76,19 +78,21 @@ export function ParticipantProfileFields({
     <div className="reg-extra participant-profile">
       <h4>Contact &amp; personal details</h4>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        {field('contactPhone', 'Contact number', undefined, 'tel', '10-digit mobile number')}
         <div>
-          {field('whatsappPhone', 'WhatsApp number', undefined, 'tel', '10-digit WhatsApp number')}
+          {!leader && field('contactPhone', 'Contact number', undefined, 'tel', '10-digit mobile number')}
           <label className="participant-same">
             <input
               type="checkbox"
               checked={profile.whatsappSame}
               onChange={(e) => update({ whatsappSame: e.target.checked })}
             />
-            Same as contact number
+            {leader ? 'WhatsApp is on the leader’s contact number' : 'WhatsApp is on this number'}
           </label>
+          {!profile.whatsappSame && (
+            <div className="mt-3">{field('whatsappPhone', 'WhatsApp number', undefined, 'tel', '10-digit WhatsApp number')}</div>
+          )}
         </div>
-        {field('email', 'Email address', undefined, 'email', 'member@college.edu.in')}
+        {!leader && field('email', 'Email address', undefined, 'email', 'member@college.edu.in')}
         {field('gender', 'Gender', GENDERS)}
         {field('department', 'Course / branch / department', undefined, 'text', 'e.g. MCA, CSE, BCA')}
         {field('yearSemester', 'Year / semester', undefined, 'text', 'e.g. 2nd Year / 3rd Sem')}
@@ -149,7 +153,6 @@ export function ParticipantProfileFields({
           )}
           {errors[`${prefix}_city`] && <p className="text-red-600">{errors[`${prefix}_city`]}</p>}
         </div>
-        {field('tshirtSize', 'T-shirt size', TSHIRT_SIZES)}
         {field('profileUrl', 'GitHub / portfolio / LinkedIn URL', undefined, 'url', 'https://...')}
       </div>
     </div>

@@ -1,0 +1,172 @@
+/* ════════════ Organizers and coordinators ════════════
+   A dark stage in the home page's colours. One pass hangs in the light; the roster beside it chooses whose. */
+.org [data-tone="gold"] { --tone: var(--heritage-gold); --tone-deep: #a06a06; }
+.org [data-tone="mint"] { --tone: var(--brand-mint); --tone-deep: #08775d; }
+.org [data-tone="cyan"] { --tone: var(--brand-cyan); --tone-deep: #056a86; }
+.org [data-tone="violet"] { --tone: #8fb4ff; --tone-deep: #3a55b8; }
+.org [data-tone="blue"] { --tone: #37a2ff; --tone-deep: #0056ad; }
+
+.org-stage {
+  --pass: min(21rem, 48svh);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(90% 70% at 30% 0, #123d80 0, #0b1f41 45%, var(--dark-primary) 100%);
+  color: var(--text-inverse);
+}
+.org-grid { display: grid; grid-template: "hang head" auto "hang pick" 1fr / minmax(0, 25rem) minmax(0, 1fr); column-gap: clamp(var(--space-8), 5vw, var(--space-20)); min-height: 100svh; padding-top: var(--nav-h); }
+.org-head { grid-area: head; padding-top: clamp(var(--space-6), 5svh, var(--space-14)); }
+.org-head h1 { font: 700 var(--fs-page)/var(--lh-none) var(--type-headline); letter-spacing: var(--ls-tighter); text-wrap: balance; }
+.org-head p { max-width: 52ch; margin-top: var(--space-4); color: var(--text-inverse-muted); font-size: var(--fs-base); line-height: var(--lh-normal); }
+.org-hang { grid-area: hang; position: sticky; top: var(--nav-h); align-self: start; justify-self: center; padding-bottom: var(--space-12); }
+.org-pick { grid-area: pick; min-width: 0; padding-block: var(--space-7) var(--space-12); }
+
+/* The light over the pass takes the team's colour. */
+.org-light {
+  position: absolute;
+  top: 0;
+  left: max(0rem, (100% - var(--landing-width)) / 2);
+  z-index: -1;
+  width: 32rem;
+  height: 100%;
+  background: var(--tone);
+  opacity: .3;
+  pointer-events: none;
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  mask-image: linear-gradient(180deg, #000, transparent 92%);
+  transition: background-color .5s;
+}
+
+/* ───────── Choosing ───────── */
+.org-groups { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.org-groups button { min-height: var(--control-md); padding-inline: var(--space-4); border: 1px solid rgb(168 205 240 / .35); border-radius: var(--radius-full); color: var(--text-inverse); font-weight: 700; transition: background-color .2s, color .2s, border-color .2s; }
+.org-groups button:hover { border-color: var(--tone); }
+.org-groups button[aria-pressed="true"] { border-color: var(--tone); background: var(--tone); color: var(--dark-primary); }
+.org-roster { display: grid; gap: var(--space-2); margin-top: var(--space-5); }
+.org-roster ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.6rem), 1fr)); gap: var(--space-1) var(--space-2); }
+.org-roster button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 3.5rem; padding: var(--space-1h) var(--space-3) var(--space-1h) var(--space-1h); border-radius: var(--radius-md); text-align: left; transition: background-color .2s; }
+.org-roster button:hover { background: rgb(168 205 240 / .13); }
+.org-roster button[aria-pressed="true"] { background: var(--tone); color: var(--dark-primary); }
+.org-roster strong { display: block; font-size: var(--fs-base); line-height: var(--lh-snug); }
+.org-roster small { color: var(--text-inverse-muted); font-size: var(--fs-sm); }
+.org-roster [aria-pressed="true"] small { color: inherit; }
+.org-face { display: grid; flex: none; overflow: hidden; width: 2.6rem; height: 2.6rem; place-items: center; border-radius: 50%; background: var(--tone-deep); box-shadow: 0 0 0 2px transparent; color: #fff; font: 700 .95rem/1 var(--type-headline); transition: box-shadow .25s, scale .25s var(--ease-out); }
+.org-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.org-roster [data-on="true"] .org-face { box-shadow: 0 0 0 2px var(--tone); }
+.org-roster button:hover .org-face { scale: 1.08; }
+.org-stage button:focus-visible, .org-stage a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.org .idc a:focus-visible, .org .idc-front button:focus-visible { outline-color: var(--primary); }
+
+/* ───────── The card ───────── */
+.idc { --drop: 4.5rem; position: relative; width: var(--pass); padding-top: var(--drop); perspective: 1000px; rotate: var(--swing, 0deg); transform-origin: 50% 0; touch-action: pan-y; user-select: none; }
+.idc-tilt { position: relative; aspect-ratio: 54 / 84; cursor: grab; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s var(--ease-out); transform-style: preserve-3d; }
+.idc-body { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, 1.25, .5, 1); }
+.idc-body[data-turned="true"] { transform: rotateY(180deg); }
+.idc-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: var(--text-primary);
+  box-shadow: 0 22px 34px -18px rgb(2 10 24 / .65);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* Security foil: visible only where the pointer's light falls. */
+.idc-front::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(16rem circle at var(--lx, 50%) var(--ly, 50%), rgb(255 255 255 / .6), rgb(0 233 165 / .22) 35%, rgb(0 132 244 / .18) 60%, transparent 75%);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s;
+  content: "";
+}
+.idc-tilt:hover .idc-front::after { opacity: 1; }
+.idc-front header { display: flex; align-items: center; gap: var(--space-2); background: var(--brand-royal); color: #fff; font: 800 .95rem/1.2 var(--type-heading); }
+.idc-front header img { width: auto; height: 1.9rem; }
+.idc-photo { position: relative; display: grid; min-height: 0; overflow: hidden; place-items: center; background: url("../assets/journey/wheel-light.svg") center / 135% no-repeat, linear-gradient(160deg, var(--tone-deep), var(--brand-navy)); }
+.idc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.idc-photo span { color: #fff; font: 700 4.6rem/1 var(--type-headline); letter-spacing: var(--ls-tighter); }
+.idc-who h2 { font: 800 1.25rem/1.2 var(--type-heading); letter-spacing: var(--ls-snug); text-wrap: balance; }
+.idc-who p { margin-top: var(--space-1); color: var(--text-secondary); font-size: var(--fs-base); font-weight: 600; }
+.idc-front footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-sm); font-weight: 700; }
+.idc-front footer a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-md); padding-inline: var(--space-4); border-radius: var(--radius-full); background: var(--brand-navy); color: #fff; font-variant-numeric: tabular-nums; }
+.idc-front footer a:hover { background: var(--primary); }
+.idc-turn { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; color: inherit; }
+.idc-turn:hover { background: rgb(0 105 217 / .14); }
+.idc-turn svg { transition: rotate .5s var(--ease-out); }
+.idc-turn:hover svg { rotate: 180deg; }
+
+.idc-back { background: linear-gradient(160deg, var(--brand-royal), var(--brand-navy)); color: #fff; transform: rotateY(180deg); }
+.idc-stripe { background: #050b16; }
+.idc-qr { overflow: hidden; aspect-ratio: 1; border-radius: var(--radius-sm); background: #fff; }
+.idc-qr svg { display: block; width: 100%; height: 100%; }
+.idc-info strong { font: 800 1.1rem/1.25 var(--type-heading); }
+.idc-info p { margin-top: var(--space-1); color: #cfe0f4; font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.idc-back .idc-turn { position: absolute; right: .55rem; bottom: .5rem; }
+
+/* The strap runs up behind the menu bar. */
+.idc:active .idc-tilt { cursor: grabbing; }
+.idc-strap { position: absolute; top: -12rem; left: 50%; z-index: 1; width: 1.7rem; height: calc(var(--drop) + 12.8rem); margin-left: calc(-1 * var(--space-3)); background: linear-gradient(90deg, rgb(0 0 0 / .28), transparent 30% 70%, rgb(0 0 0 / .28)), var(--tone); pointer-events: none; }
+.idc-strap i { position: absolute; bottom: -1rem; left: 50%; width: 1.1rem; height: 1.7rem; border-radius: var(--radius-xs); background: linear-gradient(90deg, #8b98a8, #f3f7fb 45%, #8b98a8); translate: -50% 0; }
+.idc-front { grid-template-rows: auto minmax(0, 1fr) auto auto; border-bottom: 9px solid var(--tone); }
+.idc-front header { padding: var(--space-8) var(--space-4) var(--space-3); }
+.idc-photo span { font-size: 6rem; }
+.idc-who { padding: var(--space-3) var(--space-4) 0; }
+.idc-front footer { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
+.idc-front footer a svg { width: 1rem; height: 1rem; }
+.idc-back { grid-template-rows: 2.6rem auto 1fr; justify-items: center; align-content: start; gap: var(--space-4); padding-top: var(--space-8); text-align: center; }
+.idc-stripe { width: 100%; }
+.idc-qr { width: 58%; }
+.idc-info { padding-inline: var(--space-4); }
+
+/* ───────── Contact and institutions ───────── */
+.org-more { padding-block: clamp(var(--space-8), 4vw, var(--space-14)); }
+.org-reach { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-8); margin-bottom: var(--space-5); overflow-wrap: anywhere; }
+.org-more details { border-top: 1px solid var(--border-subtle, var(--line-soft)); }
+.org-more summary { padding: var(--space-4) 0; font: 800 1.3rem/1.3 var(--type-heading); letter-spacing: var(--ls-snug); cursor: pointer; }
+.org-more summary:hover { color: var(--primary); }
+.org-more details > :is(p, dl) { max-width: 70ch; padding-bottom: var(--space-4); color: var(--text-secondary); line-height: var(--lh-relaxed); }
+.org-more dl div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 var(--space-4); margin-bottom: var(--space-1); }
+.org-more dt { color: var(--text-primary); font-weight: 700; }
+
+/* Phones: the pass stays in view while the roster slides sideways under it. */
+@media (max-width: 860px) {
+  .org-stage { --pass: min(13.5rem, 32svh); }
+  .org-grid { grid-template: "head" auto "hang" auto "pick" auto / minmax(0, 1fr); min-height: 0; }
+  .org-head { position: relative; z-index: 2; padding-top: var(--space-4); text-align: center; }
+  .org-head p { margin: var(--space-2) auto 0; font-size: var(--fs-base); line-height: var(--lh-normal); }
+  .org-hang { position: relative; top: auto; padding-bottom: var(--space-5); }
+  .org-light { left: 50%; width: 24rem; translate: -50% 0; }
+  .idc { --drop: 2.2rem; }
+  .idc-strap { top: 0; height: calc(var(--drop) + .8rem); border-radius: var(--radius-xs) var(--radius-xs) 0 0; }
+  .idc-front header { padding: var(--space-6) var(--space-3) var(--space-2); }
+  .idc-photo span { font-size: 4.2rem; }
+  .org-pick { padding-block: 0 var(--space-8); }
+  .org-groups, .org-roster { flex-wrap: nowrap; margin-inline: calc(-1 * var(--content-gutter)); padding-inline: var(--content-gutter); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .org-groups button { flex: none; }
+  .org-roster { display: flex; margin-top: var(--space-3); padding-block: var(--space-1); }
+  .org-roster ul { display: flex; flex: none; }
+  .org-roster button { flex-direction: column; gap: var(--space-1h); width: 7.6rem; height: 100%; padding: var(--space-2) var(--space-1h); text-align: center; }
+  .org-roster strong { font-size: var(--fs-sm); }
+  .org-more dl div { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .idc { animation: badge-swing 1.7s ease-in-out both; }
+  @keyframes badge-swing {
+    0% { opacity: 0; transform: perspective(900px) rotateX(-70deg) rotate(-7deg); animation-timing-function: cubic-bezier(.4, 0, .7, 1); }
+    25% { opacity: 1; transform: perspective(900px) rotateX(16deg) rotate(4.5deg); }
+    45% { transform: perspective(900px) rotateX(-7deg) rotate(-2.6deg); }
+    65% { transform: perspective(900px) rotateX(3deg) rotate(1.3deg); }
+    83% { transform: perspective(900px) rotateX(-1deg) rotate(-.5deg); }
+    100% { transform: none; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idc-body, .idc-tilt, .idc-turn svg, .org-light { transition: none; }
+}

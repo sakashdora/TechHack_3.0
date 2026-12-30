@@ -117,7 +117,7 @@ export function useScrollProgress(root: RefObject<HTMLElement | null>, refreshKe
         } else {
           progress = (vh - rect.top) / (vh + rect.height);
         }
-        const value = Math.min(1, Math.max(0, progress)).toFixed(3);
+        const value = Math.min(1, Math.max(0, progress)).toFixed(4);
         if (node.dataset.p !== value) updates.push([node, value]);
       });
       for (const [node, value] of updates) {

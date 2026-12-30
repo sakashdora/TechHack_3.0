@@ -126,7 +126,7 @@ test('roster validation enforces 3-5 members and rejects duplicated roles or stu
   assert.equal(validateTeamSubmission({ ...input, members: [null] as unknown as MemberInput[] }).valid, false);
 });
 
-test('each member needs a college and Others needs an academic program', () => {
+test('teammates may leave their college to the leader, and Others needs an academic program', () => {
   const members = makeMembers(Array.from({ length: 3 }, () => ({ lunch: false, diet: 'NONE' as const })));
   members[1].academicLevel = OTHER_ACADEMIC_LEVEL;
   members[1].otherAcademicLevel = ' ';
@@ -144,7 +144,10 @@ test('each member needs a college and Others needs an academic program', () => {
   };
   const { errors } = validateTeamSubmission(input);
   assert.ok(errors.member_M2_otherAcademicLevel);
-  assert.ok(errors.member_M3_collegeOverride);
+  assert.equal(errors.member_M3_collegeOverride, undefined);
+  members[2].collegeOverride = 'X';
+  assert.ok(validateTeamSubmission(input).errors.member_M3_collegeOverride);
+  assert.ok(validateTeamSubmission({ ...input, collegeName: '' }).errors.collegeName);
   assert.ok(errors.consentConfirmed);
 
   members[1].otherAcademicLevel = 'Integrated MCA';

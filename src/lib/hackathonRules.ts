@@ -306,8 +306,9 @@ export function validateTeamSubmission(input: {
     if (member.wantsLunch && member.dietType !== 'VEG' && member.dietType !== 'NON_VEG') {
       errors[`${prefix}_dietType`] = 'Select VEG or NON-VEG for lunch add-on.';
     }
+    // Left empty, a member studies at the team's college.
     const college = member.collegeOverride?.trim() ?? '';
-    if (college.length < 3) {
+    if (college && college.length < 3) {
       errors[`${prefix}_collegeOverride`] = 'Enter this member’s college or institution name.';
     } else if (college.length > MAX_COLLEGE_NAME_LENGTH) {
       errors[`${prefix}_collegeOverride`] = `College or institution name must be ${MAX_COLLEGE_NAME_LENGTH} characters or fewer.`;

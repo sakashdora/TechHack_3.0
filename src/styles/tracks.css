@@ -1,47 +1,71 @@
-/* ───────── Problem statement chooser (home) ───────── */
-.tracks { --blue: #1c0fa6; padding: clamp(3.5rem, 7vw, 6.5rem) var(--pad-x); background: var(--sand); color: var(--ink); }
-.tracks-head, .tracks-block { max-width: 84rem; margin-inline: auto; }
-.tracks-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem); }
-.tracks-head h2 { font-size: clamp(2.5rem, 5.6vw, 4.75rem); }
-.tracks-head p { margin-top: .8rem; color: #4d4560; font-size: clamp(1.02rem, 1.4vw, 1.2rem); }
+/* ───────── Problem statement chooser (home): the lion's cord plugs into the chosen one ───────── */
+.tracks { --lime: #b9d30b; --blue: var(--ink-3); --side: max(var(--pad-x), calc((100% - 84rem) / 2)); position: relative; background: var(--sand); color: var(--ink); }
+.tracks-head { width: fit-content; max-width: min(34vw, calc(var(--side) + 25rem)); padding: clamp(2.5rem, 4.5vw, 4rem) 0 clamp(3.5rem, 5vw, 4.5rem) var(--side); }
+.home .tracks-head h2 { font-size: clamp(2.6rem, 4.6vw, 4.2rem); line-height: 1.04; }
+.tracks-head p { max-width: 25rem; margin-top: .8rem; color: #4d4560; font-size: clamp(1.02rem, 1.4vw, 1.2rem); line-height: 1.5; }
+.tracks-head .tracks-btn { margin-top: 1rem; }
 .tracks :focus-visible { outline: 3px solid var(--saffron); outline-offset: 3px; }
 
-.tracks-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .65rem 1.35rem; border: 1.5px solid currentColor; border-radius: 999px; font-weight: 750; transition: background-color .2s, color .2s; }
+.tracks-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 52px; padding: .65rem 1.6rem; border: 1.5px solid currentColor; border-radius: 999px; font-weight: 750; transition: background-color .2s, color .2s, border-color .2s; }
 .tracks-head .tracks-btn:hover { background: var(--ink); color: var(--sand); }
 
-.tracks-block { overflow: hidden; border-radius: 28px; background: var(--blue); color: #fff; box-shadow: 0 50px 80px -55px rgb(18 14 61 / .8); }
+/* ───────── The cord ───────── */
+.tracks-cord { position: absolute; inset: 0 0 auto; z-index: 2; pointer-events: none; }
+.tracks-cord svg { display: block; overflow: visible; }
+.tracks-wire { fill: none; stroke: #a5c308; stroke-width: 5px; stroke-linecap: round; stroke-linejoin: round; transition: d .75s var(--ease-in-out); }
+.tracks-plug { transition: transform .75s var(--ease-in-out); }
+.plug-tip { fill: #e9c98f; }
+.plug-collar { fill: #8d95a8; }
+.plug-grip { fill: var(--lime); stroke: #a5c308; stroke-width: 1; }
+.plug-ridges { fill: none; stroke: rgb(18 14 61 / .4); stroke-width: 2; }
 
-/* Tabs: the chosen photo widens and its foot dissolves into the panel. */
-.tracks-tabs { display: flex; height: clamp(12rem, 22vw, 19rem); }
-.tracks-tab { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; text-align: left; isolation: isolate; transition: flex-grow .7s var(--ease-out); }
-.tracks-tab[aria-selected="true"] { flex-grow: 1.9; }
+/* A jack stands on the top edge of each photo. */
+.tracks-jack { position: absolute; top: -8px; left: 84%; width: 34px; height: 12px; margin-left: -17px; border-radius: 4px 4px 0 0; background: linear-gradient(90deg, #4b5166, #aeb5c6 40%, #5d647a); }
+.tracks-jack::after { position: absolute; top: 0; left: 50%; width: 12px; height: 4px; margin-left: -6px; border-radius: 0 0 6px 6px; background: var(--ink); content: ""; }
+.tracks-tab:nth-child(even) .tracks-jack { left: 62%; }
+
+/* ───────── Photos: the chosen one is lit, and its foot dissolves into the panel ───────── */
+.tracks-block { background: var(--blue); color: #fff; }
+.tracks-tabs { display: flex; height: clamp(12.5rem, 23vw, 23rem); }
+.tracks-tab { position: relative; flex: 1 1 0; min-width: 0; text-align: left; isolation: isolate; }
 .tracks-tab:focus-visible { outline-offset: -6px; }
-.tracks-tab img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover; transition: scale .7s var(--ease-out); }
-.tracks-tab::before, .tracks-tab::after { content: ""; position: absolute; inset: 0; z-index: -1; transition: opacity .5s; }
-.tracks-tab::before { background: rgb(18 14 61 / .74); }
-.tracks-tab::after { inset: 0 0 -1px; background: linear-gradient(180deg, transparent 30%, rgb(28 15 166 / .72) 68%, var(--blue) 94%); opacity: 0; }
+.tracks-tab img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.tracks-tab::before, .tracks-tab::after { position: absolute; inset: 0; z-index: -1; transition: opacity .5s; content: ""; }
+.tracks-tab::before { background: rgb(18 14 61 / .8); }
+.tracks-tab::after { inset: 0 0 -1px; background: linear-gradient(180deg, rgb(18 14 61 / .1) 20%, rgb(44 36 112 / .7) 66%, var(--blue) 97%); opacity: 0; }
 .tracks-tab[aria-selected="true"]::before { opacity: 0; }
 .tracks-tab[aria-selected="true"]::after { opacity: 1; }
-.tracks-tab-copy { position: absolute; right: 1rem; bottom: clamp(1rem, 2vw, 1.5rem); left: clamp(1rem, 3vw, 2.75rem); display: grid; gap: .15rem; white-space: nowrap; }
-.tracks-tab-copy > span { font-size: clamp(.8rem, 1.2vw, 1rem); font-weight: 650; }
-.tracks-tab-copy strong { font-family: var(--font-display); font-size: clamp(1.45rem, 4.3vw, 3.9rem); font-weight: 700; line-height: 1.15; }
+.tracks-tab-copy { position: absolute; right: .5rem; bottom: clamp(.8rem, 1.6vw, 1.5rem); left: var(--side); display: grid; justify-items: start; white-space: nowrap; }
+.tracks-tab:first-child .tracks-tab-copy { left: max(var(--pad-x), calc((100vw - 84rem) / 2)); }
+.tracks-tab:not(:first-child) .tracks-tab-copy { left: clamp(.85rem, 3vw, 2.75rem); }
+.tracks-tab-copy > span:first-child { font-size: clamp(.9rem, 1.2vw, 1.1rem); font-weight: 700; }
+.tracks-tab-copy strong { font-family: var(--font-poster); font-size: clamp(1.4rem, 6.4vw, 7.2rem); font-weight: 400; line-height: 1.2; transition: color .4s; }
+.tracks-tab[aria-selected="true"] strong { color: var(--lime); }
 @media (hover: hover) {
-  .tracks-tab[aria-selected="false"]:hover::before { opacity: .62; }
-  .tracks-tab[aria-selected="false"]:hover img { scale: 1.05; }
+  .tracks-tab[aria-selected="false"]:hover::before { opacity: .7; }
 }
 
-.tracks-panel { position: relative; margin-top: -1px; background: var(--blue); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); align-items: center; gap: clamp(1.75rem, 4vw, 4rem); padding: clamp(1.25rem, 2.4vw, 2rem) clamp(1rem, 3vw, 2.75rem) clamp(1.5rem, 3vw, 2.75rem); }
+/* Sound levels: they jump when the plug goes in. */
+.tracks-level { position: absolute; bottom: calc(100% + .4rem); display: flex; align-items: flex-end; gap: 4px; height: clamp(1.4rem, 2.6vw, 2.4rem); opacity: 0; }
+.tracks-level i { width: 5px; height: 100%; border-radius: 2px 2px 0 0; background: var(--lime); transform: scaleY(var(--h, .3)); transform-origin: 50% 100%; }
+.tracks-level i:nth-child(2) { --h: .62; } .tracks-level i:nth-child(3) { --h: .9; } .tracks-level i:nth-child(4) { --h: .5; }
+.tracks-level i:nth-child(5) { --h: 1; } .tracks-level i:nth-child(6) { --h: .7; } .tracks-level i:nth-child(7) { --h: .38; }
+.tracks-tab[aria-selected="true"] .tracks-level { opacity: 1; transition: opacity .2s .55s; }
+
+/* ───────── Panel ───────── */
+.tracks-panel { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(1.75rem, 5vw, 5rem); margin-top: -1px; padding: clamp(1.25rem, 2vw, 1.75rem) var(--side) clamp(2.5rem, 4.5vw, 4rem); background: var(--blue); }
 .tracks-panel[hidden] { display: none; }
-.tracks-brief h3 { color: var(--gold-2); font-family: var(--font-display); font-size: clamp(1.6rem, 2.5vw, 2.3rem); font-weight: 700; line-height: 1.15; text-wrap: balance; }
-.tracks-brief > p { margin-top: .9rem; color: #e8e5ff; font-size: 1.05rem; line-height: 1.65; }
-.tracks-brief dl { display: flex; flex-wrap: wrap; gap: .9rem 2rem; margin-top: 1.4rem; }
-.tracks-brief dt { color: #cfcaff; font-size: .88rem; }
-.tracks-brief dd { font-size: 1.05rem; font-weight: 750; }
-.tracks-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.6rem; }
-.tracks-btn--main { border-color: var(--gold-2); background: var(--gold-2); color: var(--ink); }
+.tracks-brief h3 { font-family: var(--font-display); font-size: clamp(1.7rem, 2.7vw, 2.6rem); font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.tracks-brief > p { max-width: 36rem; margin-top: .8rem; color: #e8e5ff; font-size: 1.08rem; line-height: 1.6; }
+.tracks-brief dl { display: flex; flex-wrap: wrap; gap: .9rem 2.2rem; margin-top: 1.3rem; }
+.tracks-brief dt { color: #cfcaff; font-size: 1rem; }
+.tracks-brief dd { font-size: 1.12rem; font-weight: 750; }
+.tracks-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.5rem; }
+.tracks-btn--main { border-color: var(--lime); background: var(--lime); color: var(--ink); }
 .tracks-btn--main:hover { border-color: #fff; background: #fff; }
 .tracks-actions .tracks-btn:not(.tracks-btn--main, :disabled):hover { background: #fff; color: var(--blue); }
 .tracks-btn:disabled { opacity: .65; cursor: default; }
+.tracks .sealed { --cord: #a5c308; } /* the sealed leaves are tied with the same cord */
 
 /* The demos sit on a light card so they read as a working screen. */
 .tracks .demo { --surface: var(--paper); --line: rgb(18 14 61 / .16); --muted: #5a5263; --ok: #1a7a4a; container-type: inline-size; border: 0; border-radius: 20px; color: var(--ink); }
@@ -52,23 +76,29 @@
 }
 .tracks .demo--pulse::after { content: ""; display: block; clear: both; }
 
-.tracks-pool { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.5rem; padding: 1.1rem clamp(1rem, 3vw, 2.75rem); background: var(--ink); }
-.tracks-pool strong { margin-right: .5rem; color: var(--gold-2); font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; }
-.tracks-pool a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; text-decoration: underline; text-underline-offset: 5px; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .tracks-panel { animation: tracks-open .55s var(--ease-out); }
-  @keyframes tracks-open { from { opacity: 0; translate: 0 14px; } }
+@media (max-width: 899px) {
+  .tracks-head { max-width: none; padding-right: var(--pad-x); padding-bottom: 6.5rem; } /* room for the cord to cross to the jacks */
+  .tracks-wire { stroke-width: 4px; }
 }
-
 @media (max-width: 1023px) {
   .tracks-panel { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .tracks-block { border-radius: 20px; }
-  .tracks-tabs { height: 10.5rem; }
-  .tracks-tab[aria-selected="true"] { flex-grow: 1.1; }
-  .tracks-tab-copy { right: .5rem; left: .85rem; }
-  .tracks-tab-copy strong { font-size: clamp(1.15rem, 6vw, 1.7rem); }
   .tracks-actions .tracks-btn { flex: 1 1 100%; }
+  .tracks-jack { left: 60%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tracks-cord svg { clip-path: inset(0 0 100%); }
+  .tracks-cord[data-in="true"] svg { clip-path: inset(0 0 -2rem); transition: clip-path .8s var(--ease-in-out); }
+  .tracks-plug > g { animation: plug-in .75s linear both; }
+  .tracks-tab[aria-selected="true"] .tracks-level i { animation: level .38s ease-in-out .7s 10 alternate; }
+  .tracks-tab[aria-selected="true"] .tracks-level i:nth-child(even) { animation-duration: .29s; animation-iteration-count: 14; }
+  .tracks-panel { animation: tracks-open .55s var(--ease-out); }
+}
+@keyframes plug-in { 0%, 100% { transform: none; } 22%, 72% { transform: translateY(-15px); } }
+@keyframes level { to { transform: scaleY(calc(1.15 - var(--h, .3))); } }
+@keyframes tracks-open { from { opacity: 0; translate: 0 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  .tracks-wire, .tracks-plug { transition: none; }
 }

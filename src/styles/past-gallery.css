@@ -1,0 +1,51 @@
+/* ───────── TechHack 2.0 gallery (home): prints on the rim of a Konark wheel ───────── */
+.past {
+  --print: clamp(15rem, 70vw, 19rem);
+  --photo: calc(var(--print) * .75);
+  /* Distance from the wheel's centre to the middle of a print; at 22.5 degrees apart the prints just clear each other. */
+  --reach: calc(var(--print) * 2.9);
+  position: relative; overflow: hidden; padding-block: clamp(2.2rem, 4vw, 3.5rem) clamp(2rem, 3vw, 2.8rem);
+  background: #b9d30b; color: var(--ink); text-align: center;
+}
+.home .past .display { font-size: clamp(3rem, 9vw, 6.6rem); line-height: 1; }
+.past button { cursor: pointer; }
+
+.past-rim { position: relative; height: calc(var(--photo) + 1.9rem); margin-top: clamp(1.4rem, 2.4vw, 2rem); touch-action: pan-y; user-select: none; }
+.past-rim ul { margin: 0; padding: 0; list-style: none; }
+.past-rim li {
+  position: absolute; top: 0; left: 50%; width: var(--print); margin-left: calc(var(--print) / -2);
+  transform: rotate(calc(var(--away) * 22.5deg + var(--drag, 0deg)));
+  transform-origin: 50% calc(var(--photo) / 2 + var(--reach));
+}
+.past-rim li[data-front] { z-index: 1; }
+.past-rim li[data-out] { visibility: hidden; }
+/* A photographic print: white border, deeper at the foot. */
+.past-rim li > button { display: block; width: 100%; padding: .6rem .6rem 1.3rem; background: #fff; box-shadow: 0 1rem 1.8rem -.8rem rgb(18 14 61 / .55); }
+.past-rim li:not([data-front]) > button { transform: scale(.88); }
+.past-rim li img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+/* Keyboard focus shows on the caption instead of framing the photo. */
+.past-rim li > button:focus-visible { outline: none; }
+.past-rim:has(button:focus-visible) + .past-hub p { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+/* The rim passes behind the prints and its hub sits far below the section. */
+.past-wheel { --size: calc(var(--reach) * 2.12); position: absolute; top: calc(var(--photo) / 2 + var(--reach) - var(--size) / 2); left: 50%; width: var(--size); max-width: none; height: var(--size); margin-left: calc(var(--size) / -2); pointer-events: none; transform: rotate(calc(var(--turn) * -22.5deg + var(--drag, 0deg))); }
+
+.past-hub { position: relative; display: grid; justify-items: center; gap: .9rem; margin-top: 1.3rem; padding-inline: var(--pad-x); }
+.past-hub p { margin: 0; font-family: var(--font-display); font-size: clamp(1.35rem, 2.4vw, 1.9rem); font-weight: 700; line-height: 1.2; }
+.past-dialog figcaption button { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border: 1px solid currentColor; border-radius: 50%; transition: background-color .2s, color .2s; }
+.past-note { margin-top: .9rem; padding-inline: var(--pad-x); }
+
+@media (min-width: 900px) { .past { --print: clamp(22rem, min(31vw, 56svh), 29rem); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .past-rim:not([data-dragging]) :is(li, .past-wheel) { transition: transform 1s cubic-bezier(.5, 0, .1, 1); }
+  .past-rim li > button { transition: transform 1s cubic-bezier(.5, 0, .1, 1); }
+  .past-hub p { animation: past-caption .5s var(--ease-out) .35s both; }
+  @keyframes past-caption { from { opacity: 0; transform: translateY(.5rem); } }
+}
+
+.past-dialog { width: fit-content; max-width: 94vw; margin: auto; padding: 0; background: none; color: var(--sand); }
+.past-dialog::backdrop { background: rgb(9 14 34 / .92); }
+.past-dialog img { display: block; width: auto; min-width: min(94vw, 36rem); max-width: 94vw; max-height: 80svh; margin-inline: auto; border-radius: 6px; }
+.past-dialog figcaption { display: flex; align-items: center; gap: .5rem; padding-top: .8rem; }
+.past-dialog figcaption span { flex: 1; font-size: 1.1rem; font-weight: 700; }
+.past-dialog figcaption button:hover { background: var(--sand); color: var(--ink); }

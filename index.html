@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#120e3d" />
+    <meta name="theme-color" content="#071b36" />
     <title>Srusti TechHack 3.0 (SrustiTechHack) | Virasat Hack · SAMT Bhubaneswar</title>
     <meta
       name="description"
@@ -53,12 +53,9 @@
     <meta name="twitter:image" content="https://www.srustitechhack.in/og-image.jpg" />
     <meta name="twitter:image:alt" content="Srusti TechHack 3.0 — Virasat Hack at SAMT Bhubaneswar" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Anek+Odia:wght@400..800&family=Anton&family=Antonio:wght@400..700&family=JetBrains+Mono:wght@500;700&family=Lato:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Newsreader:ital,opsz,wght@1,6..72,500&family=Noto+Serif+Oriya:wght@600;700&family=Plus+Jakarta+Sans:wght@800&display=swap"
-    />
+    <link rel="preload" as="image" href="/src/assets/virasat-cosmic-hero-800.webp" fetchpriority="high" media="(max-width: 740px)" />
+    <link rel="preload" as="image" href="/src/assets/virasat-cosmic-hero.webp" fetchpriority="high" media="(min-width: 1200px)" />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/spacegrotesk.woff2" crossorigin />
 
     <!-- Structured Data for Google Search -->
     <script type="application/ld+json">
@@ -200,7 +197,7 @@
                 "name": "How much does it cost?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Nothing — registration is completely free, and the optional lunch is free too. There is no payment step."
+                  "text": "Nothing — registration is completely free. There is no payment step."
                 }
               },
               {
@@ -234,6 +231,25 @@
     </script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-slate-900 selection:text-white">
+    <!-- The first visit to the home page in a tab opens with the intro (home/Loader.tsx). Until it can start, the page stays as dark as its
+         first frame, so the site does not flash up before it. Every other load shows no cover at all. -->
+    <style>
+      #boot { display: none; position: fixed; inset: 0; z-index: 1000; background: #06071a; animation: boot-give-up .3s 15s forwards; }
+      html[data-intro] #boot { display: block; }
+      @keyframes boot-give-up { to { visibility: hidden; } }
+    </style>
+    <script>
+      (function () {
+        var net = navigator.connection || {};
+        var seen = false;
+        try { seen = sessionStorage.getItem('th3-intro-seen') === '1'; } catch (e) {}
+        if (location.pathname === '/' && !seen && !net.saveData && !/2g/.test(net.effectiveType || '') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.setAttribute('data-intro', 'play');
+          document.documentElement.classList.add('is-intro');
+        }
+      })();
+    </script>
+    <div id="boot"></div>
     <div id="root"></div>
     <noscript>
       <main style="max-width:48rem;margin:3rem auto;padding:1.5rem;font-family:system-ui,sans-serif">
@@ -246,7 +262,7 @@
           <li><a href="/events/genbridge">Track 1: GenBridge — Knowledge That Must Not Disappear</a> (<a href="/register/genbridge">Register for GenBridge</a>)</li>
           <li><a href="/events/heritagepulse">Track 2: HeritagePulse — Protect What Makes Us Unique</a> (<a href="/register/heritagepulse">Register for HeritagePulse</a>)</li>
           <li><a href="/track">Track Team Registration Status</a></li>
-          <li><a href="/team">Organisers and Coordinators</a></li>
+          <li><a href="/team">Organizers and coordinators</a></li>
         </ul>
       </main>
     </noscript>

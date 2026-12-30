@@ -606,7 +606,7 @@ export async function createRegistrationWithProof(input: {
         member.academicLevel.trim() === OTHER_ACADEMIC_LEVEL
           ? otherAcademicLevel?.trim() ?? ''
           : member.academicLevel.trim(),
-      collegeOverride: member.collegeOverride?.trim(),
+      collegeOverride: member.collegeOverride?.trim() || input.collegeName.trim(),
       profile: member.profile ? normalizeParticipantProfile(member.profile) : undefined,
     }))
   );

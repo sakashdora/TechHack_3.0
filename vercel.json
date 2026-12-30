@@ -1,7 +1,7 @@
 {
   "buildCommand": "vite build",
   "outputDirectory": "dist",
-  "regions": ["hnd1"],
+  "regions": ["sin1"],
   "crons": [
     { "path": "/api/cron/statement-release", "schedule": "0 5 * * *" }
   ],

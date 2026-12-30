@@ -3,14 +3,14 @@ import { DETAIL_FIELDS, type DetailKey, type RegistrationDetails } from '../lib/
 export function RegistrationDetailsFields({ value, onChange, errors, fields, title, description }: {
   fields: readonly DetailKey[];
   title: string;
-  description: string;
+  description?: string;
   value: RegistrationDetails;
   onChange: (value: RegistrationDetails) => void;
   errors: Record<string, string>;
 }) {
   return <fieldset className="reg-extra mt-6">
     <legend>{title}</legend>
-    <p>{description}</p>
+    {description && <p>{description}</p>}
     <div className="mt-4 grid gap-4 sm:grid-cols-2">
       {DETAIL_FIELDS.filter(field => fields.includes(field.key)).map(field => {
         const id = `reg-detail-${field.key}`;

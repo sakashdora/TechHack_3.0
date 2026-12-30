@@ -10,7 +10,7 @@ export const HACKATHON_START = '2027-02-04T08:00:00+05:30';
 export const HACKATHON_DATE_LABEL = '4–5 February 2027';
 export const REGISTRATION_DEADLINE_LABEL = '15 January 2027';
 
-/** Shown in the footer with LinkedIn profile links. */
+/** Shown on the Organizers page with LinkedIn profile links. */
 export const DEVELOPERS = [
   { name: 'Chandan Mahapatra', linkedin: 'https://www.linkedin.com/in/chandan-mahapatra/' },
   { name: 'Preetiparna Sahu', linkedin: 'https://www.linkedin.com/in/preetiparna-sahu-0ab287301/' },

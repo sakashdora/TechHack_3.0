@@ -1,5 +1,5 @@
 import { ArrowRight, CloudRain, Languages, Mic, ScanLine, Search, Users } from 'lucide-react';
-import konark from '../assets/finale-wheel-real.jpg';
+import konark from '../assets/heritage-wheel-960.webp';
 import { GENBRIDGE_SLUG, HERITAGEPULSE_SLUG } from '../lib/defaultEvents';
 import '../styles/problem-illustration.css';
 
@@ -19,11 +19,11 @@ function HeritageAssessment() {
 
       <div className="heritage-assessment-images" role="group" aria-label="Simulated comparison of the same temple over time">
         <div className="heritage-assessment-frame heritage-assessment-frame--archive">
-          <img src={konark} alt="" width={1280} height={934} loading="lazy" decoding="async" />
+          <img src={konark} alt="" width={960} height={701} loading="lazy" decoding="async" />
           <span>Reference photo</span>
         </div>
         <div className="heritage-assessment-frame heritage-assessment-frame--current">
-          <img src={konark} alt="" width={1280} height={934} loading="lazy" decoding="async" />
+          <img src={konark} alt="" width={960} height={701} loading="lazy" decoding="async" />
           <span>Simulated inspection</span>
           <div className="heritage-assessment-marker" aria-hidden="true" />
         </div>

@@ -1,0 +1,144 @@
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/inter.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../assets/fonts/plusjakartasans.woff2") format("woff2");
+  font-weight: 700 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../assets/fonts/spacegrotesk.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Oriya";
+  src: url("../assets/fonts/notosansoriya.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0B00-0B7F;
+}
+
+:root {
+  --brand-navy: #071b36;
+  --brand-royal: #123d80;
+  --brand-blue: #0084f4;
+  --brand-cyan: #00bfcb;
+  --brand-mint: #00e9a5;
+
+  --dark-primary: #060e1c;
+  --dark-secondary: #0b1729;
+  --dark-surface: #112139;
+  --dark-border: #233750;
+
+  --bg-primary: #f5f8fc;
+  --bg-secondary: #edf3fa;
+  --bg-surface: #fff;
+
+  --text-primary: #071b36;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-inverse: #f1f5f9;
+  --text-inverse-muted: #b4c3d6;
+
+  --primary: #0069d9;
+  --primary-hover: #0055b3;
+  --primary-foreground: #fff;
+  --border-color: var(--line-soft);
+
+  --heritage-gold: #f5b82e;
+  --heritage-amber: #d99518;
+  --heritage-stone: #c5b49a;
+  --success: #047857;
+  --warning: #b45309;
+  --error: #dc2626;
+
+  --gradient-brand: linear-gradient(110deg, var(--brand-blue), var(--brand-cyan) 50%, var(--brand-mint));
+  --gradient-dark: linear-gradient(135deg, var(--dark-primary), var(--brand-navy) 55%, var(--brand-royal));
+  --gradient-hero-overlay: linear-gradient(90deg, rgb(6 14 28 / .98), rgb(6 14 28 / .75) 35%, rgb(6 14 28 / .15) 75%, rgb(6 14 28 / .05));
+
+  --container-max: 1320px;
+  --content-gutter: clamp(20px, 4vw, 64px);
+  --section-space: clamp(40px, 6vw, 112px);
+
+  /* Spacing: 4px steps. The number is the size divided by 4px, the same as Tailwind's p-4 or gap-4. */
+  --space-px: 2px;
+  --space-1: .25rem;
+  --space-1h: .375rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-14: 3.5rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-28: 7rem;
+
+  /* Type sizes. Page titles, section titles and card titles scale with the screen. */
+  --fs-xs: .75rem;
+  --fs-sm: .875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2rem;
+  --fs-4xl: 2.25rem;
+  --fs-card-title: clamp(1.25rem, 2vw, 1.5rem);
+  --fs-subheading: clamp(1.5rem, 2.6vw, 2rem);
+  --fs-section: clamp(1.75rem, 3.2vw, 3rem);
+  --fs-page: clamp(2.25rem, 5vw, 4rem);
+  --lh-none: 1;
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-normal: 1.5;
+  --lh-relaxed: 1.65;
+  --ls-tighter: -.05em;
+  --ls-tight: -.03em;
+  --ls-snug: -.02em;
+  --ls-wide: .05em;
+  --ls-wider: .1em;
+  --ls-widest: .2em;
+
+  /* Heights of buttons, fields and other controls. */
+  --control-sm: 40px;
+  --control-md: 44px;
+  --control-lg: 48px;
+
+  --line-soft: #dce5ef;
+  --line-strong: #bccad9;
+  --line-blue: #c4d5e8;
+  --line-dark: #6687a3;
+  --line-cyan: #65d4eb;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+  --shadow-sm: 0 4px 12px rgb(7 27 54 / .06);
+  --shadow-md: 0 12px 32px rgb(7 27 54 / .10);
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+  --transition-slow: 500ms ease;
+
+  --type-headline: "Space Grotesk", "Segoe UI", sans-serif;
+  --type-heading: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --type-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --type-odia: "Noto Sans Oriya", "Kalinga", "Nirmala UI", sans-serif;
+}

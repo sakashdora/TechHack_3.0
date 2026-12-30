@@ -23,6 +23,7 @@ export function validateParticipantProfile(value: unknown): Record<string, strin
   const p = value as Record<string, unknown>;
   const errors: Record<string, string> = {};
   for (const [key, label] of PROFILE_COLUMNS) {
+    if (key === 'tshirtSize') continue;
     if (typeof p[key] !== 'string' || (key !== 'profileUrl' && !(p[key] as string).trim())) errors[key] = `${label} is required.`;
     else if ((p[key] as string).length > (key === 'profileUrl' ? 500 : 120)) errors[key] = `${label} is too long.`;
   }
@@ -33,7 +34,8 @@ export function validateParticipantProfile(value: unknown): Record<string, strin
   if (p.whatsappSame === true && p.whatsappPhone !== p.contactPhone) errors.whatsappPhone = 'WhatsApp must match the contact number when “Same number” is checked.';
   if (typeof p.email === 'string' && !isValidEmail(p.email)) errors.email = 'Enter a valid email address.';
   if (!(GENDERS as readonly unknown[]).includes(p.gender)) errors.gender = 'Select a gender option.';
-  if (!(TSHIRT_SIZES as readonly unknown[]).includes(p.tshirtSize)) errors.tshirtSize = 'Select a T-shirt size.';
+  // The form does not ask for a T-shirt size at the moment; earlier registrations may carry one.
+  if (p.tshirtSize && !(TSHIRT_SIZES as readonly unknown[]).includes(p.tshirtSize)) errors.tshirtSize = 'Select a T-shirt size.';
   const state = INDIA_LOCATIONS.find(s => s.name === p.state);
   if (!state) errors.state = 'Select a state or union territory.';
   if (typeof p.otherCity !== 'boolean') errors.city = 'Select a city or choose Other city.';
@@ -50,7 +52,7 @@ export function validateParticipantProfiles(members: unknown): Record<string, st
 }
 export function normalizeParticipantProfile(profile: ParticipantProfile): ParticipantProfile {
   const result = { ...emptyParticipantProfile(), whatsappSame: profile.whatsappSame, otherCity: profile.otherCity };
-  for (const [key] of PROFILE_COLUMNS) result[key] = profile[key].trim();
+  for (const [key] of PROFILE_COLUMNS) result[key] = (profile[key] ?? '').trim();
   result.email = result.email.toLowerCase();
   if (result.whatsappSame) result.whatsappPhone = result.contactPhone;
   return result;
