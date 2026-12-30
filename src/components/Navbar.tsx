@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENT_BRAND } from '../lib/academy';
 import { scrollToSection } from '../lib/smoothScroll';
+import { MobileDock } from './MobileDock';
 import techhackLogoLight from '../assets/techhack-logo-light-400.webp';
 import srustiBrand from '../assets/srusti-brand.png';
 import srustiBrandLight from '../assets/srusti-brand-light.webp';
@@ -101,13 +102,15 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
   const [activeSection, setActiveSection] = useState('');
 
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  // The header or the bottom bar button that opened the menu; focus goes back to it.
+  const menuOpenerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const sheetPanelRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
   const wasMobileOpen = useRef(false);
 
   const isHome = route.page === 'home';
+  const hasDock = route.page !== 'admin' && route.page !== 'volunteer';
   const navigationItems = isHome ? homeItems : primaryItems;
   const registrationRoute: AppRoute = { page: 'register', slug: defaultEventSlug };
   const registrationHref = `/register/${defaultEventSlug}`;
@@ -157,7 +160,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
     if (!mobileOpen) {
       if (wasMobileOpen.current) {
         wasMobileOpen.current = false;
-        menuButtonRef.current?.focus();
+        menuOpenerRef.current?.focus();
       }
       return;
     }
@@ -284,6 +287,12 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
     navigate(next);
   }
 
+  function toggleMenu(event: MouseEvent<HTMLButtonElement>) {
+    menuOpenerRef.current = event.currentTarget;
+    setMobileMounted(true);
+    setMobileOpen((prev) => !prev);
+  }
+
   const sheetPortal =
     mobileMounted && typeof document !== 'undefined'
       ? createPortal(
@@ -393,6 +402,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
         data-scrolled={scrolled || !isHome}
         data-hidden={hiddenOnScroll}
         data-open={mobileOpen}
+        data-dock={hasDock}
       >
         <div className="site-nav-inner">
           <a
@@ -449,20 +459,47 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
             <button
               type="button"
               className="nav-burger"
-              ref={menuButtonRef}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
               aria-controls={mobileMounted ? 'mobile-navigation' : undefined}
-              onClick={() => {
-                setMobileMounted(true);
-                setMobileOpen((prev) => !prev);
-              }}
+              onClick={toggleMenu}
             >
               {mobileOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             </button>
           </div>
         </div>
       </header>
+      {hasDock && (
+        <MobileDock
+          home={{
+            href: '/',
+            active: isHome && activeSection !== 'tracks',
+            onClick: (e) => handleRouteNavigation(e, { page: 'home' }),
+          }}
+          tracks={{
+            href: '/#tracks',
+            active: route.page === 'event' || (isHome && activeSection === 'tracks'),
+            onClick: (e) => handleAnchorNavigation(e, 'tracks'),
+          }}
+          register={{
+            href: registrationHref,
+            active: route.page === 'register',
+            onClick: (e) => {
+              // Tapping it again must not swap the problem statement picked on the form.
+              if (route.page === 'register' && !isModifiedClick(e)) e.preventDefault();
+              else handleRouteNavigation(e, registrationRoute);
+            },
+          }}
+          status={{
+            href: '/track',
+            active: route.page === 'track',
+            onClick: (e) => handleRouteNavigation(e, { page: 'track' }),
+          }}
+          menuOpen={mobileOpen}
+          menuControls={mobileMounted ? 'mobile-navigation' : undefined}
+          onMenu={toggleMenu}
+        />
+      )}
       {sheetPortal}
     </>
   );

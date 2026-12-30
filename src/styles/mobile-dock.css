@@ -1,0 +1,121 @@
+/* Bottom navigation for phones: a navy bar that rises around the mint register button.
+   --u is one unit of the 360 x 112 drawing in MobileDock.tsx, so the whole bar shrinks together on narrow phones. */
+.dock { display: none; }
+
+@media (max-width: 767px) {
+  :root {
+    --dock-u: calc(min(360px, 100vw - 24px) / 360);
+    --dock-gap: calc(var(--space-2) + env(safe-area-inset-bottom));
+    --dock-space: calc(112 * var(--dock-u) + var(--dock-gap));
+  }
+  /* Keeps keyboard focus from landing under the bar. */
+  html:has(.dock) { scroll-padding-bottom: var(--dock-space); }
+
+  .dock {
+    --u: var(--dock-u);
+    --dock-line: #2c4767;
+    position: fixed;
+    bottom: var(--dock-gap);
+    left: 50%;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(2, calc(56 * var(--u))) 1fr repeat(2, calc(56 * var(--u)));
+    column-gap: calc(6 * var(--u));
+    width: calc(360 * var(--u));
+    height: calc(112 * var(--u));
+    padding: calc(46 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u));
+    transform: translateX(-50%);
+    font-family: var(--type-body);
+    /* Only the bar itself takes taps, not the empty corners beside the bump. */
+    pointer-events: none;
+    transition: transform .3s var(--ease-out), visibility 0s;
+  }
+  .dock-shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 8px 16px rgb(6 14 28 / .38));
+  }
+  .dock-shape path { pointer-events: auto; }
+
+  .dock-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(4 * var(--u));
+    height: calc(56 * var(--u));
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / .06);
+    border-radius: calc(18 * var(--u));
+    background: linear-gradient(#1b3150, #14263f);
+    box-shadow: 0 3px 6px rgb(6 14 28 / .35);
+    color: var(--text-inverse-muted);
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1;
+    pointer-events: auto;
+    transition: color var(--transition-fast), transform var(--transition-fast);
+  }
+  .dock-tab svg { width: calc(21 * var(--u)); height: calc(21 * var(--u)); stroke-width: 1.9; }
+  .dock-tab[aria-current] {
+    border-color: rgb(101 212 235 / .3);
+    background: radial-gradient(ellipse 75% 60% at 50% 108%, rgb(101 212 235 / .6), transparent), linear-gradient(#17304f, #1d4263);
+    color: #fff;
+  }
+  .dock-tab[aria-current] svg { color: var(--brand-mint); }
+  .dock-tab:active, .dock-register:active .dock-plus { transform: scale(.94); }
+
+  .dock-register {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    /* Reaches up out of the row so the raised button is part of the link. */
+    height: calc(94 * var(--u));
+    margin-top: calc(-38 * var(--u));
+    padding-bottom: calc(8 * var(--u));
+    color: #fff;
+    font-size: .6875rem;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: auto;
+  }
+  .dock-plus {
+    position: absolute;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: calc(58 * var(--u));
+    height: calc(58 * var(--u));
+    border-radius: 50%;
+    background: var(--brand-mint);
+    color: var(--brand-navy);
+    box-shadow: 0 5px 12px rgb(6 14 28 / .45);
+    transition: transform var(--transition-fast);
+  }
+  .dock-plus svg { width: calc(27 * var(--u)); height: calc(27 * var(--u)); stroke-width: 2.6; }
+  .dock-register[aria-current] .dock-register-label { color: var(--brand-mint); }
+  .dock :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* Out of the way during the opening animation, and while typing, when the keyboard takes the space. */
+  html.is-intro .dock,
+  body:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="file"], [type="button"], [type="submit"])):focus) .dock {
+    visibility: hidden;
+    transform: translate(-50%, 130%);
+    transition: transform .3s var(--ease-out), visibility 0s .3s;
+  }
+
+  /* The bar has the menu and register buttons. */
+  .site-nav[data-dock="true"] .site-nav-actions { display: none; }
+  /* The end of the page can scroll clear of the bar. */
+  .dock ~ .footer .footer-base { padding-bottom: calc(var(--dock-space) + var(--space-3)); }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .dock, .dock-tab, .dock-plus { transition: none; }
+}
