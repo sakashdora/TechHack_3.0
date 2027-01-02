@@ -517,35 +517,6 @@
 .landing .sealed-calendar { margin-top: var(--space-1); color: var(--primary); }
 
 .landing-prizes { max-width: var(--landing-width); margin-inline: auto; padding-inline: var(--content-gutter); }
-.landing-prize-grid {
-  display: grid;
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-  align-items: center;
-  gap: var(--space-5) var(--space-8);
-  padding: clamp(var(--space-4), 3vw, var(--space-10));
-  border: 1px solid #258cc2;
-  border-radius: var(--radius-lg);
-  background: var(--gradient-dark);
-  color: #fff;
-}
-.landing-prizes header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
-.landing-prize-trophy { grid-row: span 3; width: clamp(2.25rem, 6vw, 5rem); height: auto; color: var(--heritage-gold); stroke-width: 1.4; }
-.landing-prizes header p { color: #e1efff; }
-.landing-prize-grid .landing-link { justify-content: flex-start; color: #a9f5ef; }
-.landing-prize-grid > ul { display: flex; flex-wrap: wrap; gap: var(--space-3); text-align: center; }
-.landing-prize-grid li {
-  flex: 1 1 7rem;
-  padding: var(--space-3);
-  border: 1px solid var(--line-cyan);
-  border-radius: var(--radius-md);
-  background: var(--dark-surface);
-}
-.landing-prize-grid li:first-child { border-color: var(--heritage-gold); }
-.landing-prize-grid li svg { display: block; margin: 0 auto var(--space-1); color: #b4ecf8; }
-.landing-prize-grid li:first-child svg { color: var(--heritage-gold); }
-.landing-prize-grid li h3 { font-weight: 800; }
-.landing-prize-grid li strong { display: block; color: #fff; font-size: clamp(1.35rem, 2.8vw, 2.5rem); font-weight: 800; }
-.landing-prize-grid li p { color: #dbefff; font-size: var(--fs-sm); }
 
 .landing-journey { padding-block: var(--pad-y); }
 .landing-journey h2 { margin-bottom: var(--space-5); }
@@ -601,7 +572,7 @@
 .landing .status-card p { color: #d9e6fc; }
 
 @media (max-width: 720px) {
-  .landing-prize-grid, .landing-challenge-panel:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .landing-challenge-panel:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 390px) {
@@ -640,12 +611,6 @@
   background: linear-gradient(90deg, var(--brand-navy) 4%, rgb(7 27 54 / .96) 39%, rgb(7 27 54 / .54) 70%, rgb(7 27 54 / .12)),
     linear-gradient(0deg, rgb(7 27 54 / .6), transparent 48%);
 }
-.landing-prizes .display span { display: block; }
-.landing-prize-grid li:nth-child(2) { border-color: var(--line-blue); }
-.landing-prize-grid li:nth-child(2) svg { color: #cad9e8; }
-.landing-prize-grid li:nth-child(3) { border-color: #dea681; }
-.landing-prize-grid li:nth-child(3) svg { color: #dea681; }
-.landing-prize-trophy { fill: rgb(245 184 46 / .14); filter: drop-shadow(0 0 16px rgb(245 184 46 / .25)); }
 
 .landing-evaluation {
   margin-top: var(--space-5);

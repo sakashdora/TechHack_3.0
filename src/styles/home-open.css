@@ -12,10 +12,6 @@
 
 .home.landing .landing-evaluation .panel-wave { width: 100%; }
 
-.home.landing .landing-prize-grid { padding: clamp(var(--space-10), 5vw, var(--space-20)) var(--edge); border: 0; border-radius: 0; }
-.home.landing .landing-prize-grid li { padding: var(--space-2); border: 0; border-radius: 0; background: none; }
-.home.landing .landing-prize-grid li strong { font-size: var(--fs-section); }
-.home.landing .landing-prize-grid li:first-child strong { color: #ffd37a; }
 .home.landing .landing-evaluation { margin-top: 0; padding: clamp(var(--space-10), 5vw, var(--space-20)) var(--edge) clamp(var(--space-24), 9vw, 9rem); border: 0; border-radius: 0; }
 
 .home.landing .info-desk { padding: 0; }
