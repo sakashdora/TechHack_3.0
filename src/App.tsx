@@ -2,7 +2,7 @@ import { lazy, startTransition, Suspense, useCallback, useEffect, useState } fro
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeView } from './components/HomeView';
 import { Navbar, routeToPath, type AppRoute } from './components/Navbar';
-import { SiteFooter } from './components/SiteFooter';
+import { DuskFooter } from './components/footer/DuskFooter';
 import './styles/ui.css';
 import { DEFAULT_EVENTS, type CampusEvent } from './lib/defaultEvents';
 import { jumpToTop, scrollToOffset, scrollToSection, useSectionLinks, useSmoothScroll } from './lib/smoothScroll';
@@ -297,7 +297,7 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
 
-      {publicPage && <SiteFooter key={String(route.page === 'register')} compact={route.page === 'register'} events={events} isHome={route.page === 'home'} onNavigate={navigate} />}
+      {publicPage && <DuskFooter key={String(route.page === 'register')} compact={route.page === 'register'} events={events} isHome={route.page === 'home'} onNavigate={navigate} />}
     </div>
   );
 }

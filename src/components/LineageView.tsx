@@ -49,7 +49,7 @@ const DOOR_ART: Record<string, { art: typeof GENBRIDGE_PHOTO; position: string }
 
 const Fact = ({ value }: { value: string }) => (value ? <>{value}</> : <span className="ln-tbd">[TBD]</span>);
 
-/** A Konark-style chariot wheel in thin gold line, behind the empty frame. */
+/** A Konark-style chariot wheel in thin teal line, behind the empty frame. */
 function Wheel() {
   const ring = (r: number, width = 1) => <circle r={r} strokeWidth={width} />;
   const around = (count: number, offset: number, shape: ReactNode) => Array.from({ length: count }, (_, i) => (
@@ -128,7 +128,7 @@ export function LineageView({ events, onNavigate }: LineageViewProps) {
           <h1 id="ln-title">The next photograph is yours.</h1>
           <p>TechHack 2.0 is on the wall below. This frame is kept for TechHack 3.0, Virasat, on {dates}.</p>
           <div className="ln-actions">
-            <a className="ln-btn ln-btn-gold" {...register}>{registerLabel}</a>
+            <a className="ln-btn ln-btn-accent" {...register}>{registerLabel}</a>
             {PHOTOS.length > 0 && <a className="ln-link" href="#photos">See TechHack 2.0</a>}
           </div>
         </div>
@@ -237,7 +237,7 @@ export function LineageView({ events, onNavigate }: LineageViewProps) {
           <span>{free ? 'Entry is free. ' : ''}The prizes add up to {prize}.</span>
         </p>
         <div className="ln-actions">
-          <a className="ln-btn ln-btn-gold" {...register}>{registerLabel}</a>
+          <a className="ln-btn ln-btn-accent" {...register}>{registerLabel}</a>
           <a className="ln-link" {...homeSection('guidelines')}>View guidelines</a>
         </div>
         <p className="ln-where">{venue}, Bhubaneswar</p>

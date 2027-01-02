@@ -22,7 +22,7 @@
   }
 }
 
-/* Six links share the bar with both logos on small laptops. */
+/* The links share the bar with both logos on small laptops. */
 @media (min-width: 1024px) and (max-width: 1240px) {
   .site-nav[data-home="true"] .site-nav-links { gap: 0; }
   .site-nav[data-home="true"] .site-nav-links a { padding-inline: var(--space-2); font-size: var(--fs-sm); }

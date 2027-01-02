@@ -418,6 +418,13 @@ html.is-intro { overflow: hidden; }
   color: #0055b3;
   font-weight: 600;
 }
+/* Secondary pages sit quieter under the main links. */
+.nav-sheet-more { margin-top: var(--space-4); }
+.nav-sheet-more a {
+  min-height: var(--control-md);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
 .nav-sheet-dot {
   width: 7px;
   height: 7px;

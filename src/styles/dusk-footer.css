@@ -1,87 +1,97 @@
-/* Site footer: link columns on obsidian that run into a moonlit river below a temple. */
-.dusk { --page: #0b0b0d; --ink: #f4f1ea; --muted: #a6a29a; --gold: #dfae66; position: relative; overflow: hidden; background: var(--page); color: var(--ink); font-family: "Geist", var(--font-sans); font-size: .875rem; line-height: 1.6; }
+/* Site footer: links, contact and a slim bar, all clear over a moonlit temple. */
+.dusk { --page: var(--brand-navy); --ink: var(--text-inverse); --muted: var(--text-inverse-muted); --accent: #6af0c6; isolation: isolate; position: relative; overflow: hidden; background: var(--page); color: var(--ink); font-family: "Geist", var(--font-sans); font-size: .875rem; line-height: 1.5; }
 .dusk ul { list-style: none; margin: 0; padding: 0; }
 .dusk :where(a, button) { color: inherit; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
 .dusk a { text-decoration: none; }
-.dusk :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.dusk :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .dusk-wrap { width: min(1200px, 100% - 64px); margin-inline: auto; }
 
-.dusk-cols { position: relative; z-index: 2; display: grid; grid-template-columns: 1.5fr 1fr 1fr .8fr 1.5fr; gap: 2rem; align-items: start; padding-top: 5rem; }
-.dusk-cols h2 { margin: 0 0 .875rem; color: var(--muted); font-family: inherit; font-size: .8125rem; font-weight: 600; line-height: 1.6; letter-spacing: 0; text-transform: none; }
-.dusk-cols li { min-height: 1.875rem; overflow-wrap: anywhere; line-height: 1.6; }
-.dusk-cols li :where(a, button), .dusk-name { display: inline-block; padding-block: .25rem; transition: color .15s; }
-.dusk-cols li :where(a, button):hover { color: var(--gold); }
+/* Text sits above the picture with no panel of its own; clicks between it still reach the water. */
+.dusk-stage { position: relative; }
+.dusk-main, .dusk-end { position: relative; z-index: 1; pointer-events: none; text-shadow: 0 1px 4px rgb(3 8 18 / .9); }
+.dusk-main > *, .dusk-end > * { pointer-events: auto; }
+
+.dusk-main { display: grid; grid-template-columns: 12rem 14rem 15.5rem; gap: 1.5rem 1.75rem; align-items: start; padding-block: 2rem 1.5rem; }
+.dusk-main h2 { margin: 0 0 .5rem; color: var(--muted); font-family: inherit; font-size: .8125rem; font-weight: 600; line-height: 1.5; letter-spacing: 0; text-transform: none; }
+.dusk-main li { line-height: 1.5; overflow-wrap: anywhere; }
+.dusk-main li :where(a), .dusk-name { padding-block: .1875rem; }
+.dusk-main li a { display: inline-block; transition: color .15s; }
+.dusk-main li a:hover { color: var(--accent); }
+.dusk-links { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); column-gap: 1.25rem; align-content: start; }
 
 .dusk .dusk-mark { display: inline-flex; align-items: center; gap: .625rem; font-family: "Instrument Serif", Georgia, serif; font-size: 1.5625rem; line-height: 1.2; white-space: nowrap; }
-.dusk-mark svg { width: 24px; height: 24px; color: var(--gold); }
-.dusk-odia { margin: .5rem 0 0; color: var(--gold); font-family: "Noto Sans Oriya", var(--font-odia), sans-serif; font-size: 1.5rem; font-weight: 700; line-height: 1.7; }
-.dusk-brand address { max-width: 30ch; margin-top: .5rem; color: var(--muted); font-size: .8125rem; font-style: normal; }
+.dusk-mark svg { width: 24px; height: 24px; color: var(--accent); }
+.dusk-odia { margin: .25rem 0 0; color: var(--accent); font-family: "Noto Sans Oriya", var(--font-odia), sans-serif; font-size: 1.25rem; font-weight: 700; line-height: 1.6; }
+.dusk-brand address { max-width: 30ch; margin-top: .25rem; color: var(--muted); font-size: .8125rem; font-style: normal; }
 
-.dusk-credits { position: relative; z-index: 2; }
-.dusk .footer-credits { padding-top: 1.5rem; color: var(--muted); font-size: .875rem; }
+/* The whole picture, bottom right. Its left and top edges fade into the navy. */
+.dusk-art { position: absolute; right: 0; bottom: 0; width: min(56vw, 46rem); aspect-ratio: 2880 / 1200; }
+.dusk-scene { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%), linear-gradient(transparent, #000 20%); mask-image: linear-gradient(90deg, transparent, #000 42%), linear-gradient(transparent, #000 20%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.dusk-scene img, .dusk-scene canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.dusk-scene canvas { opacity: 0; transition: opacity .4s; }
+.dusk-scene canvas[data-ready] { opacity: 1; }
+/* a thin veil so the bar reads over the lamps */
+.dusk-art::after { content: ""; position: absolute; inset: auto 0 0; height: 34%; background: linear-gradient(transparent, rgb(7 27 54 / .72)); pointer-events: none; }
+
+/* hidden until it is reached by keyboard; pointer users tap the water */
+.dusk .dusk-float { position: absolute; z-index: 2; left: 50%; bottom: 4.75rem; translate: -50% 0; min-height: 36px; padding: 0 1rem; border: 1px solid var(--accent); border-radius: 999px; background: rgb(6 14 28 / .88); color: var(--accent); font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; }
+.dusk .dusk-float:focus-visible { opacity: 1; }
+
+.dusk-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; padding-block: .75rem; border-top: 1px solid rgb(241 245 249 / .16); color: #dbe4f0; font-size: .8125rem; }
+.dusk-end p { margin: 0; }
+.dusk-partners { display: flex; align-items: center; gap: .875rem; white-space: nowrap; }
+.dusk-srusti { width: auto; height: 2.75rem; }
+.dusk-esspl { width: auto; height: 1.5rem; }
+.dusk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.125rem; }
+.dusk .dusk-tools > :where(a, button) { display: inline-block; padding-block: .375rem; }
+.dusk .dusk-tools > :where(a, button):hover { color: var(--accent); }
+.dusk-socials { display: flex; gap: .125rem; }
+.dusk .dusk-socials a { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; }
+.dusk .dusk-socials a:hover { color: var(--accent); }
+.dusk-socials svg { width: 17px; height: 17px; }
+
+.dusk .footer-credits { padding-block: .25rem 1.25rem; color: var(--muted); font-size: .875rem; }
 .dusk .footer-credits p { margin: 0 0 .6rem; }
 .dusk .footer-credits ul { columns: 2; column-gap: 2.5rem; }
 .dusk .footer-credits li { padding-block: .25rem; break-inside: avoid; }
 .dusk .footer-credits a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
-/* The top of the picture is the page colour, so the columns and the sky read as one surface. */
-.dusk-scene { position: relative; height: clamp(420px, 41.667vw, 820px); margin-top: -4rem; }
-.dusk-scene picture img, .dusk-scene canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 44% 70%; }
-.dusk-scene canvas { opacity: 0; transition: opacity .4s; }
-.dusk-scene canvas[data-ready] { opacity: 1; }
-.dusk-scene::after { content: ""; position: absolute; inset: auto 0 0; height: 120px; background: linear-gradient(transparent, rgb(0 0 0 / .82)); pointer-events: none; }
-/* very wide screens crop the top of the picture, so blend it again */
-@media (min-width: 1969px) {
-  .dusk-scene::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 22%; background: linear-gradient(var(--page), transparent); pointer-events: none; }
-}
-
-.dusk .dusk-end { position: absolute; z-index: 2; left: 0; right: 0; bottom: 1.25rem; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem; color: #cfc8bc; font-size: .8125rem; }
-.dusk-end p { margin: 0; }
-.dusk-partners { display: flex; align-items: center; gap: .875rem; white-space: nowrap; }
-.dusk-shield { width: auto; height: 28px; margin-right: -.3125rem; }
-.dusk-esspl { width: auto; height: 20px; }
-.dusk-academy { color: #f4f1ea; font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
-.dusk-tools { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }
-.dusk .dusk-tools a { display: inline-block; padding-block: .5rem; }
-.dusk .dusk-tools a:hover { color: var(--gold); }
-.dusk .dusk-pause { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgb(244 241 234 / .28); border-radius: 50%; background: rgb(11 11 13 / .45); }
-.dusk .dusk-pause:hover { border-color: var(--gold); color: var(--gold); }
-.dusk-pause svg { width: 12px; height: 12px; }
-
-/* hidden until it is reached by keyboard; pointer users tap the water */
-.dusk .dusk-float { position: absolute; z-index: 2; left: 50%; bottom: 4.5rem; translate: -50% 0; min-height: 44px; padding: 0 1.25rem; border: 1px solid var(--gold); border-radius: 999px; background: rgb(11 11 13 / .88); color: var(--gold); font-weight: 600; opacity: 0; pointer-events: none; }
-.dusk .dusk-float:focus-visible { opacity: 1; }
-
 @media (pointer: coarse) {
-  .dusk-cols li :where(a, button), .dusk-name { padding-block: .5625rem; }
+  .dusk-main li :where(a), .dusk-name { padding-block: .4375rem; }
 }
 
-@media (max-width: 1023px) {
-  .dusk-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dusk-brand { grid-column: 1 / -1; }
-  .dusk-cols > div:last-child { grid-column: 1 / -1; }
+/* Narrower screens: the text runs over the picture, so the picture steps back. */
+@media (max-width: 1199px) {
+  .dusk-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.3fr); }
+  .dusk-art { width: min(70vw, 46rem); opacity: .45; }
 }
 
 @media (max-width: 800px) {
   .dusk-wrap { width: calc(100% - 40px); }
-  .dusk-cols { gap: 1.625rem 1.25rem; padding-top: 3.5rem; }
-  .dusk .dusk-end { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.125rem; bottom: .875rem; width: calc(100% - 24px); font-size: .75rem; text-align: center; }
-  .dusk-partners { flex-basis: 100%; justify-content: center; }
 }
 
-@media (max-width: 600px) {
-  .dusk-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* must match the <source> query in DuskFooter */
-  .dusk-scene { height: auto; aspect-ratio: 1170 / 1320; margin-top: -1.875rem; }
-  .dusk-scene picture img, .dusk-scene canvas { object-position: 50% 100%; }
-  .dusk .dusk-float { bottom: 7rem; }
+/* Phones: one column, with the picture faintly behind the bottom of it. */
+@media (max-width: 640px) {
+  .dusk-main { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-block: 1.25rem .875rem; }
+  .dusk-art { width: 100%; opacity: .4; }
+  .dusk-brand { display: flex; flex-wrap: wrap; align-items: center; column-gap: .875rem; }
+  .dusk-odia { margin: 0; }
+  .dusk-brand address { flex-basis: 100%; max-width: none; }
+  .dusk-main h2 { margin-bottom: .25rem; }
+  .dusk-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dusk-contact ul { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+  .dusk-name, .dusk-mail { flex-basis: 100%; }
+  .dusk-end { justify-content: center; font-size: .75rem; text-align: center; }
+  .dusk-partners, .dusk-end p { flex-basis: 100%; justify-content: center; }
+  .dusk-srusti { height: 2.25rem; }
+  .dusk-esspl { height: 1.3rem; }
+  .dusk-tools { justify-content: center; }
   .dusk .footer-credits ul { columns: 1; }
 }
 
 /* The site's phone navigation bar sits over the end of the page, so the footer ends above it. */
 @media (max-width: 767px) {
   .dock ~ .dusk { padding-bottom: var(--dock-space); }
-  .dock ~ .dusk .dusk-scene::after { background: linear-gradient(transparent, var(--page)); }
 }
 
 @media print { .dusk { display: none !important; } }

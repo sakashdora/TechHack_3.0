@@ -33,21 +33,19 @@ interface NavItem {
   href: string;
 }
 
-const primaryItems: NavItem[] = [
+// The same menu on every page: what a team needs to take part, in the order of the home page.
+const navigationItems: NavItem[] = [
   { label: 'Problem statements', hash: 'tracks', href: '/#tracks' },
   { label: 'Prizes', hash: 'prizes', href: '/#prizes' },
-  { label: 'Organizers', route: { page: 'team' }, href: '/team' },
-  { label: 'Lineage', route: { page: 'legacy' }, href: '/legacy' },
+  { label: 'Timeline', hash: 'journey', href: '/#journey' },
+  { label: 'FAQ', hash: 'faq', href: '/#faq' },
+  { label: 'Coordinators', route: { page: 'team' }, href: '/team' },
   { label: 'Track status', route: { page: 'track' }, href: '/track' },
 ];
 
-const homeItems: NavItem[] = [
-  { label: 'Home', hash: 'home-top', href: '/#home-top' },
-  primaryItems[0],
+// Listed in the footer, and under the main links in the small-screen menu.
+const moreItems: NavItem[] = [
   { label: 'Guidelines', hash: 'guidelines', href: '/#guidelines' },
-  { label: 'Timeline', hash: 'journey', href: '/#journey' },
-  { label: 'FAQ', hash: 'faq', href: '/#faq' },
-  { label: 'Organizers', route: { page: 'team' }, href: '/team' },
   { label: 'Lineage', route: { page: 'legacy' }, href: '/legacy' },
 ];
 
@@ -116,7 +114,6 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
 
   const isHome = route.page === 'home';
   const hasDock = route.page !== 'admin' && route.page !== 'volunteer';
-  const navigationItems = isHome ? homeItems : primaryItems;
   const registrationRoute: AppRoute = { page: 'register', slug: defaultEventSlug };
   const registrationHref = `/register/${defaultEventSlug}`;
 
@@ -226,7 +223,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
       setActiveSection('');
       return;
     }
-    const ids = homeItems.flatMap((item) => (item.hash ? [item.hash] : []));
+    const ids = navigationItems.flatMap((item) => (item.hash ? [item.hash] : []));
     let frame = 0;
 
     const update = () => {
@@ -298,6 +295,30 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
     setMobileOpen((prev) => !prev);
   }
 
+  function sheetLink(item: NavItem, index: number) {
+    const active = item.hash
+      ? isHome && activeSection === item.hash
+      : Boolean(item.route && route.page === item.route.page);
+    const current = item.hash ? (active ? 'location' : undefined) : active ? 'page' : undefined;
+
+    return (
+      <a
+        key={item.label}
+        href={item.href}
+        aria-current={current}
+        style={{ ['--i' as string]: index }}
+        onClick={(e) =>
+          item.hash
+            ? handleAnchorNavigation(e, item.hash, true)
+            : handleRouteNavigation(e, item.route ?? { page: 'home' }, true)
+        }
+      >
+        <span>{item.label}</span>
+        {active && <span className="nav-sheet-dot" aria-hidden="true" />}
+      </a>
+    );
+  }
+
   const sheetPortal =
     mobileMounted && typeof document !== 'undefined'
       ? createPortal(
@@ -346,29 +367,10 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
 
               <div className="nav-sheet-body" data-lenis-prevent>
                 <nav aria-label="Mobile navigation" className="nav-sheet-primary">
-                  {navigationItems.map((item, i) => {
-                    const active = item.hash
-                      ? isHome && activeSection === item.hash
-                      : Boolean(item.route && route.page === item.route.page);
-                    const current = item.hash ? (active ? 'location' : undefined) : active ? 'page' : undefined;
-
-                    return (
-                      <a
-                        key={item.label}
-                        href={item.href}
-                        aria-current={current}
-                        style={{ ['--i' as string]: i }}
-                        onClick={(e) =>
-                          item.hash
-                            ? handleAnchorNavigation(e, item.hash, true)
-                            : handleRouteNavigation(e, item.route ?? { page: 'home' }, true)
-                        }
-                      >
-                        <span>{item.label}</span>
-                        {active && <span className="nav-sheet-dot" aria-hidden="true" />}
-                      </a>
-                    );
-                  })}
+                  {navigationItems.map(sheetLink)}
+                </nav>
+                <nav aria-label="More pages" className="nav-sheet-primary nav-sheet-more">
+                  {moreItems.map((item, i) => sheetLink(item, navigationItems.length + i))}
                 </nav>
               </div>
 

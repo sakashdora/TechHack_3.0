@@ -1,4 +1,4 @@
-/* Prize showcase: a quiet heritage-metal podium within the navy site palette. */
+/* Prize showcase: a quiet podium in the site's navy and teal. */
 .home.landing .landing-prize-grid {
   display: block;
   position: relative;
@@ -6,7 +6,7 @@
   padding: clamp(4.5rem, 8vw, 8rem) var(--edge) clamp(4rem, 7vw, 7rem);
   background:
     radial-gradient(ellipse 58% 55% at 4% 96%, rgb(0 157 167 / .12), transparent 72%),
-    radial-gradient(ellipse 36% 48% at 86% 10%, rgb(191 144 65 / .09), transparent 75%),
+    radial-gradient(ellipse 36% 48% at 86% 10%, rgb(0 191 203 / .09), transparent 75%),
     #07182a;
   color: #f5f8fb;
 }
@@ -26,7 +26,7 @@
 .prize-heading-rule i { flex: 1; height: 1px; background: linear-gradient(90deg, rgb(100 201 189 / .28), transparent); }
 .home.landing .prize-showcase-heading .display { max-width: 19ch; margin: 0; font-size: clamp(2.7rem, 5.7vw, 5.6rem); font-weight: 700; line-height: 1.03; letter-spacing: -.055em; }
 .home.landing .prize-showcase-heading .display span { display: block; color: #f5f8fb; }
-.prize-showcase-heading .display { color: #d3ae6e; }
+.prize-showcase-heading .display { color: #6af0c6; }
 .prize-heading-bottom { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; margin: clamp(1.1rem, 2vw, 2rem) 0 clamp(2.8rem, 5vw, 4.8rem); }
 .home.landing .prize-showcase-heading .prize-heading-bottom p { max-width: 33ch; color: #b8cbd3; font-size: clamp(1rem, 1.45vw, 1.16rem); line-height: 1.5; }
 .home.landing .prize-heading-bottom .landing-link { display: inline-flex; align-items: center; gap: .75rem; flex: none; padding-bottom: .4rem; border-bottom: 1px solid rgb(110 211 199 / .52); color: #86ded0; font-size: .95rem; font-weight: 650; text-decoration: none; transition: border-color .2s ease, color .2s ease; }
@@ -35,29 +35,29 @@
 .home.landing .prize-heading-bottom .landing-link:hover svg { transform: translateY(3px); }
 
 .home.landing .landing-prize-grid .prize-awards { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(12.5rem, auto)); gap: 1rem; margin: 0; padding: 0; list-style: none; text-align: left; }
-.home.landing .landing-prize-grid .prize-award { --metal: #d9b470; --metal-soft: rgb(217 180 112 / .13); position: relative; display: block; min-width: 0; overflow: hidden; margin: 0; padding: 1px; border: 1px solid rgb(217 180 112 / .38); border-radius: 1.2rem; background: linear-gradient(135deg, rgb(232 208 153 / .58), rgb(117 165 167 / .12) 40%, rgb(232 208 153 / .23) 100%); box-shadow: 0 20px 55px rgb(0 4 12 / .21), inset 0 1px rgb(255 255 255 / .09); isolation: isolate; }
+.home.landing .landing-prize-grid .prize-award { --metal: #6af0c6; --metal-soft: rgb(106 240 198 / .13); position: relative; display: block; min-width: 0; overflow: hidden; margin: 0; padding: 1px; border: 1px solid rgb(106 240 198 / .38); border-radius: 1.2rem; background: linear-gradient(135deg, rgb(106 240 198 / .58), rgb(117 165 167 / .12) 40%, rgb(106 240 198 / .23) 100%); box-shadow: 0 20px 55px rgb(0 4 12 / .21), inset 0 1px rgb(255 255 255 / .09); isolation: isolate; }
 .home.landing .landing-prize-grid .prize-award--1 { grid-row: 1 / span 2; min-height: 26rem; }
-.home.landing .landing-prize-grid .prize-award--2 { --metal: #c4d7dc; --metal-soft: rgb(195 216 223 / .1); border-color: rgb(196 220 229 / .27); background: linear-gradient(130deg, rgb(188 216 222 / .3), rgb(116 158 173 / .08) 55%, rgb(188 216 222 / .18)); }
-.home.landing .landing-prize-grid .prize-award--3 { --metal: #c79b78; --metal-soft: rgb(197 151 112 / .1); border-color: rgb(204 155 119 / .25); background: linear-gradient(130deg, rgb(200 151 114 / .28), rgb(116 158 173 / .06) 55%, rgb(200 151 114 / .17)); }
+.home.landing .landing-prize-grid .prize-award--2 { --metal: #a9dcff; --metal-soft: rgb(169 220 255 / .1); border-color: rgb(196 220 229 / .27); background: linear-gradient(130deg, rgb(188 216 222 / .3), rgb(116 158 173 / .08) 55%, rgb(188 216 222 / .18)); }
+.home.landing .landing-prize-grid .prize-award--3 { --metal: #7fb6ff; --metal-soft: rgb(127 182 255 / .1); border-color: rgb(127 182 255 / .28); background: linear-gradient(130deg, rgb(127 182 255 / .28), rgb(116 158 173 / .06) 55%, rgb(127 182 255 / .17)); }
 .prize-award::after { position: absolute; z-index: 2; inset: 0; pointer-events: none; background: radial-gradient(330px circle at var(--pointer-x, -400px) var(--pointer-y, -400px), rgb(255 255 255 / .13), transparent 62%); opacity: 0; transition: opacity .25s ease; content: ''; }
 .prize-award-content { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-height: inherit; overflow: hidden; padding: clamp(1.4rem, 3vw, 2.5rem); border-radius: calc(1.2rem - 2px); background: linear-gradient(140deg, rgb(20 41 57 / .98), rgb(10 29 45 / .96) 60%, rgb(17 42 54 / .97)); }
-.prize-award--1 .prize-award-content { background: radial-gradient(circle at 88% 4%, rgb(204 161 91 / .16), transparent 44%), linear-gradient(140deg, #21313a 2%, #101f2e 52%, #0c2733); }
+.prize-award--1 .prize-award-content { background: radial-gradient(circle at 88% 4%, rgb(0 233 165 / .14), transparent 44%), linear-gradient(140deg, #21313a 2%, #101f2e 52%, #0c2733); }
 .prize-award--2 .prize-award-content { background: linear-gradient(125deg, #18313e, #102737 65%, #152c3a); }
-.prize-award--3 .prize-award-content { background: linear-gradient(125deg, #1c2d39, #102431 65%, #202c34); }
+.prize-award--3 .prize-award-content { background: linear-gradient(125deg, #1c2d39, #102431 65%, #14293f); }
 .prize-award-content::before { position: absolute; top: 0; right: 0; bottom: 0; width: 54%; background: radial-gradient(circle at 100% 0%, var(--metal-soft), transparent 57%); content: ''; pointer-events: none; }
-.prize-award-content::after { position: absolute; right: -6rem; bottom: -13rem; width: 25rem; aspect-ratio: 1; border: 1px solid rgb(230 208 162 / .08); border-radius: 50%; box-shadow: 0 0 0 2.5rem rgb(230 208 162 / .025), 0 0 0 5rem rgb(230 208 162 / .018), 0 0 0 7.5rem rgb(230 208 162 / .012); content: ''; pointer-events: none; }
+.prize-award-content::after { position: absolute; right: -6rem; bottom: -13rem; width: 25rem; aspect-ratio: 1; border: 1px solid rgb(142 226 220 / .08); border-radius: 50%; box-shadow: 0 0 0 2.5rem rgb(142 226 220 / .025), 0 0 0 5rem rgb(142 226 220 / .018), 0 0 0 7.5rem rgb(142 226 220 / .012); content: ''; pointer-events: none; }
 .prize-award-top, .prize-award-bottom { position: relative; z-index: 1; }
 .prize-award-top { display: flex; align-items: start; justify-content: space-between; }
 .prize-award-index { color: var(--metal); font: 600 .75rem/1 var(--font-mono); letter-spacing: .13em; }
-.prize-award-seal { display: grid; place-items: center; width: 3.1rem; aspect-ratio: 1; padding: 4px; border: 1px solid rgb(220 185 120 / .28); border-radius: 50%; color: var(--metal); background: repeating-conic-gradient(from 0deg, rgb(230 208 162 / .14) 0deg 2deg, transparent 2deg 30deg); }
+.prize-award-seal { display: grid; place-items: center; width: 3.1rem; aspect-ratio: 1; padding: 4px; border: 1px solid color-mix(in srgb, var(--metal) 28%, transparent); border-radius: 50%; color: var(--metal); background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--metal) 16%, transparent) 0deg 2deg, transparent 2deg 30deg); }
 .prize-award-seal i { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border: 1px solid currentColor; border-radius: 50%; background: #1c2e38; font: 600 1rem/1 var(--font-mono); font-style: normal; }
 .prize-award--1 .prize-award-seal { width: 4.3rem; }
 .prize-award--1 .prize-award-seal i { font-size: 1.4rem; }
 .home.landing .landing-prize-grid .prize-award h3 { margin: 0 0 .35rem; color: var(--metal); font: 650 clamp(.9rem, 1.4vw, 1.1rem)/1.2 var(--font-sans); letter-spacing: .015em; }
 .home.landing .landing-prize-grid .prize-award .prize-amount { display: block; color: #f4f8f7; font: 650 clamp(2.4rem, 4vw, 4.2rem)/1.05 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.06em; white-space: nowrap; }
-.home.landing .landing-prize-grid .prize-award--1 .prize-amount { color: #f3dfb5; font-size: clamp(3.4rem, 6.3vw, 6.8rem); }
-.home.landing .landing-prize-grid .prize-award .prize-award-perk { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.5rem; padding: .6rem .85rem; border: 1px solid rgb(220 181 108 / .35); border-radius: 2rem; background: rgb(218 178 104 / .1); color: #f0dab0; font-size: .88rem; font-weight: 650; }
-.prize-award-perk span { width: .4rem; aspect-ratio: 1; border-radius: 50%; background: #dbb574; box-shadow: 0 0 0 3px rgb(219 181 116 / .15); }
+.home.landing .landing-prize-grid .prize-award--1 .prize-amount { color: #d9fff3; font-size: clamp(3.4rem, 6.3vw, 6.8rem); }
+.home.landing .landing-prize-grid .prize-award .prize-award-perk { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.5rem; padding: .6rem .85rem; border: 1px solid rgb(106 240 198 / .35); border-radius: 2rem; background: rgb(106 240 198 / .1); color: #c8fbe9; font-size: .88rem; font-weight: 650; }
+.prize-award-perk span { width: .4rem; aspect-ratio: 1; border-radius: 50%; background: #6af0c6; box-shadow: 0 0 0 3px rgb(106 240 198 / .15); }
 
 @media (hover: hover) and (pointer: fine) {
   .prize-award:hover::after { opacity: 1; }

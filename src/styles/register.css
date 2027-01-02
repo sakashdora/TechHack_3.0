@@ -626,14 +626,6 @@
   .reg-actions .reg-next { width: 100%; }
 }
 
-/* Footer under the form: links only. */
-.footer[data-compact="true"] { background: #04142b; }
-.footer[data-compact="true"] .footer-scene { padding-bottom: var(--space-8); background: radial-gradient(ellipse 30% 90% at 92% 100%, rgb(0 233 165 / .55), transparent 70%), radial-gradient(ellipse 60% 60% at 30% 110%, rgb(0 191 203 / .3), transparent 70%), #04142b; }
-.footer[data-compact="true"] .footer-scene::after { display: none; }
-.footer-skyline { position: absolute; right: 1rem; bottom: -.8rem; width: 13rem; height: auto; }
-.footer-event-logo { width: 12rem; height: auto; margin-left: calc(-1 * var(--space-2)); }
-@media (max-width: 1023px) { .footer-skyline { opacity: .6; } }
-
 .reg-help button svg { color: inherit !important; }
 
 /* Participants open one at a time. */

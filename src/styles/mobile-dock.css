@@ -95,8 +95,6 @@
 
   /* Menu lives inside the bottom dock on phones, while keeping the top Register pill visible for symmetry. */
   .site-nav[data-dock="true"] .nav-burger { display: none; }
-  /* The end of the page can scroll clear of the bar. */
-  .dock ~ .footer .footer-base { padding-bottom: calc(var(--dock-space) + var(--space-3)); }
 }
 
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
