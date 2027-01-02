@@ -1,0 +1,58 @@
+.participant-guide {
+  --guide-blue: #1039ac;
+  background: #fcf9f5;
+  color: #101014;
+  padding: clamp(3rem, 6vw, 6rem) var(--content-gutter, 5vw);
+  font-family: var(--type-heading, Arial, sans-serif);
+}
+.guide-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.84fr);
+  grid-template-areas: "heading questions" "links questions" "archive archive";
+  column-gap: clamp(2rem, 4vw, 4.75rem);
+  row-gap: 1.6rem;
+  max-width: 89rem;
+  margin-inline: auto;
+}
+.guide-heading { grid-area: heading; }
+.guide-heading p { margin: 0 0 1.15rem; font-size: 1.05rem; font-weight: 550; }
+.guide-heading h2 {
+  margin: 0; font: 800 clamp(2.9rem, 5.6vw, 5.4rem)/.96 var(--type-heading, Arial, sans-serif);
+  letter-spacing: -.065em;
+}
+.guide-heading h2 span { color: #ed4c22; }
+.guide-links { grid-area: links; }
+.guide-links h3 { margin: 0 0 .4rem; font-size: clamp(1.2rem, 1.55vw, 1.48rem); font-weight: 750; letter-spacing: -.035em; }
+.guide-links a { display: flex; align-items: center; gap: .35rem; width: fit-content; padding-block: .18rem; color: var(--guide-blue); font-weight: 650; }
+.guide-links svg { width: 1em; height: 1em; }
+.guide-links a:hover { text-decoration: underline; }
+.guide-status::before { content: ""; display: block; width: 2.6rem; height: 1px; margin: 1.55rem 0 1.2rem; background: #65656a; }
+.guide-status p { max-width: 33ch; margin: 0; line-height: 1.45; }
+.guide-status a { color: white; background: #101014; border-radius: .55rem; padding: .7rem 1.15rem; margin-top: .85rem; }
+.guide-questions { grid-area: questions; align-self: start; }
+.guide-questions details { background: #fff; border-bottom: 1px solid #ccd0d7; }
+.guide-questions details[open] { background: #def2fc; border-radius: .75rem; border-bottom-color: transparent; }
+.guide-questions summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; list-style: none; cursor: pointer; padding: clamp(1rem,1.55vw,1.5rem) clamp(1rem,2vw,2rem); font-size: clamp(1.05rem,1.6vw,1.55rem); line-height: 1.25; letter-spacing: -.035em; font-weight: 720; }
+.guide-questions summary::-webkit-details-marker { display: none; }
+.guide-questions summary:hover { color: var(--guide-blue); }
+.guide-toggle { color: var(--guide-blue); flex: none; }
+.guide-questions details[open] .guide-toggle path:last-child { display: none; }
+.guide-questions details[open] summary { padding-bottom: .5rem; }
+.guide-questions p { margin: 0; padding: 0 clamp(1rem,2vw,2rem) 1.35rem; line-height: 1.5; }
+.guide-archive { grid-area: archive; position: relative; isolation: isolate; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 1.25rem; margin-top: 1rem; padding: 1.2rem clamp(1.2rem,4vw,4rem); border-radius: 1rem; background: #dff4fc; color: #121926; }
+.guide-archive::before { content: ""; position: absolute; z-index: -1; inset: 0 24% 0 30%; background: linear-gradient(145deg,#9ce3d8,#50afd2); clip-path: polygon(0 100%, 48% 42%, 48% 100%, 49% 100%, 49% 20%, 60% 3%, 60% 84%, 61% 84%, 61% 16%, 70% 8%, 70% 78%, 71% 78%, 71% 41%, 79% 30%, 79% 72%, 84% 62%, 84% 100%); }
+.guide-archive img { display: block; width: clamp(10rem,24%,18rem); height: auto; }
+.guide-archive-caption small { display: block; font-size: .98rem; margin-bottom: .45rem; }
+.guide-archive-caption strong { display: flex; align-items: center; gap: .75rem; font-size: clamp(1.1rem,1.7vw,1.65rem); letter-spacing: -.035em; color: var(--guide-blue); text-decoration: underline; text-underline-offset: .2em; }
+.guide-archive-caption svg { background: var(--guide-blue); color: white; border-radius: 50%; padding: .32rem; width: 1.7em; height: 1.7em; }
+.guide-archive:hover { background-color: #d3effa; }
+.participant-guide :is(a,summary):focus-visible { outline: 3px solid var(--guide-blue); outline-offset: 3px; }
+@media (max-width: 760px) {
+  .guide-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "heading" "questions" "links" "archive"; }
+  .guide-heading h2 { font-size: clamp(3.4rem,10vw,4.6rem); }
+  .guide-archive { margin: 0; }
+}
+@media (max-width: 540px) {
+  .guide-archive { align-items: flex-start; flex-direction: column; }
+  .guide-archive::before { inset: 0 -22% 0 45%; opacity: .58; }
+}

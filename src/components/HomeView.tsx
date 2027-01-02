@@ -5,7 +5,7 @@ import { STATEMENT_RELEASE_LABEL } from '../lib/statementRelease';
 import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { useRevealOnScroll } from '../lib/motion';
-import { spaLinkProps, type AppRoute } from './Navbar';
+import { type AppRoute } from './Navbar';
 import { Loader } from './home/Loader';
 import { LandingHero } from './home/LandingHero';
 import { HeritageShowcase, HeritageStory } from './home/HeritageShowcase';
@@ -131,10 +131,6 @@ export function HomeView({ events, onNavigate }: HomeViewProps) {
       <InfoDesk venueLabel={venueLabel} dateLabel={dateLabel}
         registrationClose={publishedDeadlines.size === 1 ? publishedDeadline ?? null : null} onNavigate={onNavigate} />
       <HomeFaq items={faqs} free={free} onNavigate={onNavigate} />
-      <p className="px-4 pb-12 pt-2 text-center text-sm">
-        Looking for last time?{' '}
-        <a className="font-semibold underline underline-offset-4" {...spaLinkProps({ page: 'legacy' }, onNavigate)}>See TechHack 2.0</a>
-      </p>
     </main>
   );
 }
