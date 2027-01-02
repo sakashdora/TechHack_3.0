@@ -5,7 +5,7 @@ import { STATEMENT_RELEASE_LABEL } from '../lib/statementRelease';
 import { scrollToSection } from '../lib/smoothScroll';
 import { isFreeRegistration } from '../lib/hackathonRules';
 import { useRevealOnScroll } from '../lib/motion';
-import type { AppRoute } from './Navbar';
+import { spaLinkProps, type AppRoute } from './Navbar';
 import { Loader } from './home/Loader';
 import { LandingHero } from './home/LandingHero';
 import { HeritageShowcase, HeritageStory } from './home/HeritageShowcase';
@@ -13,7 +13,6 @@ import { Announcements } from './Announcements';
 import { InfoDesk } from './home/InfoDesk';
 import { HomeFaq } from './home/HomeFaq';
 import { Journey } from './home/Journey';
-import { PastGallery } from './home/PastGallery';
 import { PrizeShowcase } from './home/PrizeShowcase';
 import { TrackChooser } from './home/TrackChooser';
 import '../styles/home.css';
@@ -121,7 +120,7 @@ export function HomeView({ events, onNavigate }: HomeViewProps) {
     <main id="main-content" className="home landing" ref={page} tabIndex={-1}>
       <Loader />
       <div className="scroll-progress" aria-hidden="true" />
-      <LandingHero dateLabel={dateLabel} venueLabel={venueLabel} registerLabel={registerLabel}
+      <LandingHero dateLabel={dateLabel} registerLabel={registerLabel}
         feeLabel={free ? 'Free registration' : `₹${fee} per team`} registrationDeadline={registrationDeadline} />
       <HeritageShowcase />
       <Announcements />
@@ -132,7 +131,10 @@ export function HomeView({ events, onNavigate }: HomeViewProps) {
       <InfoDesk venueLabel={venueLabel} dateLabel={dateLabel}
         registrationClose={publishedDeadlines.size === 1 ? publishedDeadline ?? null : null} onNavigate={onNavigate} />
       <HomeFaq items={faqs} free={free} onNavigate={onNavigate} />
-      <PastGallery />
+      <p className="px-4 pb-12 pt-2 text-center text-sm">
+        Looking for last time?{' '}
+        <a className="font-semibold underline underline-offset-4" {...spaLinkProps({ page: 'legacy' }, onNavigate)}>See TechHack 2.0</a>
+      </p>
     </main>
   );
 }

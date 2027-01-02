@@ -16,6 +16,7 @@ export type AppRoute =
   | { page: 'register'; slug: string }
   | { page: 'track'; prefillCode?: string }
   | { page: 'team' }
+  | { page: 'legacy' }
   | { page: 'admin' }
   | { page: 'volunteer' };
 
@@ -36,6 +37,7 @@ const primaryItems: NavItem[] = [
   { label: 'Problem statements', hash: 'tracks', href: '/#tracks' },
   { label: 'Prizes', hash: 'prizes', href: '/#prizes' },
   { label: 'Organizers', route: { page: 'team' }, href: '/team' },
+  { label: 'Lineage', route: { page: 'legacy' }, href: '/legacy' },
   { label: 'Track status', route: { page: 'track' }, href: '/track' },
 ];
 
@@ -46,6 +48,7 @@ const homeItems: NavItem[] = [
   { label: 'Timeline', hash: 'journey', href: '/#journey' },
   { label: 'FAQ', hash: 'faq', href: '/#faq' },
   { label: 'Organizers', route: { page: 'team' }, href: '/team' },
+  { label: 'Lineage', route: { page: 'legacy' }, href: '/legacy' },
 ];
 
 function isModifiedClick(event: MouseEvent<HTMLAnchorElement>): boolean {
@@ -62,6 +65,8 @@ export function routeToPath(route: AppRoute): string {
       return route.prefillCode ? `/track?code=${encodeURIComponent(route.prefillCode)}` : '/track';
     case 'team':
       return '/team';
+    case 'legacy':
+      return '/legacy';
     case 'admin':
       return '/admin';
     case 'volunteer':
@@ -398,7 +403,7 @@ export function Navbar({ route, onNavigate, defaultEventSlug }: NavbarProps) {
       <header
         className="no-print site-nav"
         data-home="true"
-        data-flow={!isHome && route.page !== 'team'}
+        data-flow={!isHome && route.page !== 'team' && route.page !== 'legacy'}
         data-scrolled={scrolled || !isHome}
         data-hidden={hiddenOnScroll}
         data-open={mobileOpen}

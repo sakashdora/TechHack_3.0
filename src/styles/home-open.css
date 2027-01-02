@@ -3,10 +3,10 @@
 .home.landing { --edge: max(var(--content-gutter), calc((100% - var(--container-max)) / 2)); }
 .home.landing :is(.landing-heritage, .landing-prizes) { max-width: none; padding-inline: 0; }
 
-.home.landing .landing-event-strip .hero-countdown { padding: 0; border: 0; border-radius: 0; background: none; }
+.home.landing .landing-event-strip .hero-countdown { padding: 0; border: 0; border-radius: 0; background: none; justify-self: center; }
 
 .home.landing .landing-heritage { margin-top: 0; }
-.home.landing .landing-heritage-band { padding-left: var(--edge); border: 0; border-radius: 0; box-shadow: none; }
+.home.landing .landing-heritage-band { padding-left: var(--edge); border: 0; border-top: 1px solid rgb(101 212 235 / .18); border-radius: 0; box-shadow: none; }
 .home.landing .landing-heritage-copy { padding-left: 0; }
 .home.landing .landing-heritage-copy h2 { padding-left: 0; border-left: 0; }
 

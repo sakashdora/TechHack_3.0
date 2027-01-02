@@ -27,23 +27,10 @@ function DockTab({ link, label, icon: Icon }: { link: DockLink; label: string; i
   );
 }
 
-/** Bottom navigation for phones. Styles hide it from 768px up, where the header has the links. */
+/** Bottom floating glass prism dock for phones. Styles hide it from 768px up, where the header handles navigation. */
 export function MobileDock({ home, tracks, register, status, menuOpen, menuControls, onMenu }: MobileDockProps) {
   return (
     <nav className="dock no-print" aria-label="Quick navigation">
-      <svg className="dock-shape" viewBox="0 0 360 112" aria-hidden="true">
-        <defs>
-          <linearGradient id="dock-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--dark-surface)" />
-            <stop offset="1" stopColor="var(--dark-secondary)" />
-          </linearGradient>
-        </defs>
-        <path
-          fill="url(#dock-fill)"
-          stroke="var(--dock-line)"
-          d="M28.5 36.5H112C137 36.5 138 .5 180 .5S223 36.5 248 36.5H331.5A28 28 0 0 1 359.5 64.5V83.5A28 28 0 0 1 331.5 111.5H28.5A28 28 0 0 1 .5 83.5V64.5A28 28 0 0 1 28.5 36.5Z"
-        />
-      </svg>
       <DockTab link={home} label="Home" icon={House} />
       <DockTab link={tracks} label="Tracks" icon={Layers} />
       <a
@@ -53,7 +40,7 @@ export function MobileDock({ home, tracks, register, status, menuOpen, menuContr
         aria-current={register.active ? 'page' : undefined}
         onClick={register.onClick}
       >
-        <span className="dock-plus"><Plus aria-hidden="true" /></span>
+        <Plus aria-hidden="true" />
         <span className="dock-register-label" aria-hidden="true">Register</span>
       </a>
       <DockTab link={status} label="Status" icon={Ticket} />

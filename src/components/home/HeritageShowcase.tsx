@@ -37,7 +37,7 @@ const heritagePhotos = [
 
 export function HeritageShowcase() {
   return (
-    <section className="landing-shell landing-heritage" aria-labelledby="heritage-heading" data-reveal>
+    <section className="landing-shell landing-heritage" aria-labelledby="heritage-heading">
       <div className="landing-heritage-band">
         <div className="landing-heritage-copy">
           <h2 id="heritage-heading">The heritage you’re <em>building for.</em></h2>

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { HACKATHON_DATE_LABEL, HACKATHON_START } from '../../lib/academy';
 
 const HACKATHON_TARGET_MS = Date.parse(HACKATHON_START);
@@ -26,7 +26,7 @@ function getRemaining(target: number, nowMs: number): TimeParts {
   };
 }
 
-function RollingDigit({ char }: { char: string }) {
+function PrismDigit({ char }: { char: string }) {
   const [slot, setSlot] = useState<{ curr: string; prev: string | null; rev: number }>({
     curr: char,
     prev: null,
@@ -57,31 +57,58 @@ function RollingDigit({ char }: { char: string }) {
 export function HeroCountdown({ registrationDeadline }: { registrationDeadline: number | null }) {
   const target = registrationDeadline ?? HACKATHON_TARGET_MS;
   const [now, setNow] = useState(Date.now);
+  const cardRef = useRef<HTMLDivElement>(null);
   const remaining = getRemaining(target, now);
   const title = registrationDeadline === null ? 'Hackathon starts in' : 'Registration closes in';
 
   useEffect(() => {
     let timerId = 0;
     const tick = () => {
-      const now = Date.now();
-      setNow(now);
-      if (now >= target) return;
-      const delay = 1000 - (now % 1000) + 12;
+      const current = Date.now();
+      setNow(current);
+      if (current >= target) return;
+      const delay = 1000 - (current % 1000) + 8;
       timerId = window.setTimeout(tick, delay);
     };
     tick();
     return () => window.clearTimeout(timerId);
   }, [target]);
 
+  const handlePointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    const card = cardRef.current;
+    if (!card) return;
+    for (const tile of card.querySelectorAll<HTMLElement>('.hero-prism')) {
+      const rect = tile.getBoundingClientRect();
+      tile.style.setProperty('--gx', `${event.clientX - rect.left}px`);
+      tile.style.setProperty('--gy', `${event.clientY - rect.top}px`);
+      tile.style.setProperty('--g-alpha', '1');
+    }
+  }, []);
+
+  const handlePointerLeave = useCallback(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    for (const tile of card.querySelectorAll<HTMLElement>('.hero-prism')) {
+      tile.style.setProperty('--g-alpha', '0');
+    }
+  }, []);
+
   const units = [
     { key: 'days', value: remaining.days, label: 'Days', isSeconds: false },
-    { key: 'hours', value: remaining.hours, label: 'Hours', isSeconds: false },
+    { key: 'hours', value: remaining.hours, label: 'Hrs', isSeconds: false },
     { key: 'mins', value: remaining.mins, label: 'Mins', isSeconds: false },
     { key: 'secs', value: remaining.secs, label: 'Secs', isSeconds: true },
   ] as const;
 
   if (remaining.totalSeconds === 0) {
-    return <p className="hero-countdown">{registrationDeadline === null ? 'Hackathon start time has passed' : 'Registration deadline has passed'}</p>;
+    return (
+      <div className="hero-countdown hero-countdown--ended">
+        <p className="hero-countdown-ended-pill">
+          {registrationDeadline === null ? 'Hackathon start time has passed' : 'Registration deadline has passed'}
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -91,19 +118,25 @@ export function HeroCountdown({ registrationDeadline }: { registrationDeadline: 
       aria-label={`${registrationDeadline === null ? `Countdown to ${HACKATHON_DATE_LABEL}` : 'Time left to register'}: ${remaining.days} days, ${remaining.hours} hours, ${remaining.mins} minutes`}
     >
       <p className="hero-countdown-kicker">{title}</p>
-      <div className="hero-countdown-card" aria-hidden="true">
-        {units.map((unit, index) => (
-          <Fragment key={unit.key}>
-            {index > 0 && <span className="hero-countdown-colon">:</span>}
-            <div className={`hero-countdown-unit${unit.isSeconds ? ' is-seconds' : ''}`}>
-              <span className="hero-countdown-value">
-                {unit.value.split('').map((digit, pos) => (
-                  <RollingDigit key={`${unit.key}-${pos}`} char={digit} />
-                ))}
-              </span>
-              <span className="hero-countdown-label">{unit.label}</span>
-            </div>
-          </Fragment>
+      <div
+        ref={cardRef}
+        className="hero-countdown-card"
+        aria-hidden="true"
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+      >
+        {units.map((unit) => (
+          <div
+            key={unit.key}
+            className={`hero-countdown-unit hero-prism${unit.isSeconds ? ' is-seconds' : ''}`}
+          >
+            <span className="hero-countdown-value">
+              {unit.value.split('').map((digit, pos) => (
+                <PrismDigit key={`${unit.key}-${pos}`} char={digit} />
+              ))}
+            </span>
+            <span className="hero-countdown-label">{unit.label}</span>
+          </div>
         ))}
       </div>
     </div>

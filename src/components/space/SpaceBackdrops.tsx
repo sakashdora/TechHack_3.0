@@ -41,7 +41,7 @@ export function CosmicHeroBackdrop() {
           <picture>
             <source media="(max-width: 740px)" srcSet={cosmicHeroSmall} />
             <img ref={image} src={cosmicHero} srcSet={`${cosmicHeroSmall} 800w, ${cosmicHero} 1600w`}
-              sizes="78vw" alt="" width={1600} height={900} fetchPriority="high" />
+              sizes="100vw" alt="" width={1600} height={900} fetchPriority="high" />
           </picture>
           {!reduced && <canvas ref={light} className="hero-light" aria-hidden="true" />}
         </div>

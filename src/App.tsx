@@ -22,6 +22,7 @@ const TrackStatusView = lazy(() =>
 );
 
 const TeamView = lazy(() => import('./components/TeamView').then((module) => ({ default: module.TeamView })));
+const LineageView = lazy(() => import('./components/LineageView').then((module) => ({ default: module.LineageView })));
 
 function parseLocationRoute(): AppRoute {
   const path = window.location.pathname;
@@ -38,6 +39,9 @@ function parseLocationRoute(): AppRoute {
   // Organizers and coordinators share one page; /coordinators is its old address.
   if (/^\/(team|coordinators)\/?$/.test(path)) {
     return { page: 'team' };
+  }
+  if (/^\/legacy\/?$/.test(path)) {
+    return { page: 'legacy' };
   }
   if (path === '/admin' || path === '/admin/') {
     return { page: 'admin' };
@@ -117,6 +121,7 @@ export default function App() {
       register: `Team Registration${name ? ' — ' + name : ''} | ${suffix}`,
       track: `Track Registration | ${suffix}`,
       team: `Organizers and Coordinators | ${suffix}`,
+      legacy: `TechHack 2.0 and 3.0 | ${suffix}`,
       admin: `Admin Desk | ${suffix}`,
       volunteer: `Check-in Desk | ${suffix}`,
     };
@@ -126,6 +131,7 @@ export default function App() {
       register: `Register your team of 3–5 student members for ${name || 'Srusti TechHack 3.0'} at SAMT Bhubaneswar.`,
       track: 'Check your Srusti TechHack 3.0 team verification status and download your campus check-in QR pass.',
       team: 'Meet the faculty coordinators, student organizers and developers of Srusti TechHack 3.0 at SAMT Bhubaneswar, with phone numbers for questions.',
+      legacy: 'Photographs from TechHack 2.0, and what comes next: Virasat, the heritage and technology edition of Srusti TechHack at SAMT Bhubaneswar.',
       admin: 'Organizer administration desk for Srusti TechHack 3.0.',
       volunteer: 'Volunteer QR check-in desk for Srusti TechHack 3.0.',
     };
@@ -135,6 +141,7 @@ export default function App() {
       register: 'slug' in route ? `/register/${route.slug}` : '/register/genbridge',
       track: '/track',
       team: '/team',
+      legacy: '/legacy',
       admin: '/admin',
       volunteer: '/volunteer',
     };
@@ -180,7 +187,7 @@ export default function App() {
 
     // Emit route-specific BreadcrumbList JSON-LD on public sub-routes; remove on home/staff views.
     const existingLd = document.head.querySelector<HTMLScriptElement>('script[data-route-schema="1"]');
-    if (route.page === 'event' || route.page === 'register' || route.page === 'track' || route.page === 'team') {
+    if (route.page === 'event' || route.page === 'register' || route.page === 'track' || route.page === 'team' || route.page === 'legacy') {
       const crumbs: Array<{ name: string; item: string }> = [{ name: 'Srusti TechHack 3.0', item: `${siteOrigin}/` }];
       if (route.page === 'event' || route.page === 'register') {
         const slug = route.slug;
@@ -191,6 +198,8 @@ export default function App() {
         }
       } else if (route.page === 'team') {
         crumbs.push({ name: 'Organizers and coordinators', item: `${siteOrigin}/team` });
+      } else if (route.page === 'legacy') {
+        crumbs.push({ name: 'Lineage', item: `${siteOrigin}/legacy` });
       } else {
         crumbs.push({ name: 'Track Status', item: `${siteOrigin}/track` });
       }
@@ -280,6 +289,7 @@ export default function App() {
             ))}
           {route.page === 'track' && <TrackStatusView prefillCode={route.prefillCode} onNavigate={navigate} />}
           {route.page === 'team' && <TeamView />}
+          {route.page === 'legacy' && <LineageView events={events} onNavigate={navigate} />}
           {route.page === 'admin' && <AdminDashboardView onEventsUpdated={refreshEvents} onNavigate={navigate} />}
           {route.page === 'volunteer' && <VolunteerDashboardView onNavigate={navigate} />}
           </div>
@@ -287,7 +297,7 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
 
-      {publicPage && <SiteFooter key={String(route.page === 'register')} compact={route.page === 'register'} events={events} isHome={route.page === 'home'} themed onNavigate={navigate} />}
+      {publicPage && <SiteFooter key={String(route.page === 'register')} compact={route.page === 'register'} events={events} isHome={route.page === 'home'} onNavigate={navigate} />}
     </div>
   );
 }

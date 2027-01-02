@@ -2,7 +2,7 @@
    Loaded after home-landing.css. Every movement here has a still version for reduced motion. */
 
 /* ───────── Space backdrops ───────── */
-.landing-hero-art .hero-scene { position: absolute; inset: 0; isolation: isolate; background: var(--dark-primary); transform-origin: 61% 42%; }
+.landing-hero-art .hero-scene { position: absolute; inset: 0; isolation: isolate; background: var(--dark-primary); transform-origin: 50% 42%; }
 .landing-hero-art picture { display: contents; }
 /* color-dodge brightens what is already lit and leaves black alone, so the figure stays a silhouette. */
 .hero-light { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: color-dodge; pointer-events: none; }
@@ -22,54 +22,6 @@
   }
 }
 
-/* ───────── Cover carousel ───────── */
-.cover { --card: clamp(12.5rem, 21vw, 17.5rem); --ratio: 3 / 4; }
-.cover-stage {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  padding-block: var(--space-5);
-  overflow: clip;
-  overflow-clip-margin: 1rem;
-  perspective: 1100px;
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
-}
-.cover-stage:active { cursor: grabbing; }
-.cover-card {
-  position: relative;
-  grid-area: 1 / 1;
-  width: var(--card);
-  aspect-ratio: var(--ratio);
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--dark-surface);
-  box-shadow: 0 24px 40px -18px rgb(0 0 0 / .6);
-  will-change: transform;
-}
-.cover-card::after { position: absolute; inset: 0; background: var(--dark-primary); opacity: var(--shade, 0); pointer-events: none; content: ""; }
-.cover-card img { display: block; width: 100%; height: 100%; }
-.cover-card img { object-fit: cover; }
-.cover-foot { display: grid; justify-items: center; gap: var(--space-3); }
-.cover-caption { min-height: 5.4rem; max-width: 46ch; text-align: center; }
-.cover-caption strong { font: 800 var(--fs-card-title)/var(--lh-tight) var(--type-heading); }
-.cover-caption p { margin-top: var(--space-1); color: var(--text-inverse-muted); line-height: var(--lh-normal); }
-.cover-controls { display: flex; align-items: center; gap: var(--space-px); }
-.cover-controls > button { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; }
-.cover-controls > button:hover { background: rgb(127 160 200 / .22); }
-.cover-dots { display: flex; }
-.cover-dots button { display: grid; min-width: 24px; height: 44px; padding-inline: var(--space-1); place-items: center; }
-.cover-dots span { position: relative; display: block; width: 16px; height: 4px; overflow: hidden; border-radius: var(--radius-xs); background: rgb(127 160 200 / .5); transition: width .35s var(--ease-out); }
-.cover-dots [aria-current="true"] span { width: 40px; }
-.cover-dots [aria-current="true"] span::after { position: absolute; inset: 0; background: currentColor; transform-origin: left; content: ""; }
-@media (prefers-reduced-motion: no-preference) {
-  .cover-caption > div { animation: cover-caption .45s var(--ease-out) both; }
-  .cover-dots span[data-playing="true"]::after { animation: cover-hold var(--hold) linear both; }
-  @keyframes cover-caption { from { opacity: 0; transform: translateY(8px); } }
-  @keyframes cover-hold { from { transform: scaleX(0); } }
-}
-
 /* Six links share the bar with both logos on small laptops. */
 @media (min-width: 1024px) and (max-width: 1240px) {
   .site-nav[data-home="true"] .site-nav-links { gap: 0; }
@@ -78,17 +30,17 @@
 
 /* TechHack logo first, then the partners: beside each other when there is room, stacked when there is not. */
 .site-nav[data-home="true"] .nav-mark { gap: var(--space-3); }
-.nav-event-logo { display: block; width: auto; height: 3.4rem; }
-.nav-mark .nav-partners { padding-left: var(--space-3); border-left: 1px solid var(--line-dark); }
+.nav-event-logo { display: block; width: auto; height: 2.95rem; }
+.nav-mark .nav-partners { padding-left: var(--space-3); border-left: 1px solid rgb(255 255 255 / .2); }
 @media (max-width: 1360px) {
-  .site-nav[data-home="true"] .nav-partners { flex-direction: column; align-items: flex-start; gap: var(--space-1h); }
-  .site-nav[data-home="true"] .nav-partners img { height: 1.1rem; padding: 0; border: 0; }
+  .site-nav[data-home="true"] .nav-partners { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+  .site-nav[data-home="true"] .nav-partners img { height: 1rem; padding: 0; border: 0; }
 }
 @media (max-width: 600px) {
   .site-nav[data-home="true"] .nav-mark { gap: var(--space-2); }
-  .nav-event-logo { height: 2.7rem; }
+  .nav-event-logo { height: 2.35rem; }
   .nav-mark .nav-partners { padding-left: var(--space-2); }
-  .site-nav[data-home="true"] .nav-partners img { height: .85rem; }
+  .site-nav[data-home="true"] .nav-partners img { height: .8rem; }
 }
 
 /* Registered as numbers, each value is worked out once per frame. Unregistered, they nest as text and
@@ -186,31 +138,6 @@
     .story-text p { font-size: var(--fs-base); line-height: var(--lh-normal); }
   }
 }
-
-/* TechHack 2.0: these photos are 400 px wide, so the cards stay close to that. */
-.landing-past .cover { --card: min(76vw, 25rem); --ratio: 4 / 3; }
-.landing-past .cover-caption { min-height: 2rem; }
-.landing .landing-past { background: #fff; }
-.past-stage { height: clamp(28rem, min(50vw, 66svh), 44rem); color: var(--text-primary); }
-.past-head { text-align: center; }
-.landing .past-head h2 { max-width: none; margin-inline: auto; font-size: clamp(2.6rem, 6.5vw, 5.75rem); line-height: var(--lh-none); letter-spacing: var(--ls-tighter); text-wrap: balance; }
-.past-head p { max-width: 80ch; margin: var(--space-4) auto 0; color: var(--text-secondary); font-size: clamp(1.05rem, 1.4vw, 1.3rem); line-height: var(--lh-normal); text-wrap: balance; }
-.glass-caption {
-  position: absolute;
-  inset: auto 1rem .9rem;
-  z-index: 10;
-  overflow: hidden;
-  font: 800 var(--fs-subheading)/var(--lh-tight) var(--type-heading);
-  letter-spacing: var(--ls-tight);
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-}
-.glass-caption span { display: block; }
-@media (prefers-reduced-motion: no-preference) {
-  .glass-caption span { animation: caption-rise .55s cubic-bezier(.16, 1, .3, 1); }
-}
-@keyframes caption-rise { from { transform: translateY(105%); } }
 
 /* ───────── Scroll motion ───────── */
 .scroll-progress { display: none; }
